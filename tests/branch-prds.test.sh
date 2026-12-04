@@ -191,6 +191,18 @@ expect_out "$rc" "1" "无 commit 退出码"
 if [[ "$err" == *还没有任何\ commit* && "$err" != *没有共同祖先* ]]; then pass; else fail "stderr 应含「还没有任何 commit」且不含「没有共同祖先」：[$err]"; fi
 expect_out "$out" "" "无 commit 时 stdout"
 
+echo "[base_dir 目录名含字面反斜杠加 t → 仍能识别新增 PRD]"
+R="$FIXROOT/backslash"
+mkgitrepo "$R"
+printf 'base_dir: docs\\tx\n' > "$R/.bb-spec.yaml"
+addfile "$R" 'docs\tx/docs/prd/2026-01-01.base/OVERVIEW.md'
+g "$R" commit -q -m base
+g "$R" switch -q -c feat
+addfile "$R" 'docs\tx/docs/prd/2026-10-19.bs-new/OVERVIEW.md'
+g "$R" commit -q -m new
+out=$(cd "$R" && bash "$SCRIPT" main)
+expect_out "$out" "new=2026-10-19.bs-new" "base_dir 含反斜杠 t 输出"
+
 echo ""
 echo "==============================="
 echo "通过: $PASS  |  失败: $FAIL"

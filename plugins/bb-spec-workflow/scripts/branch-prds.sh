@@ -33,8 +33,8 @@ fi
 on_base() { git -C "$DOCS_REPO" cat-file -e "$BASE_REF:$PRD_REL/$1/OVERVIEW.md" 2>/dev/null; }
 on_head() { git -C "$DOCS_REPO" cat-file -e "HEAD:$PRD_REL/$1/OVERVIEW.md" 2>/dev/null; }
 
-git -C "$DOCS_REPO" -c core.quotePath=false diff --name-only "$BASE_REF...HEAD" -- "$PRD_REL" \
-  | awk -v p="$PRD_REL/" 'index($0, p) == 1 { rest = substr($0, length(p) + 1); if (index(rest, "/")) print substr(rest, 1, index(rest, "/") - 1) }' \
+git -C "$DOCS_REPO" diff -z --name-only "$BASE_REF...HEAD" -- "$PRD_REL" | tr '\0' '\n' \
+  | P="$PRD_REL/" awk 'BEGIN { p = ENVIRON["P"] } index($0, p) == 1 { rest = substr($0, length(p) + 1); if (index(rest, "/")) print substr(rest, 1, index(rest, "/") - 1) }' \
   | sort -u | while read -r d; do
     if ! on_base "$d" && on_head "$d"; then echo "new=$d"; fi
   done
