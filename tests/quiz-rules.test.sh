@@ -134,6 +134,47 @@ for t in '没考、通过、没答对（换了 2 次题还是答错）、偏差'
   has "$t"
 done
 
+echo "[核心点三类与出处]"
+for t in '功能点：PRD 里每条 P0 用户故事算一个' \
+  '算法点：代码改动里每段新增或改过的计算、排序、匹配、判定规则算一个' \
+  '分支判断点：代码改动里每个新增的分支判断' \
+  '每个标准答案至少附一处出处'; do
+  has "$t"
+done
+
+echo "[清单更新]"
+for t in '不重新数核心点，只按代码改动更新' \
+  '对应的代码已经删掉、场景已经不存在的核心点，从清单里去掉'; do
+  has "$t"
+done
+
+echo "[基线、worktree 选择与开始答题]"
+for t in '成功就用 `main`，不成功用 `master`' \
+  '有多棵 → 用 AskUserQuestion 列出来让用户选' \
+  '问「现在开始答题吗？」'; do
+  has "$t"
+done
+
+echo "[弹题格式与判分]"
+for t in '问题第一行是「第 N/M 题 · <核心点名字>」' \
+  '3～4 个选项' \
+  '输出「✓ 第 N 题答对」' \
+  '第 N/M 题（第 K 次换题）' \
+  '换题不增加这一轮的总题数' \
+  '已记下偏差 <K>：<核心点名字>（第 N 题）' \
+  '用户在「其他」里自己写答案：意思和标准答案一致，算答对' \
+  '"是哪种情况"弹窗里用户选「其他」：按内容归到两种情况之一；归不了就再弹一次同一个弹窗' \
+  '这份 PRD 是本分支新增、还没合并的 → `/revise`'; do
+  has "$t"
+done
+
+echo "[偏差条目四行]"
+ASKING="$QUIZ_DIR/references/asking.md"
+DEV="$(awk '/\*\*偏差条目\*\*/{f=1;print;next} f&&/^  - /{print;next} f{exit}' "$ASKING" 2>/dev/null || true)"
+for t in '现在的做法：' 'PRD 的写法：' '偏差在哪：' '去向：'; do
+  if grep -qF -- "$t" <<<"$DEV"; then pass; else fail "asking.md「偏差条目」缺少：${t}"; fi
+done
+
 echo "[不含推荐标记与随机数命令]"
 lacks 'Recommended'
 lacks 'RANDOM'
