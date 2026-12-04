@@ -71,7 +71,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 ### 步骤 0：定位执行现场 + 读取配置 + 解析参数
 
-**先定位执行现场（worktree 感知）**：git-workflow 默认用 worktree 隔离开发——功能分支常在 `~/.bb-spec/worktrees/` 下的某棵 worktree，主仓库目录始终停在 main。新窗口/新会话打开的往往是主仓库目录，直接把 cwd 当执行现场会从 main 读 plan、把测试和实现写进 main 工作区。所以读任何文件前先跑：
+**先定位执行现场（worktree 感知）**：git-workflow 默认用 worktree 隔离开发——功能分支常在 `~/.bb-spec/worktrees/` 下的某棵 worktree，主仓库目录通常停在 main。新窗口/新会话打开的往往是主仓库目录，直接把 cwd 当执行现场会从 main 读 plan、把测试和实现写进 main 工作区。所以读任何文件前先跑：
 
 ```bash
 git branch --show-current

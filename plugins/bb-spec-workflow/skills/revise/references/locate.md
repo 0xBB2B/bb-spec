@@ -1,6 +1,6 @@
 > 用在 /revise 步骤 1：定位修复现场、读取配置、定位 PRD/plan/代码/测试四层资产。
 
-**先定位修复现场（worktree 感知）**：主仓库目录常年停在 main，进行中的功能分支可能在 `~/.bb-spec/worktrees/` 下的某棵 worktree 里。读任何资产前先跑 `git branch --show-current` + `git worktree list --porcelain`：
+**先定位修复现场（worktree 感知）**：主仓库目录通常停在 main，进行中的功能分支可能在 `~/.bb-spec/worktrees/` 下的某棵 worktree 里。读任何资产前先跑 `git branch --show-current` + `git worktree list --porcelain`：
 
 - **已在 linked worktree 或非 main/master 功能分支** → cwd 即修复现场，继续
 - **在主仓库且 HEAD 为 main/master**，且问题指向某棵 worktree 上进行中的工作（其 plan PROGRESS.md 未全完成，或分支领先 main）→ 后续读资产、修代码、跑测试、commit **全部定位到该 worktree 内执行**（`cd` 进去或全程用其绝对路径）；多棵候选 → AskUserQuestion 让用户选

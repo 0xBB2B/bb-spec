@@ -1,6 +1,6 @@
 ---
 name: git-push
-description: 推送本地代码到远程并开 PR 全流程——识别仓库→确认分支（worktree 模式自动定位目标分支）→提交未暂存改动（禁 git add .）→同步基线（origin+upstream 双 remote 时先问合并对象、默认 origin/main；分支落后基线则 rebase）→本机装了 ocr 则跑一次 ocr review，Claude 逐条读代码核实后按 🔴/🔶/🔷 列出建议修复项、用户勾选后交 /revise 修→在同步后的代码上跑全量测试→调用 /quiz 做推送前理解检查（按 PRD 和代码改动出选择题，有未处理的偏差或答题未通过就停下，结果写进 PR 描述）→若存在 AGENTS.md、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 则 subagent 比对项目约束、PRD 与 commit 正文的改动说明跑分支规范自查（违规走 /revise 循环复审，测试缺口交 /revise 补上）→起草 PR 标题（跟随仓库 commit 风格）与 6 段 PR 描述（末尾带 `Requirement:` 标记）→推送前把无关发现合成一张清单一次问→推送→创建 PR→squash 合并并核对基线上的 commit 说明带 `Requirement:`→清理本地与远程。触发：push 一下、提个 PR、代码推上去、准备发 PR、开 PR 前自查、对照规范看分支。跳过：未本地验证完成的功能、main/master 上无新提交。
+description: 推送本地代码到远程并开 PR 全流程——识别仓库→确认分支（默认当前窗口分支，用户点名才换）→提交未暂存改动（禁 git add .）→同步基线（origin+upstream 双 remote 时先问合并对象、默认 origin/main；分支落后基线则 rebase）→本机装了 ocr 则跑一次 ocr review，Claude 逐条读代码核实后按 🔴/🔶/🔷 列出建议修复项、用户勾选后交 /revise 修→在同步后的代码上跑全量测试→调用 /quiz 做推送前理解检查（按 PRD 和代码改动出选择题，有未处理的偏差或答题未通过就停下，结果写进 PR 描述）→若存在 AGENTS.md、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 则 subagent 比对项目约束、PRD 与 commit 正文的改动说明跑分支规范自查（违规走 /revise 循环复审，测试缺口交 /revise 补上）→起草 PR 标题（跟随仓库 commit 风格）与 6 段 PR 描述（末尾带 `Requirement:` 标记）→推送前把无关发现合成一张清单一次问→推送→创建 PR→squash 合并并核对基线上的 commit 说明带 `Requirement:`→清理本地与远程。触发：push 一下、提个 PR、代码推上去、准备发 PR、开 PR 前自查、对照规范看分支。跳过：未本地验证完成的功能、main/master 上无新提交。
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
@@ -8,11 +8,13 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 
 ## 概览
 
-确认分支（worktree 模式自动定位目标）→ 提交 → **同步基线**（落后则 rebase）→ **ocr 审查**（仅当本机装了 ocr）→ 跑测试 → **推送前理解检查**（调用 `/quiz`）→ **分支规范自查**（仅当仓库根存在 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD）→ **PR 草稿** → **无关发现一次问** → 推送 → 创建 PR → 处理 PR（squash 合并）→ 清理分支 / worktree。
+确认分支（默认当前窗口分支）→ 提交 → **同步基线**（落后则 rebase）→ **ocr 审查**（仅当本机装了 ocr）→ 跑测试 → **推送前理解检查**（调用 `/quiz`）→ **分支规范自查**（仅当仓库根存在 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD）→ **PR 草稿** → **无关发现一次问** → 推送 → 创建 PR → 处理 PR（squash 合并）→ 清理分支 / worktree。
 
 ## 参数
 
 可附带目录路径指定仓库：`/git-push ./my-project`。未指定则自动检测当前目录。
+
+参数不是已存在的目录时当分支名：`/git-push <分支名>`；也可以在消息里说"推 <分支名>"。
 
 ---
 
@@ -24,26 +26,11 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 
 **Shell 变量名禁区**：禁止用 `status`、`path`、`PATH`、`SECONDS` 等保留名。
 
-## 2. 确认分支（worktree 感知）
+## 2. 确认分支
 
-`git-workflow` 默认用 worktree 隔离开发，功能提交常落在 `~/.bb-spec/worktrees/` 下的某棵 worktree，而主仓库目录仍锁在 main。所以**先 `git worktree list` 看清上下文**，再按 `git branch --show-current` 分流：
+默认只处理当前窗口分支，用户点名才换；都没有时停下说明，不列候选、不问推哪个分支。
 
-- **当前已在功能分支**（非 main/master）→ 就地处理本分支。
-- **当前在主仓库且 HEAD 为 main/master** → 不要急着新建分支，先查是否有 worktree 上的分支已领先 main：
-
-  ```bash
-  git worktree list --porcelain        # 列出所有 worktree 及其分支
-  git rev-list --count main..<branch>  # 对每棵非 main 的 worktree 分支：> 0 即有待推送提交
-  ```
-
-  - **存在 ≥1 棵就绪 worktree**（领先 main）→ 这才是要推送的目标。用 **AskUserQuestion** 列出让用户选推哪棵，然后把后续步骤 3-8 全部定位到该 worktree 目录执行（`cd` 进去，或全程 `git -C <worktree>`）。
-  - **无任何就绪 worktree** → 确是新任务还没开分支 → 必须先从 main 创建新分支再继续。
-
-**worktree 模式标志**：只要最终在 linked worktree 里执行（上面任一路径定位到 worktree），就记下此标志，步骤 8 按 worktree-aware 清理。判定：
-
-```bash
-[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] && echo "linked worktree"
-```
+走到这一步先读 `references/branch.md`（相对本 skill 目录）。
 
 ## 3. 提交未暂存改动
 

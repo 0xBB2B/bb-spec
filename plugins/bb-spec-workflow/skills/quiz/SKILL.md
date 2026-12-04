@@ -1,6 +1,6 @@
 ---
 name: quiz
-description: 理解检查——按本分支 PRD、代码改动和 commit 正文数出核心点、存成题目清单，一次一道选择题考"某个场景下系统会怎么做"，标准答案取自代码并附出处；答错由用户选"我理解错了"（换题，同一核心点最多换 2 次）或"这不是我要的"（记为偏差，给出 /revise 或 /prd 去向）；可多次运行分批考完，每轮最多 10 题，代码改了只重考出处文件变了的核心点；/git-push 跑完全量测试后把它当推送前门槛调用，有未处理的偏差就拦住推送，结果写进 PR 描述。触发：/quiz、考考我、看我懂没懂这个分支、推送前理解检查。跳过：只想听代码解释（直接问）、main/master 上没有进行中的分支。
+description: 理解检查——按本分支 PRD、代码改动和 commit 正文数出核心点、存成题目清单，一次一道选择题考"某个场景下系统会怎么做"，标准答案取自代码并附出处；答错由用户选"我理解错了"（换题，同一核心点最多换 2 次）或"这不是我要的"（记为偏差，给出 /revise 或 /prd 去向）；可多次运行分批考完，每轮最多 10 题，代码改了只重考出处文件变了的核心点；/git-push 跑完全量测试后把它当推送前门槛调用，有未处理的偏差就拦住推送，结果写进 PR 描述。触发：/quiz、考考我、看我懂没懂这个分支、推送前理解检查。跳过：只想听代码解释（直接问）、当前窗口没有处理过的分支、也没点名分支。
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
@@ -22,6 +22,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 | 调用 | 模式 |
 |---|---|
 | `/quiz` | 单独运行 |
+| `/quiz <分支名>` | 单独运行，考点名的分支 |
 | `--push --base <基线>` | 被 `/git-push` 第 4.4 步调用，当推送前门槛 |
 | `--push --base <基线> --only-changed` | 被 `/git-push` 在规范自查的修复之后调用，只重考出处文件被这次修复改过的核心点 |
 
@@ -29,10 +30,16 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 
 ## 1. 定位现场
 
-先看 `git branch --show-current` 和 `git worktree list --porcelain`：
+**当前窗口分支**：本次对话里 Claude 最后处理过的功能分支（main、master 以外）。在上面改过文件、提交过代码，或对话一开始所在的目录就在这个分支上，都算处理过；已删掉的分支不算。
 
-- 在功能分支上，或在 linked worktree 里 → 就地考。
-- 在主仓库且 HEAD 是 `main` 或 `master` → 对每棵非主分支的 worktree 跑 `git rev-list --count <基线>..<分支>`，大于 0 的是进行中的分支。只有一棵 → 到它的目录里考，后面所有命令都在那里执行；有多棵 → 用 AskUserQuestion 列出来让用户选；一棵都没有 → 输出「理解检查：没有可出的题」，原因写"当前在主分支上，没有找到进行中的分支"，结束。
+按顺序取第一条成立的：
+
+- 被 `/git-push` 调用（带 `--push`）→ 就地考，`/git-push` 已经选好分支并进到它的目录。
+- 用户点名了分支 → 考它；本地没有就说明原因后结束。
+- 有当前窗口分支 → 考它；处理过多个分支时考最后一个。
+- 都不成立 → 输出「理解检查：没有可出的题」，原因写"当前窗口没有处理过的分支，可以说出要考的分支名"，结束。
+
+只按这几条选，不把别的分支列成候选、不在输出里提到，不用 AskUserQuestion 问考哪个分支。要考的分支在 `git worktree list --porcelain` 里有 worktree 时，到它的目录里考，后面所有命令都在那里执行。没有 worktree、当前目录又不在这个分支上时：说明原因，提示先切到这个分支或给它开 worktree，然后结束。
 
 **基线**：给了 `--base` 就用它；否则 `git rev-parse --verify --quiet main` 成功就用 `main`，不成功用 `master`。
 
