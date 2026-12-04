@@ -121,7 +121,7 @@ lacks '接着请用户确认'
 echo "[不含的写法]"
 lacks 'AskUserQuestion'
 lacks 'open <文件路径>'
-lacks '${CLAUDE_PLUGIN_ROOT}'
+lacks '${CLAUDE_PLUGIN_ROOT}/templates'
 
 echo "[打开时机]"
 hasall '需要用户看页面：是 / 否（compare 模式不写这一行）' '写在细节文件那一行之后' \
