@@ -153,12 +153,12 @@ git fetch -p                              # 裁剪远程引用
 
 ### worktree 模式
 
-主仓库本就停在 main，**禁止在 worktree 内 `git checkout main`**（该分支被主仓库占用，会报错）。改为先回主仓库、移除 worktree、再删分支：
+**禁止在 worktree 内 `git checkout main`**（main 通常被主仓库占用，会报错）。改为先回主仓库、移除 worktree、再删分支：
 
 ```bash
 WT="$(git rev-parse --show-toplevel)"            # 当前 worktree 路径（移除前先取）
-cd "$(git rev-parse --git-common-dir)/.." && pwd # 回到主仓库根（已在 main）
-git pull origin main
+cd "$(git rev-parse --git-common-dir)/.." && pwd # 回到主仓库根
+[ "$(git branch --show-current)" = main ] && git pull origin main  # 主仓库不在 main 时跳过 pull，并在输出里说明
 git worktree remove "$WT"                        # 有未提交改动会拒绝——此时应已 commit+push
 git branch -D <branch>                           # worktree 移除后才能删其分支
 git ls-remote --exit-code --heads origin <branch> && git push origin --delete <branch>
