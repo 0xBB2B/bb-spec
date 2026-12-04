@@ -101,7 +101,7 @@ The 7 commands you type day to day:
 | `/prototype` | Read the project-root DESIGN.md first (draft one if missing), draw the whole page around the change to match the project, dispatch the prototype subagent to build an HTML prototype in the shared blueprint shell (the main conversation only dispatches and relays), show a drawn "design spec" page for your approval whenever DESIGN.md is created or changed, and iterate until you approve it; `/prd` and `/revise` call it for UI changes | You want to see a design first, without the full requirement flow |
 | `/revise` | Diagnose by root cause → targeted fix → regression check, then auto-runs doc-update | A bug, or results that don't match expectations |
 | `/git-push` | pre-review self-check + push + open PR | Ready to open a PR |
-| `/quiz` | Asks multiple-choice questions built from this branch's PRD and code changes, to check you know what the branch actually does and whether it is what you wanted; when you get one wrong, you say whether you misunderstood or the AI went off track; can be run several times to cover everything in batches | Before pushing, to confirm the AI built what you wanted; `/git-push` also runs one round automatically after tests |
+| `/quiz` | Asks multiple-choice questions built from this branch's PRD and code changes, to check you know what the branch actually does and whether it is what you wanted; when you get one wrong, you say whether you misunderstood or the AI went off track; can be run several times to cover everything in batches | Before pushing, to confirm the AI built what you wanted; `/git-push` also checks automatically after tests and runs a round if any questions are unasked or missed |
 | `/exec` | Resume the plan from where it stopped | After an interruption or `/clear` |
 | `/doc-update` | Check the whole repo for doc / code drift | When you want a full-repo check (`/exec` and `/revise` already check this branch's changes at the end) |
 
@@ -125,7 +125,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
        frontend e2e / backend e2e, between /doc-update and /git-push
 
  /quiz (anytime self-check) — multiple-choice questions from the PRD and code changes; a wrong answer is sorted into misunderstood vs AI went off track
-        /git-push runs one round automatically after tests, and does not push if there is an unhandled deviation or a wrong answer
+        /git-push checks automatically after tests, runs a round if any questions are unasked or missed, and does not push if there is an unhandled deviation or a wrong answer
 
  /revise (anytime, routed by root cause; auto-runs /doc-update when done)
    PRD defect → edit this branch's PRD   ·   impl drift → TDD fix   ·   big requirement change → /prd

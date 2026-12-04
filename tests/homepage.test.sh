@@ -481,6 +481,24 @@ const main = async () => {
       if (r) ok(staticDoc.all.indexOf(q) < staticDoc.all.indexOf(r), '/quiz 说明应在 /revise 说明之前');
     }
 
+    const GATE = {
+      zh: { has: '/git-push 跑完测试后自动检查一次：还有没考或没答对的题就考一轮，都已通过或没有可出的题就直接放行；', not: '自动考一轮' },
+      en: { has: '/git-push checks once automatically after tests: if any questions are still unasked or not yet answered correctly, it runs one round; if everything has already passed or there is nothing to ask, it lets the push through.', not: 'runs one round automatically' },
+    };
+    if (q) {
+      const t = q.textContent;
+      ok(t.includes(GATE.zh.has), `静态 /quiz 说明缺少「${GATE.zh.has}」`);
+      ok(!t.includes(GATE.zh.not), `静态 /quiz 说明不应含「${GATE.zh.not}」`);
+    }
+    const cb = boot();
+    for (const lang of ['zh', 'en']) {
+      const leaf = leaves(cb.api.COPY[lang]).find((x) => x.startsWith(QUIZ[lang].head));
+      ok(!!leaf, `COPY.${lang} 缺少 /quiz 说明`);
+      if (!leaf) continue;
+      ok(leaf.includes(GATE[lang].has), `COPY.${lang} 的 /quiz 说明缺少「${GATE[lang].has}」`);
+      ok(!leaf.includes(GATE[lang].not), `COPY.${lang} 的 /quiz 说明不应含「${GATE[lang].not}」`);
+    }
+
     const b = boot({ languages: ['zh-CN'] });
     for (const lang of ['en', 'zh', 'en']) {
       b.api.applyLang(lang);

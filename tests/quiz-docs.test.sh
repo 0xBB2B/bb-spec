@@ -90,6 +90,20 @@ for f in "${READMES[@]}"; do
   if grep -F '| **bb-spec-workflow**' "$ROOT/$f" | grep -q 'quiz'; then pass; else fail "$f 子插件表的 bb-spec-workflow 行不含 quiz"; fi
 done
 
+echo "[README 的 /git-push 测试后检查写法]"
+if [[ ! -r "$ROOT/README.md" ]]; then
+  fail "README.md 读不到"
+else
+  for phrase in '`/git-push` 测试后也会自动检查,还有没考或没答对的题就考一轮' '/git-push 跑完测试后自动检查,还有没考或没答对的题就考一轮;有没处理的偏差或没答对就不推送'; do
+    if grep -qF -- "$phrase" "$ROOT/README.md"; then pass; else fail "README.md 缺少「${phrase}」"; fi
+  done
+fi
+for item in "README.md|自动考一轮" "README.zh-TW.md|自動考一輪" "README.en.md|runs one round automatically" "README.ja.md|自動で 1 回出題" "README.ko.md|자동으로 한 라운드를 진행하고" "README.ko.md|자동으로 한 라운드 진행 |"; do
+  f="${item%%|*}"; phrase="${item#*|}"
+  if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
+  if grep -qF -- "$phrase" "$ROOT/$f"; then fail "$f 不应含「${phrase}」"; else pass; fi
+done
+
 echo
 echo "通过: $PASS  |  失败: $FAIL"
 [[ "$FAIL" -eq 0 ]] || exit 1
