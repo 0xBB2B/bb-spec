@@ -1,6 +1,6 @@
 ---
 name: git-push
-description: 推送本地代码到远程并开 PR 全流程——识别仓库→确认分支（worktree 模式自动定位目标分支）→提交未暂存改动（禁 git add .）→同步基线（origin+upstream 双 remote 时先问合并对象、默认 origin/main；分支落后基线则 rebase）→本机装了 ocr 则跑一次 ocr review，Claude 逐条读代码核实后按 🔴/🔶/🔷 列出建议修复项、用户勾选后交 /revise 修→在同步后的代码上跑全量测试→若存在 AGENTS.md、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 则 subagent 比对项目约束、PRD 与 commit 正文的改动说明跑分支规范自查（违规走 /revise 循环复审，测试缺口交 /revise 补上）→起草 PR 标题（跟随仓库 commit 风格）与 6 段 PR 描述（末尾带 `Requirement:` 标记）→推送前把无关发现合成一张清单一次问→推送→创建 PR→squash 合并并核对基线上的 commit 说明带 `Requirement:`→清理本地与远程。触发：push 一下、提个 PR、代码推上去、准备发 PR、开 PR 前自查、对照规范看分支。跳过：未本地验证完成的功能、main/master 上无新提交。
+description: 推送本地代码到远程并开 PR 全流程——识别仓库→确认分支（worktree 模式自动定位目标分支）→提交未暂存改动（禁 git add .）→同步基线（origin+upstream 双 remote 时先问合并对象、默认 origin/main；分支落后基线则 rebase）→本机装了 ocr 则跑一次 ocr review，Claude 逐条读代码核实后按 🔴/🔶/🔷 列出建议修复项、用户勾选后交 /revise 修→在同步后的代码上跑全量测试→调用 /quiz 做推送前理解检查（按 PRD 和代码改动出选择题，有未处理的偏差或答题未通过就停下，结果写进 PR 描述）→若存在 AGENTS.md、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 则 subagent 比对项目约束、PRD 与 commit 正文的改动说明跑分支规范自查（违规走 /revise 循环复审，测试缺口交 /revise 补上）→起草 PR 标题（跟随仓库 commit 风格）与 6 段 PR 描述（末尾带 `Requirement:` 标记）→推送前把无关发现合成一张清单一次问→推送→创建 PR→squash 合并并核对基线上的 commit 说明带 `Requirement:`→清理本地与远程。触发：push 一下、提个 PR、代码推上去、准备发 PR、开 PR 前自查、对照规范看分支。跳过：未本地验证完成的功能、main/master 上无新提交。
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 
 ## 概览
 
-确认分支（worktree 模式自动定位目标）→ 提交 → **同步基线**（落后则 rebase）→ **ocr 审查**（仅当本机装了 ocr）→ 跑测试 → **分支规范自查**（仅当仓库根存在 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD）→ **PR 草稿** → **无关发现一次问** → 推送 → 创建 PR → 处理 PR（squash 合并）→ 清理分支 / worktree。
+确认分支（worktree 模式自动定位目标）→ 提交 → **同步基线**（落后则 rebase）→ **ocr 审查**（仅当本机装了 ocr）→ 跑测试 → **推送前理解检查**（调用 `/quiz`）→ **分支规范自查**（仅当仓库根存在 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD）→ **PR 草稿** → **无关发现一次问** → 推送 → 创建 PR → 处理 PR（squash 合并）→ 清理分支 / worktree。
 
 ## 参数
 
@@ -107,6 +107,15 @@ ocr review --from <基线> --to <当前分支> --format json --audience agent \
 **优先级**：Makefile `test`/`tests`/`check`/`ci`/`test-all` → 项目类型推断（`go test ./...` / `bun test` / `cargo test` / `pytest`）→ 问用户。
 **失败**：立即停止，报告给用户；用户修好后重跑 `/git-push`，修复由步骤 3 提交。用户明确"跳过测试"时才可略过。
 
+## 4.4 推送前理解检查
+
+全量测试通过后，用 Skill 工具调用 `quiz`，参数 `--push --base <步骤 4 选定的基线>`。它按本分支的 PRD、代码改动和 commit 正文出选择题，考用户清不清楚这个分支实际做了什么、是不是他想要的。测试失败时不做这一步。
+
+- 输出最后一行是 `理解检查结论：停下` → `/git-push` 停在这一步，不做 4.5 及之后的步骤，把 `/quiz` 给出的下一步转告用户。
+- 输出最后一行是 `理解检查结论：放行` → 记下它上面「PR 描述里会写：」后面的内容（一到两行，第二行是「撤回偏差 N 处：…」），继续 4.5。4.5.3 把这几行写进 PR 描述。
+
+4.4 之后又调用过 `/revise` 的（4.5.2 修违规或补测试缺口、4.6 处理无关发现），按 `references/pre-review.md` 4.5.3 开头的规则只重考受影响的核心点。
+
 ## 4.5 分支规范自查与 PR 草稿（pre-review）
 
 仓库根有 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 时，派 `pre-reviewer` 子代理自查，违规交 `/revise` 修；最后起草 PR 标题和 6 段描述（末尾带 `Requirement:` 行）。
@@ -145,7 +154,7 @@ PR 创建后让用户选自动合并、已合并或关闭；合并是否完成�
 
 ## 多仓库处理
 
-每个仓库独立执行 2-8（含各自 4.2 ocr 审查、测试和 4.5 自查）。一个失败不影响其他。步骤 7 逐仓库分别询问；4.6 的无关发现各仓库合成一张清单只问一次（各仓库都走到 4.6 再统一问，问完才推送）。
+每个仓库独立执行 2-8（含各自 4.2 ocr 审查、测试和 4.5 自查）。一个失败不影响其他。步骤 7 逐仓库分别询问；4.6 的无关发现各仓库合成一张清单只问一次（各仓库都走到 4.6 再统一问，问完才推送）。4.4 理解检查等所有仓库都跑完 4.3 后只做一次，`--base` 写成 `<仓库目录名>=<基线>`、多个用逗号隔开；结论停下时所有仓库都不推送，放行时把 PR 描述行写进每个仓库的 PR。4.5.3 开头的重考同样等所有仓库都修完后只做一次。
 
 ## 禁止操作
 
