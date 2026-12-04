@@ -483,13 +483,13 @@ const main = async () => {
 
     const GATE = {
       zh: {
-        has: ['有没处理的偏差，先逐处选去修还是撤回、接受现在的做法', '选了去修就不推送', '这时不给跳过', '还有没考或没答对的题就考一轮', '这一轮没答对就不推送', '开考前可以选「本次跳过」', '都已通过或没有可出的题就直接放行', '只重考受影响的', '结果写进 PR 描述。'],
-        not: ['自动检查一次', '自动考一轮'],
+        has: ['有没处理的偏差，先逐处选去修还是撤回、接受现在的做法', '选了去修就不推送', '这时不给跳过', '还有没考或没答对的题就考一轮', '这一轮没答对就不推送', '开考前可以选「本次跳过」', '都已通过或没有可出的题就直接放行', '只重考受影响的', '结果写进 PR 描述。', '每个分支最多挑 3 个最重要的核心点出题，尽量功能点、算法点、分支判断点各一道。'],
+        not: ['自动检查一次', '自动考一轮', '分批考完'],
         first: '有没处理的偏差', second: '都已通过或没有可出的题就直接放行',
       },
       en: {
-        has: ['while a deviation you flagged is unhandled', 'choosing to fix stops the push', 'is not offered at this point', 'it runs one round', 'does not push if you miss a question this round', 'you can choose “skip this time”', 'it lets the push through', 'only the affected questions are asked again', 'The result goes into the PR description.'],
-        not: ['checks once', 'runs one round automatically'],
+        has: ['while a deviation you flagged is unhandled', 'choosing to fix stops the push', 'is not offered at this point', 'it runs one round', 'does not push if you miss a question this round', 'you can choose “skip this time”', 'it lets the push through', 'only the affected questions are asked again', 'The result goes into the PR description.', 'each branch asks about at most 3 of its most important points, ideally one feature, one algorithm and one decision point.'],
+        not: ['checks once', 'runs one round automatically', 'cover everything in batches', 'one per type'],
         first: 'while a deviation you flagged is unhandled', second: 'it lets the push through',
       },
     };

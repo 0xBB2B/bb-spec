@@ -50,7 +50,7 @@
       <div class="node"><code data-i18n="stages.4.0">/git-push</code><span class="role" data-i18n="stages.4.1">pre-review + 开 PR</span><p data-i18n="stages.4.2">跑全量测试，用 /quiz 做推送前理解检查，分支规范自查，推送，开 PR。</p></div>
     </div>
     <p class="legend"><span class="lg auto"><i></i><span data-i18n="auto">自动衔接</span></span><span class="lg manual"><i></i><span data-i18n="manual">由你手动触发</span></span></p>
-    <p class="note" data-i18n="quiz">/quiz 随时自测：按本分支 PRD 和代码改动出选择题，考你清不清楚这个分支实际做了什么、是不是你要的。答错时你选是自己没看懂，还是 AI 做偏了；可以多跑几次分批考完。/git-push 跑完测试后自动检查：有没处理的偏差，先逐处选去修还是撤回、接受现在的做法，选了去修就不推送，这时不给跳过；还有没考或没答对的题就考一轮，这一轮没答对就不推送，开考前可以选「本次跳过」；都已通过或没有可出的题就直接放行。之后的修复改到考过的地方，只重考受影响的。结果写进 PR 描述。</p>
+    <p class="note" data-i18n="quiz">/quiz 随时自测：按本分支 PRD 和代码改动出选择题，考你清不清楚这个分支实际做了什么、是不是你要的。答错时你选是自己没看懂，还是 AI 做偏了；每个分支最多挑 3 个最重要的核心点出题，尽量功能点、算法点、分支判断点各一道。/git-push 跑完测试后自动检查：有没处理的偏差，先逐处选去修还是撤回、接受现在的做法，选了去修就不推送，这时不给跳过；还有没考或没答对的题就考一轮，这一轮没答对就不推送，开考前可以选「本次跳过」；都已通过或没有可出的题就直接放行。之后的修复改到考过的地方，只重考受影响的。结果写进 PR 描述。</p>
     <p class="note" data-i18n="revise">/revise 随时介入：有 bug 或结果和预期不符时，按根因诊断、定向修正、回归验证。</p>
   </section>
   <section class="sec" id="install">

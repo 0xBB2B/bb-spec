@@ -2,12 +2,13 @@
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
 | 01 | 01-quiz-skill-rules | done | 2026-12-04 |
-| 02 | 02-readme-and-homepage | pending | — |
+| 02 | 02-readme-and-homepage | done | 2026-12-04 |
 ## 当前
-准备执行 `02-readme-and-homepage.md`。
+全部 plan 已完成，进入收尾。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
 - 01-quiz-skill-rules 自修第 1 轮：汇总进度行按清单状态写、补挑读全部材料、pre-review 示例改 3/3、补 6 条测试缺口 —— 成功，复查合规 19/19
+- 02-readme-and-homepage 自修第 1 轮：文案改成"最多挑 3 个、尽量各类一个"，en 用 decision point，ja 去掉重复的"重要"，主页 en 列出三类 —— 成功，复查合规 3/3
 ## 无关发现（发现一条记一条）
 （无）

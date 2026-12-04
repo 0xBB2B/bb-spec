@@ -104,6 +104,22 @@ for item in "README.md|自动考一轮" "README.zh-TW.md|自動考一輪" "READM
   if grep -qF -- "$phrase" "$ROOT/$f"; then fail "$f 不应含「${phrase}」"; else pass; fi
 done
 
+echo "[只挑 3 个核心点]"
+OLD_PHRASES=('10/25' '分批考完' 'cover everything in batches' '最多 10 题' '最多 10 題' 'up to 10 questions' '最大 10 問' '최대 10문제' '나눠서 풀' '何度かに分けて'
+  '3 题都答对就算通过' '3 題都答對就算通過' 'answering all 3 correctly passes' '3 問すべて正解で合格' '3문제를 모두 맞히면 통과' '最も重要な重要点' '(feature, algorithm, branch)')
+for f in "${READMES[@]}"; do
+  if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
+  for phrase in "${OLD_PHRASES[@]}"; do
+    if grep -qF -- "$phrase" "$ROOT/$f"; then fail "$f 不应含「${phrase}」"; else pass; fi
+  done
+done
+THREE_PHRASES=("README.md|(3/3)" "README.zh-TW.md|(3/3)" "README.ja.md|(3/3)" "README.ko.md|(3/3)" "README.en.md|passed (3/3)" "README.md|每个分支最多挑 3 个最重要的核心点出题,尽量功能点、算法点、分支判断点各一道" "README.zh-TW.md|每個分支最多挑 3 個最重要的核心點出題,盡量功能點、演算法點、分支判斷點各一道" "README.en.md|each branch asks about at most 3 of its most important points, ideally one feature point, one algorithm point and one decision point" "README.ja.md|最も重要なポイントを最大 3 つ選んで出題" "README.ko.md|가장 중요한 핵심 포인트를 최대 3개 골라 출제")
+for item in "${THREE_PHRASES[@]}"; do
+  f="${item%%|*}"; phrase="${item#*|}"
+  if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
+  if grep -qF -- "$phrase" "$ROOT/$f"; then pass; else fail "$f 缺少「${phrase}」"; fi
+done
+
 echo
 echo "通过: $PASS  |  失败: $FAIL"
 [[ "$FAIL" -eq 0 ]] || exit 1

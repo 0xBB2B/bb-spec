@@ -101,7 +101,7 @@ The 7 commands you type day to day:
 | `/prototype` | Read the project-root DESIGN.md first (draft one if missing), draw the whole page around the change to match the project, dispatch the prototype subagent to build an HTML prototype in the shared blueprint shell (the main conversation only dispatches and relays), show a drawn "design spec" page for your approval whenever DESIGN.md is created or changed, and iterate until you approve it; `/prd` and `/revise` call it for UI changes | You want to see a design first, without the full requirement flow |
 | `/revise` | Diagnose by root cause → targeted fix → regression check, then auto-runs doc-update | A bug, or results that don't match expectations |
 | `/git-push` | pre-review self-check + push + open PR | Ready to open a PR |
-| `/quiz` | Asks multiple-choice questions built from this branch's PRD and code changes, to check you know what the branch actually does and whether it is what you wanted; when you get one wrong, you say whether you misunderstood or the AI went off track; can be run several times to cover everything in batches | Before pushing, to confirm the AI built what you wanted; `/git-push` also checks automatically after tests and runs a round if any questions are unasked or missed |
+| `/quiz` | Asks multiple-choice questions built from this branch's PRD and code changes, to check you know what the branch actually does and whether it is what you wanted; when you get one wrong, you say whether you misunderstood or the AI went off track; each branch asks about at most 3 of its most important points, ideally one feature point, one algorithm point and one decision point | Before pushing, to confirm the AI built what you wanted; `/git-push` also checks automatically after tests and runs a round if any questions are unasked or missed |
 | `/exec` | Resume the plan from where it stopped | After an interruption or `/clear` |
 | `/doc-update` | Check the whole repo for doc / code drift | When you want a full-repo check (`/exec` and `/revise` already check this branch's changes at the end) |
 
@@ -192,7 +192,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
 - **`/quiz`** — Understanding check: multiple-choice questions to confirm you know what this branch actually does and whether it is what you wanted.
   - Question material is only this branch's PRD, code changes and commit messages; the correct answer comes from the actual code, with a `file:line` or a quote from the PRD
   - When you get one wrong, you choose: "I misunderstood" gets a new question on the same point (at most 2 swaps per point), "This is not what I wanted" is recorded as a deviation with a `/revise` or `/prd` route
-  - Each key point is counted once and saved as a question list, up to 10 questions per round, so a few runs cover everything; when code changes, only the affected points are asked again
+  - Each branch picks at most 3 of its most important key points into the question list, ideally one per type (feature, algorithm, decision), choosing the ones that would hurt most if wrong; answering all of them correctly passes; when code changes, only the affected points are asked again
   <details><summary>More details</summary>
 
   - The question list lives in the local cache directory and stays out of git; whether code changed is judged by file content, so a rebase does not lose progress
@@ -206,7 +206,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
   - Drafts a **6-section PR description** (background / requirement / approach / result / tests / conventions, < 50 lines) used directly as the PR body
   <details><summary>More details</summary>
 
-  - After the full test run passes, calls `/quiz` for a **pre-push understanding check**: stops if you have flagged a deviation that is still unhandled or missed a question this round; a deviation can be sent off to fix, or withdrawn by accepting the current behavior, and withdrawn ones go into the PR description; you can choose "skip this time" (not offered while an unhandled deviation exists); the result goes into the PR description, e.g. "Pre-push understanding check: passed (10/25)"
+  - After the full test run passes, calls `/quiz` for a **pre-push understanding check**: stops if you have flagged a deviation that is still unhandled or missed a question this round; a deviation can be sent off to fix, or withdrawn by accepting the current behavior, and withdrawn ones go into the PR description; you can choose "skip this time" (not offered while an unhandled deviation exists); the result goes into the PR description, e.g. "Pre-push understanding check: passed (3/3)"
   - The PR title follows the repo's commit style and the description carries the `Requirement:` trailer; the repo must allow only squash merging (GitHub: only "Allow squash merging" with the default message set to "Default to pull request title and description", and the main-branch ruleset's "Allowed merge methods" set to Squash only; GitLab: "Fast-forward merge", squash set to "Require", and the squash commit template set to `%{title}`, a blank line, `%{description}`), so each PR lands on the main branch as one commit whose message is the PR title and description, and commits that were reworked mid-development stay out of the main branch
 
   </details>
