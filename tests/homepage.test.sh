@@ -482,21 +482,32 @@ const main = async () => {
     }
 
     const GATE = {
-      zh: { has: '/git-push 跑完测试后自动检查一次：还有没考或没答对的题就考一轮，都已通过或没有可出的题就直接放行；', not: '自动考一轮' },
-      en: { has: '/git-push checks once automatically after tests: if any questions are still unasked or not yet answered correctly, it runs one round; if everything has already passed or there is nothing to ask, it lets the push through.', not: 'runs one round automatically' },
+      zh: {
+        has: ['有没处理的偏差，先逐处选去修还是撤回、接受现在的做法', '选了去修就不推送', '这时不给跳过', '还有没考或没答对的题就考一轮', '这一轮没答对就不推送', '开考前可以选「本次跳过」', '都已通过或没有可出的题就直接放行', '只重考受影响的', '结果写进 PR 描述。'],
+        not: ['自动检查一次', '自动考一轮'],
+        first: '有没处理的偏差', second: '都已通过或没有可出的题就直接放行',
+      },
+      en: {
+        has: ['while a deviation you flagged is unhandled', 'choosing to fix stops the push', 'is not offered at this point', 'it runs one round', 'does not push if you miss a question this round', 'you can choose “skip this time”', 'it lets the push through', 'only the affected questions are asked again', 'The result goes into the PR description.'],
+        not: ['checks once', 'runs one round automatically'],
+        first: 'while a deviation you flagged is unhandled', second: 'it lets the push through',
+      },
     };
-    if (q) {
-      const t = q.textContent;
-      ok(t.includes(GATE.zh.has), `静态 /quiz 说明缺少「${GATE.zh.has}」`);
-      ok(!t.includes(GATE.zh.not), `静态 /quiz 说明不应含「${GATE.zh.not}」`);
-    }
+    const checkGate = (t, lang, where) => {
+      for (const w of GATE[lang].has) ok(t.includes(w), `${where} 的 /quiz 说明缺少「${w}」`);
+      for (const w of GATE[lang].not) ok(!t.includes(w), `${where} 的 /quiz 说明不应含「${w}」`);
+      const i = t.indexOf(GATE[lang].first), j = t.indexOf(GATE[lang].second);
+      ok(i >= 0 && j >= 0 && i < j, `${where} 的 /quiz 说明里偏差那句应在「直接放行」那句之前`);
+    };
+    if (q) checkGate(q.textContent, 'zh', '静态页面');
+    const sq = staticDoc.querySelector('.note[data-i18n="quiz"]');
+    ok(!!sq, '静态页面缺少 .note[data-i18n="quiz"]');
     const cb = boot();
+    if (sq) eq(sq.textContent, cb.api.COPY.zh.quiz, '静态 .note[data-i18n="quiz"] 的文字与 COPY.zh.quiz');
     for (const lang of ['zh', 'en']) {
       const leaf = leaves(cb.api.COPY[lang]).find((x) => x.startsWith(QUIZ[lang].head));
       ok(!!leaf, `COPY.${lang} 缺少 /quiz 说明`);
-      if (!leaf) continue;
-      ok(leaf.includes(GATE[lang].has), `COPY.${lang} 的 /quiz 说明缺少「${GATE[lang].has}」`);
-      ok(!leaf.includes(GATE[lang].not), `COPY.${lang} 的 /quiz 说明不应含「${GATE[lang].not}」`);
+      if (leaf) checkGate(leaf, lang, `COPY.${lang}`);
     }
 
     const b = boot({ languages: ['zh-CN'] });
