@@ -210,7 +210,7 @@ for f in "$EXEC" "$REVISE"; do
 done
 
 echo "[无关发现：exec]"
-for t in '## 无关发现' '⑥ 输出完成简报 ⑦ 按下方「无关发现」弹窗' \
+for t in '## 无关发现' '⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗' \
   '一次全部交 `Skill bb-spec-workflow:revise`'; do
   has "$EXEC" "$t"
 done

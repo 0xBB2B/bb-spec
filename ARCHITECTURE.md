@@ -18,7 +18,7 @@ bb-spec 是一套 Claude Code 插件：用 PRD 驱动"需求 → 计划 → 实�
 | bb-spec-workflow | 流水线 skill、子代理、脚本、原型模板 | `plugins/bb-spec-workflow/` | `skills/*/SKILL.md`、`agents/*.md`、`scripts/`、`templates/` |
 | bb-spec-backend | Go / API / 数据库 / 认证授权 / 可观测性 / 服务治理 / 配置约束 | `plugins/bb-spec-backend/skills/` | 各 `SKILL.md` |
 | bb-spec-frontend | Vue 技术栈与前端工程约定 | `plugins/bb-spec-frontend/skills/` | 各 `SKILL.md` |
-| 共用脚本 | 算出 bb-spec 各目录路径、列出本分支 PRD | `plugins/bb-spec-workflow/scripts/` | `bbspec-paths.sh`、`branch-prds.sh` |
+| 共用脚本 | 算出 bb-spec 各目录路径、列出本分支 PRD、按进程组启动等待和停止长脚本 | `plugins/bb-spec-workflow/scripts/` | `bbspec-paths.sh`、`branch-prds.sh`、`run-in-group.sh` |
 | 测试 | 插件结构校验 + 规程规则测试 + 脚本行为测试 | `tests/` | `validate.sh`、`*.test.sh`、`lib/md.sh` |
 | 介绍主页 | GitHub Pages 静态站点 | `site/` | `index.html`、`style.css`、`app.js` |
 | CI 与发版 | 跑测试、部署主页、按 commit 类型自动发版 | `.github/workflows/`、`release-please-config.json` | `ci.yml`、`pages.yml`、`release-please.yml` |

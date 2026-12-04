@@ -79,6 +79,9 @@ has 'SendMessage' '同一个原型子代理' '不改写原话'
 echo "[发不到原来的子代理]"
 has '新派一个原型子代理' '原型文件已存在，接着改'
 
+echo "[打不开原型]"
+has '命令报错打不开时，把原型文件的完整路径告诉用户'
+
 echo "[确认后]"
 has '用户已确认' '确认内容清单' '告诉用户原型文件路径'
 
@@ -124,15 +127,15 @@ has 'docs_repo' '为空时取 `root`' '由用户决定怎么办' '不自己接�
 
 echo "[展示时机]"
 has '"一轮"指从用户发一条消息，到主对话把结果交还给用户为止' '一轮最多展示一次' \
-  '`stat -f %m <原型文件路径>`' '不看报告里写了什么' \
+  '`stat -f %m <原型文件路径>`' '（Linux 上用 `stat -c %Y <原型文件路径>`）' '不看报告里写了什么' \
   '子代理交回确认内容清单的那一轮：不展示' \
   '「需要用户看页面」是"否"：不展示' \
   '出原型模式下最后一份报告里没有这一行：按"是"处理' \
-  '执行 `open <原型文件路径>`，在浏览器里新开一个标签页展示原型' \
+  '执行 `open <原型文件路径>`（Linux 上用 `xdg-open <原型文件路径>`），在浏览器里新开一个标签页展示原型' \
   '传回答复，不展示原型'
 lacks '提醒用户刷新' '提醒刷新' '已经对这个原型文件执行过 `open`' '换了新的原型子代理也不重新计数' \
   '原型文件第一次生成后' '写了原型文件）' 'show-prototype.sh' '刷新'
-if sed -n '2,/^---$/p' "$PROTO" | grep -Fxq 'allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(stat -f %m *), Bash(open *)'; then pass; else fail "prototype frontmatter allowed-tools 缺少 stat、open 放行"; fi
+if sed -n '2,/^---$/p' "$PROTO" | grep -Fxq 'allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(stat -f %m *), Bash(stat -c %Y *), Bash(open *), Bash(xdg-open *)'; then pass; else fail "prototype frontmatter allowed-tools 缺少 stat（macOS、Linux）、open、xdg-open 放行"; fi
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
