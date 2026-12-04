@@ -14,7 +14,7 @@
     "commits": 6
   },
   "rounds": [
-    { "date": "2026-12-04", "mode": "quiz", "asked": 3, "passed_after": 3 }
+    { "date": "2026-12-04", "mode": "quiz", "asked": 3, "correct": 3, "passed_after": 3 }
   ],
   "core_points": [
     {
@@ -45,7 +45,7 @@
 | `version` | 格式版本，现在是 `1` |
 | `branch` | 分支名，原样写，不替换 `/` |
 | `materials` | 第一次生成时的出题材料：`prd_dirs` 是用到的 PRD 目录名（没有 PRD 时是空数组），其余是代码改动的文件数、增删行数和 commit 数 |
-| `rounds` | 每轮一条：`date` 日期；`mode` 是 `quiz`（单独运行）、`push`（推送前门槛）、`only-changed`（只重考受影响的）、`skipped`（选了本次跳过）之一；`asked` 这一轮出了几题（换题不算）；`passed_after` 这一轮结束后状态为通过的核心点个数 |
+| `rounds` | 每轮一条：`date` 日期；`mode` 是 `quiz`（单独运行）、`push`（推送前门槛）、`only-changed`（只重考受影响的）、`skipped`（选了本次跳过）之一；`asked` 这一轮出了几题（换题不算）；`correct` 这一轮答对几题（换题后答对算答对，换了 2 次题还没答对的、选了「这不是我要的」的不算）；`passed_after` 这一轮结束后状态为通过的核心点个数 |
 | `core_points[].id` | `cp-` 加两位以上序号，生成后不变，新补进的接着往后编 |
 | `core_points[].name` | 核心点的名字，用一句白话说考的是什么，如"导出到一半失败怎么办" |
 | `core_points[].kind` | `feature` 功能点、`algorithm` 算法点、`branch` 分支判断点 |
