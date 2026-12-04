@@ -128,11 +128,11 @@ has '"一轮"指从用户发一条消息，到主对话把结果交还给用户�
   '子代理交回确认内容清单的那一轮：不展示' \
   '「需要用户看页面」是"否"：不展示' \
   '出原型模式下最后一份报告里没有这一行：按"是"处理' \
-  '执行 `open <原型文件路径>`，在浏览器里新开一个标签页展示原型' \
+  '执行 `open <原型文件路径>`（Linux 上用 `xdg-open <原型文件路径>`），在浏览器里新开一个标签页展示原型' \
   '传回答复，不展示原型'
 lacks '提醒用户刷新' '提醒刷新' '已经对这个原型文件执行过 `open`' '换了新的原型子代理也不重新计数' \
   '原型文件第一次生成后' '写了原型文件）' 'show-prototype.sh' '刷新'
-if sed -n '2,/^---$/p' "$PROTO" | grep -Fxq 'allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(stat -f %m *), Bash(stat -c %Y *), Bash(open *)'; then pass; else fail "prototype frontmatter allowed-tools 缺少 stat（macOS、Linux）、open 放行"; fi
+if sed -n '2,/^---$/p' "$PROTO" | grep -Fxq 'allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(stat -f %m *), Bash(stat -c %Y *), Bash(open *), Bash(xdg-open *)'; then pass; else fail "prototype frontmatter allowed-tools 缺少 stat（macOS、Linux）、open、xdg-open 放行"; fi
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
