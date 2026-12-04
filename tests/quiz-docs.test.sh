@@ -105,7 +105,7 @@ for item in "README.md|自动考一轮" "README.zh-TW.md|自動考一輪" "READM
 done
 
 echo "[只挑 3 个核心点]"
-OLD_PHRASES=('10/25' '分批考完' 'cover everything in batches' '最多 10 题' '最多 10 題' 'up to 10 questions' '最大 10 問' '최대 10문제' '나눠서 풀' '何度かに分けて'
+OLD_PHRASES=('10/25' '分批考完' 'cover everything in batches' '最多 10 题' '最多 10 題' 'up to 10 questions' '最大 10 問' '최대 10문제' '나눠서 풀' '何度かに分けて' '何度か実行すれば出し切れる'
   '3 题都答对就算通过' '3 題都答對就算通過' 'answering all 3 correctly passes' '3 問すべて正解で合格' '3문제를 모두 맞히면 통과' '最も重要な重要点' '(feature, algorithm, branch)')
 for f in "${READMES[@]}"; do
   if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
