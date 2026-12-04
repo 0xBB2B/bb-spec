@@ -1,6 +1,6 @@
 ---
 name: revise
-description: 产出修订（诊断→定向修正→回归验证）——对 PRD→plan→exec 偏差做根因归类：prd-defect / impl-defect / requirement-change；先读代码确认现状、经 git 标记查回相关 PRD 再归因；定出根因后搜全同根因位置、和用户报的那一处同一轮修完；改代码必先 Red 测试、最小影响只改必须改的层；需求变了（prd-defect / requirement-change）只在本分支 PRD 上改，相关 PRD 已合并或没有 PRD 时退出转 /prd 新开一份；bug、安全、鲁棒性修复留在本流程，修订原因与决策写进 commit 正文；完成后自动 /doc-update 收尾模式；收尾把无关发现合成一张清单一次问；启动先 worktree 感知定位修复现场（主仓库停在 main 时自动定位到进行中的 worktree）。触发：/revise、有 bug、结果不对、和预期不符、产出需要优化、review 发现违规需修复。跳过：纯新增需求、改已合并功能或老代码的行为（→/prd）、还没有 PRD/代码可对照。
+description: 产出修订（诊断→定向修正→回归验证）——对 PRD→plan→exec 偏差做根因归类：prd-defect / impl-defect / requirement-change；先读代码确认现状、经 git 标记查回相关 PRD 再归因；定出根因后搜全同根因位置、和用户报的那一处同一轮修完；改代码必先 Red 测试、最小影响只改必须改的层；需求变了（prd-defect / requirement-change）只在本分支 PRD 上改，相关 PRD 已合并或没有 PRD 时退出转 /prd 新开一份；bug、安全、鲁棒性修复留在本流程，修订原因与决策写进 commit 正文；完成后自动 /doc-update 收尾模式；收尾把无关发现合成一张清单一次问；启动先定位修复现场（默认当前窗口分支，用户点名才换）。触发：/revise、有 bug、结果不对、和预期不符、产出需要优化、review 发现违规需修复。跳过：纯新增需求、改已合并功能或老代码的行为（→/prd）、还没有 PRD/代码可对照。
 argument-hint: <问题或优化诉求描述>
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
@@ -46,7 +46,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 ### 步骤 1：定位修复现场 + 读取配置 + 定位关联资产
 
-定位修复现场（找到进行中的 worktree），再读 AGENTS.md，定位代码、测试、相关 PRD 和 plan。
+定位修复现场（默认当前窗口分支，用户点名才换），再读 AGENTS.md，定位代码、测试、相关 PRD 和 plan。
 
 走到这一步先读 `references/locate.md`（相对本 skill 目录）。
 
