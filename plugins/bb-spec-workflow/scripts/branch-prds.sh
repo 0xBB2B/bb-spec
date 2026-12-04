@@ -20,6 +20,16 @@ if ! git -C "$DOCS_REPO" rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/n
   exit 1
 fi
 
+if ! git -C "$DOCS_REPO" rev-parse -q --verify 'HEAD^{commit}' >/dev/null; then
+  echo "文档仓库 ${DOCS_REPO} 的 HEAD 还没有任何 commit，无法判断 PRD" >&2
+  exit 1
+fi
+
+if ! git -C "$DOCS_REPO" merge-base "$BASE_REF" HEAD >/dev/null; then
+  echo "文档仓库 ${DOCS_REPO} 里基线 ${BASE_REF} 和 HEAD 没有共同祖先，无法判断 PRD" >&2
+  exit 1
+fi
+
 on_base() { git -C "$DOCS_REPO" cat-file -e "$BASE_REF:$PRD_REL/$1/OVERVIEW.md" 2>/dev/null; }
 on_head() { git -C "$DOCS_REPO" cat-file -e "HEAD:$PRD_REL/$1/OVERVIEW.md" 2>/dev/null; }
 

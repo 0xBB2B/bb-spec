@@ -162,6 +162,35 @@ plain=$(cd "$FIXROOT" && env -u CDPATH bash "$SCRIPT" main single 2>&1) || fail 
 out=$(cd "$FIXROOT" && CDPATH=".:/tmp" bash "$SCRIPT" main single 2>&1) || fail "CDPATH 下相对目录调用退出码非 0"
 expect_out "$out" "$plain" "CDPATH 下相对目录输出"
 
+echo "[基线和 HEAD 没有共同祖先 → 退出码 1，stderr 中文说明含基线名，stdout 无输出]"
+R="$FIXROOT/orphan"
+mkgitrepo "$R"
+addfile "$R" ".bb-spec/docs/prd/2026-01-01.old/OVERVIEW.md"
+g "$R" commit -q -m base
+g "$R" checkout -q --orphan orph
+g "$R" rm -rfq --ignore-unmatch .
+addfile "$R" ".bb-spec/docs/prd/2026-10-19.orph-new/OVERVIEW.md"
+g "$R" commit -q -m "$(printf 'orphan\n\nRequirement: 2026-01-01.old')"
+rc=0
+out=$(cd "$R" && bash "$SCRIPT" main 2>"$FIXROOT/orphan.err") || rc=$?
+err=$(cat "$FIXROOT/orphan.err")
+expect_out "$rc" "1" "无共同祖先退出码"
+if [[ "$err" == *没有共同祖先* && "$err" == *main* ]]; then pass; else fail "stderr 缺「没有共同祖先」或基线名：[$err]"; fi
+expect_out "$out" "" "无共同祖先时 stdout"
+
+echo "[HEAD 在还没有任何 commit 的 orphan 分支上 → 退出码 1，stderr 说「还没有任何 commit」，stdout 无输出]"
+R="$FIXROOT/unborn"
+mkgitrepo "$R"
+addfile "$R" ".bb-spec/docs/prd/2026-01-01.old/OVERVIEW.md"
+g "$R" commit -q -m base
+g "$R" checkout -q --orphan unborn
+rc=0
+out=$(cd "$R" && bash "$SCRIPT" main 2>"$FIXROOT/unborn.err") || rc=$?
+err=$(cat "$FIXROOT/unborn.err")
+expect_out "$rc" "1" "无 commit 退出码"
+if [[ "$err" == *还没有任何\ commit* && "$err" != *没有共同祖先* ]]; then pass; else fail "stderr 应含「还没有任何 commit」且不含「没有共同祖先」：[$err]"; fi
+expect_out "$out" "" "无 commit 时 stdout"
+
 echo ""
 echo "==============================="
 echo "通过: $PASS  |  失败: $FAIL"
