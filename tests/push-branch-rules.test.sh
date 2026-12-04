@@ -79,6 +79,34 @@ lacks '主仓库本就停在 main'
 GW="$ROOT/plugins/bb-spec-core/skills/git-workflow/SKILL.md"
 if grep -qF -- '主仓库不在 main 时跳过 pull' "$GW" && ! grep -qF -- '主仓库本就停在 main' "$GW"; then pass; else fail "git-workflow worktree 清理仍假定主仓库在 main"; fi
 
+echo "[第 2 步规则放在 references/branch.md]"
+BRANCH_MD="$PUSH_DIR/references/branch.md"
+if [[ -f "$BRANCH_MD" ]] && [[ "$(head -n 1 "$BRANCH_MD")" == '> 用在 /git-push 第 2 步'* ]]; then pass; else fail "branch.md 不存在或第一行不以「> 用在 /git-push 第 2 步」开头"; fi
+file_has() {
+  local file="$1" text="$2" rc=0
+  grep -qF -- "$text" "$file" 2>/dev/null || rc=$?
+  if [[ "$rc" -eq 0 ]]; then pass; else fail "${file} 缺少：${text}"; fi
+}
+file_lacks() {
+  local file="$1" text="$2" rc=0
+  [[ -f "$file" ]] || { fail "读不到 ${file}"; return; }
+  grep -qF -- "$text" "$file" 2>/dev/null || rc=$?
+  if [[ "$rc" -eq 1 ]]; then pass; else fail "${file} 不应含：${text}"; fi
+}
+file_has "$SKILL" '走到这一步先读 `references/branch.md`（相对本 skill 目录）。'
+file_has "$SKILL" '## 2. 确认分支'
+file_lacks "$SKILL" '**当前窗口分支**：'
+file_has "$BRANCH_MD" '**当前窗口分支**：'
+file_has "$BRANCH_MD" '**worktree 模式标志**：'
+if [[ -f "$SKILL" ]] && [[ "$(wc -c < "$SKILL")" -le 11000 ]]; then pass; else fail "SKILL.md 超过 11000 字节或读不到"; fi
+
+echo "[定位现场说明不假定主仓库一定在 main]"
+for f in plugins/bb-spec-workflow/skills/plan/SKILL.md plugins/bb-spec-workflow/skills/exec/SKILL.md plugins/bb-spec-workflow/skills/revise/references/locate.md; do
+  file_lacks "$ROOT/$f" '始终停在 main'
+  file_lacks "$ROOT/$f" '常年停在 main'
+  file_has "$ROOT/$f" '通常停在 main'
+done
+
 echo ""
 echo "通过: $PASS  |  失败: $FAIL"
 [[ "$FAIL" -eq 0 ]] || exit 1
