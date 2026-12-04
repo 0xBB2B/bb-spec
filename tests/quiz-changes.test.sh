@@ -210,6 +210,42 @@ expect_eq "$(cat "$FD/t.tbl")" "old" "mv 失败时原指纹表内容"
 left=$(find "$FD" -name '.quiz-changes.*' 2>/dev/null)
 expect_eq "$left" "" "mv 失败后残留临时文件"
 
+echo "[参数少于 3 个 → 退出码 2，stderr 非空]"
+run
+expect_eq "$RC" 2 "0 个参数退出码"
+if [[ -n "$ERR" ]]; then pass; else fail "0 个参数时 stderr 为空"; fi
+mkfix s17
+run "$R"
+expect_eq "$RC" 2 "1 个参数退出码"
+if [[ -n "$ERR" ]]; then pass; else fail "1 个参数时 stderr 为空"; fi
+run "$R" main
+expect_eq "$RC" 2 "2 个参数退出码"
+if [[ -n "$ERR" ]]; then pass; else fail "2 个参数时 stderr 为空"; fi
+
+echo "[第 4 个参数不是 --write → 退出码 2，stderr 含原文，不创建指纹表]"
+for bad in --wrtie write; do
+  rm -f "$T"
+  run "$R" main "$T" "$bad"
+  expect_eq "$RC" 2 "第 4 个参数 ${bad} 退出码"
+  if [[ "$ERR" == *"$bad"* ]]; then pass; else fail "stderr 不含 ${bad}：[$ERR]"; fi
+  if [[ ! -e "$T" ]]; then pass; else fail "第 4 个参数 ${bad} 时不应创建指纹表"; fi
+done
+
+echo "[参数多于 4 个 → 退出码 2]"
+run "$R" main "$T" --write extra
+expect_eq "$RC" 2 "5 个参数退出码"
+if [[ -n "$ERR" ]]; then pass; else fail "5 个参数时 stderr 为空"; fi
+if [[ ! -e "$T" ]]; then pass; else fail "5 个参数时不应创建指纹表"; fi
+
+echo "[HEAD 在还没有任何 commit 的 orphan 分支上 → 退出码 2，stderr 说「还没有任何 commit」，不创建指纹表]"
+mkfix s18
+g "$R" checkout -q --orphan unborn
+rm -f "$T"
+run "$R" main "$T"
+expect_eq "$RC" 2 "无 commit 退出码"
+if [[ "$ERR" == *还没有任何\ commit* && "$ERR" != *没有共同祖先* ]]; then pass; else fail "stderr 应含「还没有任何 commit」且不含「没有共同祖先」：[$ERR]"; fi
+if [[ ! -e "$T" ]]; then pass; else fail "无 commit 时不应创建指纹表"; fi
+
 echo ""
 echo "================================"
 echo "通过: $PASS  |  失败: $FAIL"

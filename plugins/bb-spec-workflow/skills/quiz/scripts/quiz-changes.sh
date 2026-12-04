@@ -12,7 +12,9 @@ set -euo pipefail
 
 die() { echo "quiz-changes: $1" >&2; exit 2; }
 
-REPO="${1:?}"; BASE="${2:?}"; TABLE="${3:?}"; WRITE="${4:-}"
+[ $# -eq 3 ] || [ $# -eq 4 ] || die "用法：quiz-changes.sh <仓库目录> <基线> <指纹表路径> [--write]"
+[ $# -lt 4 ] || [ "$4" = "--write" ] || die "不认识的参数：$4"
+REPO="$1"; BASE="$2"; TABLE="$3"; WRITE="${4:-}"
 
 current_state() {
   local path fp
@@ -49,6 +51,7 @@ write_table() {
 git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || die "不是 git 仓库：$REPO"
 git -C "$REPO" rev-parse -q --verify "$BASE^{commit}" >/dev/null || die "找不到基线：$BASE"
 
+git -C "$REPO" rev-parse -q --verify 'HEAD^{commit}' >/dev/null 2>&1 || die "HEAD 还没有任何 commit：$REPO"
 git -C "$REPO" merge-base "$BASE" HEAD >/dev/null 2>&1 || die "基线和 HEAD 没有共同祖先：$BASE"
 [[ -e "$TABLE" && ! -r "$TABLE" ]] && die "指纹表不可读：$TABLE"
 
