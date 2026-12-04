@@ -175,6 +175,30 @@ for t in '现在的做法：' 'PRD 的写法：' '偏差在哪：' '去向：'; 
   if grep -qF -- "$t" <<<"$DEV"; then pass; else fail "asking.md「偏差条目」缺少：${t}"; fi
 done
 
+echo "[停下时的交回行]"
+if [[ -f "$SKILL" ]]; then
+  if grep -qF -- '结论是停下时只写一行 `理解检查结论：停下`，不写 PR 描述行' "$SKILL"; then pass; else fail "SKILL.md 缺少：结论是停下时只写一行 \`理解检查结论：停下\`，不写 PR 描述行"; fi
+  if grep -qF -- '或者把第二行换成' "$SKILL"; then fail "SKILL.md 不应含：或者把第二行换成"; else pass; fi
+else
+  fail "读不到 ${SKILL}"
+fi
+
+echo "[汇总最后几行的写法]"
+for pair in "$ASKING|放行时写 PR 描述行和结论行，停下时只写结论行|has" \
+  "$ASKING|汇总最后两行按 SKILL.md 第 5 步写 PR 描述行和结论行|lacks" \
+  "$SKILL|两行中间多一行撤回偏差|has" \
+  "$SKILL|最后两行固定是|lacks"; do
+  IFS='|' read -r file text mode <<<"$pair"
+  rc=0
+  grep -qF -- "$text" "$file" 2>/dev/null || rc=$?
+  case "$mode:$rc" in
+    has:0|lacks:1) pass ;;
+    has:1) fail "$(basename "$file") 缺少：${text}" ;;
+    lacks:0) fail "$(basename "$file") 不应含：${text}" ;;
+    *) fail "读不到 ${file}" ;;
+  esac
+done
+
 echo "[不含推荐标记与随机数命令]"
 lacks 'Recommended'
 lacks 'RANDOM'
