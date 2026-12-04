@@ -246,6 +246,75 @@ expect_eq "$RC" 2 "无 commit 退出码"
 if [[ "$ERR" == *还没有任何\ commit* && "$ERR" != *没有共同祖先* ]]; then pass; else fail "stderr 应含「还没有任何 commit」且不含「没有共同祖先」：[$ERR]"; fi
 if [[ ! -e "$T" ]]; then pass; else fail "无 commit 时不应创建指纹表"; fi
 
+echo "[HEAD 就是基线，没有任何改动 → 只有 summary，不出现空路径的 new 行]"
+mkfix s19
+g "$R" switch -q main; g "$R" switch -q -c nochange
+run "$R" main "$T"
+expect_eq "$RC" 0 "无改动退出码"
+expect_eq "$OUT" "summary${TAB}changed=0 new=0 gone=0" "无改动输出"
+
+echo "[记下改动后全部撤回 → 只有 gone 行和 summary，没有空路径 new]"
+mkfix s20
+run "$R" main "$T" --write
+g "$R" checkout -q main -- a.txt c.txt gone.txt; g "$R" rm -q n.txt; g "$R" commit -q -m revert-all
+run "$R" main "$T"
+expect_eq "$RC" 0 "全撤回退出码"
+want=$(printf 'gone\ta.txt\ngone\tc.txt\ngone\tgone.txt\ngone\tn.txt\nsummary\tchanged=0 new=0 gone=4')
+expect_eq "$OUT" "$want" "全撤回输出"
+
+echo "[gone 行按路径字节序升序，summary 最后一行]"
+R="$FIXROOT/s21"; T="$FIXROOT/s21.tbl"
+git init -q -b main "$R"
+for p in Z.txt _u.txt a b c d e f g h; do put "$R" "$p" "${p}0"; done
+g "$R" commit -q -m base
+g "$R" switch -q -c feat
+for p in Z.txt _u.txt a b c d e f g h; do put "$R" "$p" "${p}1"; done
+g "$R" commit -q -m edit-all
+run "$R" main "$T" --write
+g "$R" checkout -q main -- Z.txt _u.txt a b c d e f g h; g "$R" commit -q -m revert-all
+run "$R" main "$T"
+want=$(printf 'gone\tZ.txt\ngone\t_u.txt\ngone\ta\ngone\tb\ngone\tc\ngone\td\ngone\te\ngone\tf\ngone\tg\ngone\th\nsummary\tchanged=0 new=0 gone=10')
+expect_eq "$OUT" "$want" "gone 顺序"
+
+echo "[指纹表所在目录名含字面反斜杠加 t → 只报真正改过的文件]"
+mkfix s22
+T="$FIXROOT/"'a\tb'"/t.tbl"
+mkdir -p "$(dirname "$T")"
+run "$R" main "$T" --write
+put "$R" a.txt a2; put "$R" c.txt c2; g "$R" commit -q -m edit-two
+run "$R" main "$T"
+expect_eq "$RC" 0 "反斜杠目录退出码"
+expect_eq "$OUT" "$(printf 'changed\ta.txt\nchanged\tc.txt\nsummary\tchanged=2 new=0 gone=0')" "反斜杠目录输出"
+
+echo "[改动文件名含制表符或换行 → 退出码 2，stderr 含「文件名」，指纹表不变]"
+n=0
+for name in $'t\tab.txt' $'n\nl.txt'; do
+  n=$((n + 1))
+  mkfix "s23_$n"
+  put "$R" "$name" odd; g "$R" commit -q -m odd
+  printf 'old\n' > "$T"
+  run "$R" main "$T" --write
+  expect_eq "$RC" 2 "特殊文件名退出码"
+  if [[ "$ERR" == *文件名* ]]; then pass; else fail "stderr 不含「文件名」：[$ERR]"; fi
+  expect_eq "$(cat "$T")" "old" "特殊文件名时原指纹表内容"
+done
+
+echo "[同一次输出里有 changed、new、gone → summary 在最后一行，三个计数都对]"
+R="$FIXROOT/s24"; T="$FIXROOT/s24.tbl"
+git init -q -b main "$R"
+for p in a b c d; do put "$R" "$p.txt" "${p}0"; done
+g "$R" commit -q -m base
+g "$R" switch -q -c feat
+for p in a b c; do put "$R" "$p.txt" "${p}1"; done
+g "$R" commit -q -m work
+run "$R" main "$T" --write
+put "$R" a.txt a2; g "$R" checkout -q main -- b.txt; put "$R" d.txt d1; g "$R" commit -q -m mixed
+run "$R" main "$T"
+expect_eq "$RC" 0 "混合退出码"
+want=$(printf 'changed\ta.txt\ngone\tb.txt\nnew\td.txt\nsummary\tchanged=1 new=1 gone=1')
+expect_eq "$(sorted "$OUT")" "$(sorted "$want")" "混合输出内容"
+expect_eq "$(printf '%s\n' "$OUT" | tail -n 1)" "summary${TAB}changed=1 new=1 gone=1" "混合输出最后一行是 summary"
+
 echo ""
 echo "================================"
 echo "通过: $PASS  |  失败: $FAIL"

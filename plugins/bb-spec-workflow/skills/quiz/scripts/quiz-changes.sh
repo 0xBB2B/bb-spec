@@ -7,7 +7,7 @@
 #   summary<TAB>changed=<N> new=<M> gone=<K>   最后一行，总是输出
 # 指纹表不存在时，本分支改过的文件全部按 new 输出。
 # 带 --write 时，输出之后用当前状态整份覆盖指纹表（先写同目录的临时文件再改名，中途失败不留半个文件）。
-# 出错（不是 git 仓库、找不到基线、写指纹表失败）时往 stderr 写一句原因，退出码 2；其余情况退出码 0。
+# 出错（不是 git 仓库、找不到基线、文件名含制表符或换行、写指纹表失败）时往 stderr 写一句原因，退出码 2；其余情况退出码 0。
 set -euo pipefail
 
 die() { echo "quiz-changes: $1" >&2; exit 2; }
@@ -19,6 +19,7 @@ REPO="$1"; BASE="$2"; TABLE="$3"; WRITE="${4:-}"
 current_state() {
   local path fp
   git -C "$REPO" diff -z --name-only "$BASE...HEAD" | LC_ALL=C sort -z | while IFS= read -r -d '' path; do
+    [[ "$path" != *[$'\t\n']* ]] || die "文件名含制表符或换行，无法记录：$(printf '%q' "$path")"
     fp=$(git -C "$REPO" rev-parse -q --verify "HEAD:$path" 2>/dev/null) || fp=deleted
     printf '%s\t%s\n' "$fp" "$path"
   done
@@ -27,13 +28,16 @@ current_state() {
 compare() {
   local old=/dev/null
   [[ -f "$TABLE" ]] && old="$TABLE"
-  awk -F'\t' -v tbl="$old" '
-    BEGIN { while ((getline line < tbl) > 0) { split(line, a, "\t"); old[a[2]] = a[1] } }
+  TBL="$old" awk -F'\t' '
+    BEGIN { tbl = ENVIRON["TBL"]; while ((getline line < tbl) > 0) { split(line, a, "\t"); old[a[2]] = a[1] } }
+    NF == 0 { next }
     { seen[$2] = 1
       if (!($2 in old)) { print "new\t" $2; n++ }
       else if (old[$2] != $1) { print "changed\t" $2; c++ } }
     END {
-      for (p in old) if (!(p in seen)) { print "gone\t" p; g++ }
+      fflush()
+      for (p in old) if (!(p in seen)) { print "gone\t" p | "LC_ALL=C sort"; g++ }
+      close("LC_ALL=C sort")
       printf "summary\tchanged=%d new=%d gone=%d\n", c, n, g
     }' <<<"$STATE"
 }
