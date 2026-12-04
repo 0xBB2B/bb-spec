@@ -1,5 +1,16 @@
 # Changelog
 
+## [16.0.0](https://github.com/0xBB2B/bb-spec/compare/v15.11.0...v16.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **quiz:** /git-push 在全量测试之后、规范自查之前新增理解检查：有未处理的偏差或还有没考、没答对的题时要先处理或答题（开考前可选「本次跳过」，有未处理偏差时不给跳过），否则不推送。想保持原来直接推送的，开考前选「本次跳过」。
+
+### Features
+
+* **quiz:** 新增推送前理解检查 /quiz，/git-push 测试后按 PRD 和代码出题 ([#340](https://github.com/0xBB2B/bb-spec/issues/340)) ([d7c4fd0](https://github.com/0xBB2B/bb-spec/commit/d7c4fd0923a6bfd47b0029294957dfb20e833608))
+
 ## [15.11.0](https://github.com/0xBB2B/bb-spec/compare/v15.10.0...v15.11.0) (2026-11-19)
 
 
