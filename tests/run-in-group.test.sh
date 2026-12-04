@@ -10,7 +10,7 @@ FAIL=0
 pass() { PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d)" && [ -n "$TMP" ] || exit 1
 TMP="$(cd "$TMP" && pwd -P)"
 GROUPS_FILE="$TMP/groups"
 : >"$GROUPS_FILE"
