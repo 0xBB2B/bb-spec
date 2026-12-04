@@ -93,7 +93,7 @@ BB-Spec 拆成**四个可独立安装的子 plugin**——只装你需要的约�
 
 还没装？先看[安装](#-安装)。
 
-日常要手动敲的 6 条命令:
+日常要手动敲的 7 条命令:
 
 | 命令 | 做什么 | 何时用 |
 |---|---|---|
@@ -101,6 +101,7 @@ BB-Spec 拆成**四个可独立安装的子 plugin**——只装你需要的约�
 | `/prototype` | 先读项目根的 DESIGN.md(没有就起草),照项目整体界面画出改动所在的整个页面,派原型子代理用统一的蓝图外壳出 HTML 原型(主对话只派工和传话),新建或修改 DESIGN.md 时先画一页「设计规范」给你确认,改到你说"可以";`/prd`、`/revise` 改界面时自动调用 | 想先看样子,不走完整需求流程 |
 | `/revise` | 按根因诊断→定向修正→回归验证,修完自动跑 doc-update | 有 bug、结果和预期不符 |
 | `/git-push` | pre-review 自查 + 推 + 开 PR | 准备提 PR |
+| `/quiz` | 按本分支 PRD 和代码改动出选择题,考你清不清楚这个分支实际做了什么、是不是你要的;答错时你选是自己没看懂,还是 AI 做偏了;可以多跑几次分批考完 | 推送前想确认 AI 做的就是你要的;`/git-push` 测试后也会自动考一轮 |
 | `/exec` | 从断点接着执行 plan | 中断或 `/clear` 之后 |
 | `/doc-update` | 检查整个仓库的文档与代码是否一致 | 想把整个仓库查一遍时(`/exec`、`/revise` 收尾已自动查本分支范围) |
 
@@ -122,6 +123,9 @@ BB-Spec 拆成**四个可独立安装的子 plugin**——只装你需要的约�
 
  (可选) /test-webview · /test-api — 提 PR 前多加一道检查:
         前端 e2e / 后端 e2e,挂在 /doc-update 与 /git-push 之间
+
+ /quiz(随时自测)— 按 PRD 和代码改动出选择题,答错分清是没看懂还是 AI 做偏了
+        /git-push 跑完测试后自动考一轮,有没处理的偏差或没答对就不推送
 
  /revise(随时介入,按根因路由,修完自动跑 /doc-update)
    PRD 缺陷 → 改本分支 PRD   ·   实现偏离 → TDD 修复   ·   大的需求变更 → /prd
@@ -184,12 +188,24 @@ BB-Spec 拆成**四个可独立安装的子 plugin**——只装你需要的约�
 
   </details>
 
+- **`/quiz`** — 理解检查:用选择题确认你清楚这个分支实际做了什么、是不是你要的。
+  - 出题材料只有本分支 PRD、代码改动和 commit 正文;标准答案取自实际代码,附 `文件:行号` 或 PRD 原句
+  - 答错时你自己选:「我理解错了」换一道题再答(同一处最多换 2 次),「这不是我要的」记成偏差,给出 `/revise` 或 `/prd` 去向
+  - 核心点只数一次、存成题目清单,每轮最多 10 题,多跑几次就能考完;代码改了只重考受影响的
+  <details><summary>更多细节</summary>
+
+  - 题目清单存在本地缓存目录,不进 git;代码改没改按文件内容比较,rebase 不会让进度丢失
+  - 拦不住你自己去翻清单文件或另问 AI,它只是提醒你去弄懂,不是强制
+
+  </details>
+
 - **`/git-push`** — 用户触发的推送 + PR 流程(单 / 多仓库)。
   - 本机装了 `ocr`([open-code-review](https://github.com/alibaba/open-code-review))时,rebase 后先跑一次 `ocr review`:Claude 逐条读代码核实,按 🔴/🔶/🔷 列出建议修复项,你勾选后交给 `/revise` 修
   - 存在 AGENTS.md、本分支 PRD 或本分支 commit 指向已合并 PRD 时先跑**分支规范自查(pre-review)**:subagent 比对项目约束、PRD 与 commit 正文的改动说明 vs 分支 diff,违规循环修复
   - 起草 **6 段 PR 描述**(背景 / 需求 / 方案 / 结果 / 测试 / 规范,< 50 行)直接用作 PR body
   <details><summary>更多细节</summary>
 
+  - 全量测试通过后调用 `/quiz` 做**推送前理解检查**:有你标过、还没处理的偏差或这一轮没答对就停下;偏差可以选去修,或撤回、接受现在的做法,撤回的写进 PR 描述;可以选「本次跳过」(有没处理的偏差时不给跳过);结果写进 PR 描述,如「推送前理解检查:通过(10/25)」
   - PR 标题跟随仓库 commit 风格,描述带 `Requirement:` 标记;仓库需只允许 squash 合并(GitHub 只勾「Allow squash merging」并把默认说明设为「Default to pull request title and description」,主分支规则集的「Allowed merge methods」也只留 Squash;GitLab 选「Fast-forward merge」,squash 设为「Require」,squash 说明模板填 `%{title}`、空一行、`%{description}`),每个 PR 在主分支上只留一个 commit,说明就是 PR 标题和描述,开发中途推翻的 commit 不进主分支
 
   </details>

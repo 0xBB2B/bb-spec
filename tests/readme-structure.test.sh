@@ -25,7 +25,7 @@ SWITCH = {
     "README.ja.md": "バックグラウンドスクリプトの通知をスキップ",
     "README.ko.md": "백그라운드 스크립트 알림 건너뛰기",
 }
-COMMANDS = ["/git-clone", "/prd", "/plan", "/exec", "/doc-update", "/git-push", "/revise", "/test-webview", "/test-api"]
+COMMANDS = ["/git-clone", "/prd", "/plan", "/exec", "/doc-update", "/git-push", "/quiz", "/revise", "/test-webview", "/test-api"]
 
 
 def out(kind, msg=""):

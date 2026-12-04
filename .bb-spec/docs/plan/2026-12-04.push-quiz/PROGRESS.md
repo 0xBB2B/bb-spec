@@ -4,9 +4,9 @@
 | 01 | 01-quiz-changes-script | done | 2026-12-04 |
 | 02 | 02-quiz-skill | done | 2026-12-04 |
 | 03 | 03-git-push-gate | done | 2026-12-04 |
-| 04 | 04-docs-registration | pending | — |
+| 04 | 04-docs-registration | done | 2026-12-04 |
 ## 当前
-准备执行 `04-docs-registration.md`。
+全部完成，进入收尾。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
@@ -14,6 +14,8 @@
 - 02-quiz-skill 自修第 1 轮（用户 2026-12-04 选「按建议全部修改」）：RANDOM 泄露答案、部分撤回未记通过、通过时漏写下一步、没有可出的题内容不全、首次运行缺 mkdir、脚本出错无结论、先写指纹后写清单、两个弹窗未处理「其他」、多仓库漏跑 branch-prds —— 已修，复审 42/43；位置轮换规则本身可被推断
 - 02-quiz-skill 自修第 2 轮（用户 2026-12-04 选方案 A「随意挑、不写规律」）：选项位置规则改回 PRD 原文；补主分支找 worktree、出题材料只在新生成时写两条测试 —— 已修，复审 43/43 合规
 - 03-git-push-gate 自修第 1 轮（用户 2026-12-04 选「按修法全部修改」）：跳过后重考把 PR 行改成通过、多仓库重考未统一、多仓库清理取错 cache_dir、3 处测试缺口 —— 已修，复审 6/6 合规；PRD 03 待 doc-update 补「4.6 修复也重考」「已跳过时不重考」
+- 04-docs-registration 自修第 1 轮：README 门槛写法漏了撤回偏差（五份 10 处）、ja 用了中文词「推送前」、四份外语命令数与门槛行无测试 —— 已修，复审 8/8 合规
 ## 无关发现（发现一条记一条）
+- site/index.html、site/app.js 介绍主页没有登记 /quiz（grep -rn quiz site/ 无结果）；后果：主页读者不知道有这个命令；约 20 分钟（中英双语）
 - plugins/bb-spec-workflow/scripts/branch-prds.sh:26 基线与 HEAD 无共同祖先时以 git 的 128 退出（stderr 有 git 原因）；契约只写了找不到基线退出 1；后果：调用方按退出码分流时看到意外的 128；约 10 分钟；未实测
 - plugins/bb-spec-workflow/skills/quiz/scripts/quiz-changes.sh:15 少传参数时退出码 1（契约只定 0/2），第 4 个参数拼错被静默忽略；后果：误用时不报错；约 10 分钟
