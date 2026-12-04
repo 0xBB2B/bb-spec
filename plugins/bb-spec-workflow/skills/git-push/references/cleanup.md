@@ -3,6 +3,7 @@
 ### 普通模式（直接切分支）
 
 ```bash
+rm -rf -- "<cache_dir>/quiz/<branch>"           # 删掉这个分支的题目清单；<cache_dir> 取 bbspec-paths.sh 输出（多仓库工作区在文档仓库目录下运行它取，只删一次），<branch> 里的 / 换成 __
 git checkout main && git pull origin main
 git rev-parse --abbrev-ref HEAD   # 确认在 main
 git branch -D <branch>            # 用 -D：squash 合并在基线上生成新 commit，分支上的 commit 不在基线里，-d 会拒绝
@@ -17,6 +18,7 @@ git fetch -p                      # 裁剪远程引用
 
 ```bash
 WT="$(git rev-parse --show-toplevel)"           # 当前 worktree 路径（移除前先取）
+rm -rf -- "<cache_dir>/quiz/<branch>"           # 删掉这个分支的题目清单；<cache_dir> 取 bbspec-paths.sh 输出（多仓库工作区在文档仓库目录下运行它取，只删一次），<branch> 里的 / 换成 __
 cd "$(git rev-parse --git-common-dir)/.." && pwd # 回到主仓库根（已在 main）
 git pull origin main
 git worktree remove "$WT"                        # 有未提交改动会拒绝——此时应已 commit+push

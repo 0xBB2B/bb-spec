@@ -20,12 +20,22 @@ if ! git -C "$DOCS_REPO" rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/n
   exit 1
 fi
 
+if ! git -C "$DOCS_REPO" rev-parse -q --verify 'HEAD^{commit}' >/dev/null; then
+  echo "文档仓库 ${DOCS_REPO} 的 HEAD 还没有任何 commit，无法判断 PRD" >&2
+  exit 1
+fi
+
+if ! git -C "$DOCS_REPO" merge-base "$BASE_REF" HEAD >/dev/null; then
+  echo "文档仓库 ${DOCS_REPO} 里基线 ${BASE_REF} 和 HEAD 没有共同祖先，无法判断 PRD" >&2
+  exit 1
+fi
+
 on_base() { git -C "$DOCS_REPO" cat-file -e "$BASE_REF:$PRD_REL/$1/OVERVIEW.md" 2>/dev/null; }
 on_head() { git -C "$DOCS_REPO" cat-file -e "HEAD:$PRD_REL/$1/OVERVIEW.md" 2>/dev/null; }
 
-git -C "$DOCS_REPO" -c core.quotePath=false diff --name-only "$BASE_REF...HEAD" -- "$PRD_REL" \
-  | awk -v p="$PRD_REL/" 'index($0, p) == 1 { rest = substr($0, length(p) + 1); if (index(rest, "/")) print substr(rest, 1, index(rest, "/") - 1) }' \
-  | sort -u | while read -r d; do
+git -C "$DOCS_REPO" diff -z --name-only "$BASE_REF...HEAD" -- "$PRD_REL" | tr '\0' '\n' \
+  | P="$PRD_REL/" awk 'BEGIN { p = ENVIRON["P"] } index($0, p) == 1 { rest = substr($0, length(p) + 1); if (index(rest, "/")) print substr(rest, 1, index(rest, "/") - 1) }' \
+  | sort -u | while IFS= read -r d; do
     if ! on_base "$d" && on_head "$d"; then echo "new=$d"; fi
   done
 

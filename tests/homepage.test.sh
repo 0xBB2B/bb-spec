@@ -315,7 +315,7 @@ const PIECES = [
   T('文档追平代码', 'docs sync'),
   T('代码是事实，让本次 PRD 和 README 等文档追平实际交付。', 'Code is the truth: this PRD and docs like README are mirrored to what was actually delivered.'),
   T('pre-review + 开 PR', 'pre-review + open PR'),
-  T('分支规范自查，推送，开 PR。', 'Branch self-check, push, open the PR.'),
+  T('跑全量测试，用 /quiz 做推送前理解检查，分支规范自查，推送，开 PR。', 'Full test run, pre-push understanding check via /quiz, branch self-check, push, open the PR.'),
   T('自动衔接', 'chained automatically'),
   T('由你手动触发', 'triggered by you'),
   T('/revise 随时介入：有 bug 或结果和预期不符时，按根因诊断、定向修正、回归验证。', '/revise anytime: for a bug or results that don’t match expectations, diagnose by root cause, apply a targeted fix, run a regression check.'),
@@ -325,7 +325,7 @@ const PIECES = [
   T('推荐基座', 'recommended base'),
   T('TDD / 版本策略 / Git 纪律，加 3 个被动 hook', 'TDD / version-policy / git-workflow discipline, plus 3 passive hooks'),
   T('核心功能', 'core'),
-  T('prd → plan → exec → doc-update → revise → git-push，加 8 个 subagent', 'prd → plan → exec → doc-update → revise → git-push, plus 8 subagents'),
+  T('prd → plan → exec → doc-update → revise → git-push，quiz 理解检查，加 8 个 subagent', 'prd → plan → exec → doc-update → revise → git-push, quiz understanding check, plus 8 subagents'),
   T('Go / REST API / 数据库 / 认证 / 授权 / 可观测性 / 服务治理 / 配置约束', 'Go / REST API / DB / authN / authZ / observability / service / config constraints'),
   T('Vue 3 + TS + Vite + Tailwind + bun 技术栈与工程约定', 'Vue 3 + TS + Vite + Tailwind + bun stack & engineering conventions'),
   T('完整说明在 README →', 'Full details are in the README →'),
@@ -461,6 +461,69 @@ const main = async () => {
     }
     const allText = norm(leaves(b.api.COPY).join('') + bodyText);
     for (const w of [...banned.zh, ...banned.en]) ok(!allText.includes(norm(w)), `文案中不应出现「${w}」`);
+  });
+
+  group('/quiz 说明与流水线节点', () => {
+    const QUIZ = { zh: { head: '/quiz 随时自测：', mid: '本次跳过', tail: '结果写进 PR 描述。' }, en: { head: '/quiz anytime:', mid: 'skip this time', tail: 'The result goes into the PR description.' } };
+    const REVISE_HEAD = { zh: '/revise 随时介入：', en: '/revise anytime:' };
+    const notes = (doc) => doc.querySelectorAll('.note');
+    const find = (doc, head) => notes(doc).find((e) => e.textContent.trim().startsWith(head));
+    eq(staticDoc.querySelectorAll('.node').length, 5, '流水线节点数');
+
+    const q = find(staticDoc, QUIZ.zh.head);
+    ok(!!q, '静态页面缺少以「/quiz 随时自测：」开头的 .note');
+    if (q) {
+      const t = q.textContent.trim();
+      ok(t.includes(QUIZ.zh.mid), `静态 /quiz 说明缺少「${QUIZ.zh.mid}」`);
+      ok(t.endsWith(QUIZ.zh.tail), `静态 /quiz 说明应以「${QUIZ.zh.tail}」结尾`);
+      const r = find(staticDoc, REVISE_HEAD.zh);
+      ok(!!r, '静态页面缺少 /revise 的 .note');
+      if (r) ok(staticDoc.all.indexOf(q) < staticDoc.all.indexOf(r), '/quiz 说明应在 /revise 说明之前');
+    }
+
+    const GATE = {
+      zh: {
+        has: ['有没处理的偏差，先逐处选去修还是撤回、接受现在的做法', '选了去修就不推送', '这时不给跳过', '还有没考或没答对的题就考一轮', '这一轮没答对就不推送', '开考前可以选「本次跳过」', '都已通过或没有可出的题就直接放行', '只重考受影响的', '结果写进 PR 描述。'],
+        not: ['自动检查一次', '自动考一轮'],
+        first: '有没处理的偏差', second: '都已通过或没有可出的题就直接放行',
+      },
+      en: {
+        has: ['while a deviation you flagged is unhandled', 'choosing to fix stops the push', 'is not offered at this point', 'it runs one round', 'does not push if you miss a question this round', 'you can choose “skip this time”', 'it lets the push through', 'only the affected questions are asked again', 'The result goes into the PR description.'],
+        not: ['checks once', 'runs one round automatically'],
+        first: 'while a deviation you flagged is unhandled', second: 'it lets the push through',
+      },
+    };
+    const checkGate = (t, lang, where) => {
+      for (const w of GATE[lang].has) ok(t.includes(w), `${where} 的 /quiz 说明缺少「${w}」`);
+      for (const w of GATE[lang].not) ok(!t.includes(w), `${where} 的 /quiz 说明不应含「${w}」`);
+      const i = t.indexOf(GATE[lang].first), j = t.indexOf(GATE[lang].second);
+      ok(i >= 0 && j >= 0 && i < j, `${where} 的 /quiz 说明里偏差那句应在「直接放行」那句之前`);
+    };
+    if (q) checkGate(q.textContent, 'zh', '静态页面');
+    const sq = staticDoc.querySelector('.note[data-i18n="quiz"]');
+    ok(!!sq, '静态页面缺少 .note[data-i18n="quiz"]');
+    const cb = boot();
+    if (sq) eq(sq.textContent, cb.api.COPY.zh.quiz, '静态 .note[data-i18n="quiz"] 的文字与 COPY.zh.quiz');
+    for (const lang of ['zh', 'en']) {
+      const leaf = leaves(cb.api.COPY[lang]).find((x) => x.startsWith(QUIZ[lang].head));
+      ok(!!leaf, `COPY.${lang} 缺少 /quiz 说明`);
+      if (leaf) checkGate(leaf, lang, `COPY.${lang}`);
+    }
+
+    const b = boot({ languages: ['zh-CN'] });
+    for (const lang of ['en', 'zh', 'en']) {
+      b.api.applyLang(lang);
+      const el = find(b.doc, QUIZ[lang].head);
+      ok(!!el, `applyLang('${lang}') 后缺少以「${QUIZ[lang].head}」开头的 .note`);
+      if (!el) continue;
+      const t = el.textContent.trim();
+      ok(t.includes(QUIZ[lang].mid), `applyLang('${lang}') 后 /quiz 说明缺少「${QUIZ[lang].mid}」`);
+      ok(t.endsWith(QUIZ[lang].tail), `applyLang('${lang}') 后 /quiz 说明应以「${QUIZ[lang].tail}」结尾`);
+      const other = lang === 'zh' ? 'en' : 'zh';
+      ok(!find(b.doc, QUIZ[other].head), `applyLang('${lang}') 后不应残留${other}版 /quiz 说明`);
+      const rev = find(b.doc, REVISE_HEAD[lang]);
+      ok(!!rev && b.doc.all.indexOf(el) < b.doc.all.indexOf(rev), `applyLang('${lang}') 后 /quiz 说明应仍在 /revise 说明之前`);
+    }
   });
 
   group('pickLang', () => {

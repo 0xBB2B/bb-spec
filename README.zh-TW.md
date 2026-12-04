@@ -63,7 +63,7 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 | 子 plugin | 裝了得到什麼 | 安裝命令 |
 |---|---|---|
 | **bb-spec-core** _(推薦基座)_ | TDD / 版本策略 / Git 紀律 / 程式碼紀律 + 3 個被動 hook | `/plugin install bb-spec-core@0xbb2b` |
-| **bb-spec-workflow** _(核心功能)_ | prd → plan → exec → doc-update → revise → git-push(+ 可選 test-webview / test-api e2e)、git-clone 一次性初始化 + 8 個 subagent | `/plugin install bb-spec-workflow@0xbb2b` |
+| **bb-spec-workflow** _(核心功能)_ | prd → plan → exec → doc-update → revise → git-push(+ 可選 test-webview / test-api e2e)、quiz 理解檢查、git-clone 一次性初始化 + 8 個 subagent | `/plugin install bb-spec-workflow@0xbb2b` |
 | **bb-spec-backend** | Go / REST API / 資料庫 / 認證 / 授權 / 可觀測性 / 服務治理 / 設定約束 | `/plugin install bb-spec-backend@0xbb2b` |
 | **bb-spec-frontend** | Vue 3 + TS + Vite + Tailwind + bun 技術棧與工程約定 | `/plugin install bb-spec-frontend@0xbb2b` |
 
@@ -93,7 +93,7 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 
 還沒裝？先看[安裝](#-安裝)。
 
-日常要手動敲的 6 條命令:
+日常要手動敲的 7 條命令:
 
 | 命令 | 做什麼 | 何時用 |
 |---|---|---|
@@ -101,6 +101,7 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 | `/prototype` | 先讀專案根的 DESIGN.md(沒有就起草),照專案整體介面畫出改動所在的整個頁面,派原型子代理用統一的藍圖外殼出 HTML 原型(主對話只派工和傳話),新建或修改 DESIGN.md 時先畫一頁「設計規範」給你確認,改到你說「可以」;`/prd`、`/revise` 改介面時自動呼叫 | 想先看樣子,不走完整需求流程 |
 | `/revise` | 按根因診斷→定向修正→回歸驗證,修完自動跑 doc-update | 有 bug、結果和預期不符 |
 | `/git-push` | pre-review 自查 + 推送 + 開 PR | 準備提 PR |
+| `/quiz` | 按本分支 PRD 和程式碼改動出選擇題,考你清不清楚這個分支實際做了什麼、是不是你要的;答錯時你選是自己沒看懂,還是 AI 做偏了;可以多跑幾次分批考完 | 推送前想確認 AI 做的就是你要的;`/git-push` 測試後也會自動檢查,還有沒考或沒答對的題就考一輪 |
 | `/exec` | 從斷點接著執行 plan | 中斷或 `/clear` 之後 |
 | `/doc-update` | 檢查整個儲存庫的文件與程式碼是否一致 | 想把整個儲存庫查一遍時(`/exec`、`/revise` 收尾已自動查本分支範圍) |
 
@@ -122,6 +123,9 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 
  (可選) /test-webview · /test-api — 提 PR 前多加一道檢查:
         前端 e2e / 後端 e2e,掛在 /doc-update 與 /git-push 之間
+
+ /quiz(隨時自測)— 按 PRD 和程式碼改動出選擇題,答錯分清是沒看懂還是 AI 做偏了
+        /git-push 跑完測試後自動檢查,還有沒考或沒答對的題就考一輪;有沒處理的偏差或沒答對就不推送
 
  /revise(隨時介入,按根因路由,修完自動跑 /doc-update)
    PRD 缺陷 → 改本分支 PRD   ·   實作偏離 → TDD 修復   ·   大的需求變更 → /prd
@@ -184,12 +188,24 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 
   </details>
 
+- **`/quiz`** — 理解檢查:用選擇題確認你清楚這個分支實際做了什麼、是不是你要的。
+  - 出題材料只有本分支 PRD、程式碼改動和 commit 正文;標準答案取自實際程式碼,附 `檔案:行號` 或 PRD 原句
+  - 答錯時你自己選:「我理解錯了」換一道題再答(同一處最多換 2 次),「這不是我要的」記成偏差,給出 `/revise` 或 `/prd` 去向
+  - 核心點只數一次、存成題目清單,每輪最多 10 題,多跑幾次就能考完;程式碼改了只重考受影響的
+  <details><summary>更多細節</summary>
+
+  - 題目清單存在本機快取目錄,不進 git;程式碼改沒改按檔案內容比較,rebase 不會讓進度遺失
+  - 攔不住你自己去翻清單檔案或另問 AI,它只是提醒你去弄懂,不是強制
+
+  </details>
+
 - **`/git-push`** — 使用者觸發的推送 + PR 流程(單 / 多儲存庫)。
   - 本機裝了 `ocr`([open-code-review](https://github.com/alibaba/open-code-review))時,rebase 後先跑一次 `ocr review`:Claude 逐條讀程式碼核實,按 🔴/🔶/🔷 列出建議修復項,你勾選後交給 `/revise` 修
   - 存在 AGENTS.md、本分支 PRD 或本分支 commit 指向已合併 PRD 時先跑**分支規範自查(pre-review)**:subagent 比對專案約束、PRD 與 commit 正文的改動說明 vs 分支 diff,違規循環修復
   - 起草 **6 段 PR 描述**(背景 / 需求 / 方案 / 結果 / 測試 / 規範,< 50 行)直接用作 PR body
   <details><summary>更多細節</summary>
 
+  - 全量測試通過後呼叫 `/quiz` 做**推送前理解檢查**:有你標過、還沒處理的偏差或這一輪沒答對就停下;偏差可以選去修,或撤回、接受現在的做法,撤回的寫進 PR 描述;可以選「本次跳過」(有沒處理的偏差時不給跳過);結果寫進 PR 描述,如「推送前理解檢查:通過(10/25)」
   - PR 標題跟隨倉庫 commit 風格,描述帶 `Requirement:` 標記;倉庫需只允許 squash 合併(GitHub 只勾「Allow squash merging」並把預設說明設為「Default to pull request title and description」,主分支規則集的「Allowed merge methods」也只留 Squash;GitLab 選「Fast-forward merge」,squash 設為「Require」,squash 說明範本填 `%{title}`、空一行、`%{description}`),每個 PR 在主分支上只留一個 commit,說明就是 PR 標題和描述,開發中途推翻的 commit 不進主分支
 
   </details>
