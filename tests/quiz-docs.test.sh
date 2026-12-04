@@ -84,6 +84,12 @@ if [[ ! -r "$ROOT/README.ja.md" ]]; then
   fail "README.ja.md 读不到"
 elif grep -qF -- '推送前' "$ROOT/README.ja.md"; then fail "README.ja.md 不应含「推送前」"; else pass; fi
 
+echo "[子插件表 bb-spec-workflow 行含 quiz]"
+for f in "${READMES[@]}"; do
+  if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
+  if grep -F '| **bb-spec-workflow**' "$ROOT/$f" | grep -q 'quiz'; then pass; else fail "$f 子插件表的 bb-spec-workflow 行不含 quiz"; fi
+done
+
 echo
 echo "通过: $PASS  |  失败: $FAIL"
 [[ "$FAIL" -eq 0 ]] || exit 1
