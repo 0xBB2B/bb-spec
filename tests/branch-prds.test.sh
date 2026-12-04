@@ -203,6 +203,18 @@ g "$R" commit -q -m new
 out=$(cd "$R" && bash "$SCRIPT" main)
 expect_out "$out" "new=2026-10-19.bs-new" "base_dir 含反斜杠 t 输出"
 
+echo "[PRD 目录名首尾带空格 → new= 原样保留空格]"
+R="$FIXROOT/spaces"
+mkgitrepo "$R"
+addfile "$R" ".bb-spec/docs/prd/2026-01-01.base/OVERVIEW.md"
+g "$R" commit -q -m base
+g "$R" switch -q -c feat
+addfile "$R" ".bb-spec/docs/prd/ lead/OVERVIEW.md"
+addfile "$R" ".bb-spec/docs/prd/trail /OVERVIEW.md"
+g "$R" commit -q -m new
+out=$(cd "$R" && bash "$SCRIPT" main | LC_ALL=C sort)
+expect_out "$out" "$(printf 'new= lead\nnew=trail ')" "首尾空格目录名输出"
+
 echo ""
 echo "==============================="
 echo "通过: $PASS  |  失败: $FAIL"
