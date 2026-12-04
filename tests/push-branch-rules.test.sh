@@ -101,7 +101,7 @@ file_has "$BRANCH_MD" '**worktree 模式标志**：'
 if [[ -f "$SKILL" ]] && [[ "$(wc -c < "$SKILL")" -le 11000 ]]; then pass; else fail "SKILL.md 超过 11000 字节或读不到"; fi
 
 echo "[定位现场说明不假定主仓库一定在 main]"
-for f in plugins/bb-spec-workflow/skills/plan/SKILL.md plugins/bb-spec-workflow/skills/exec/SKILL.md plugins/bb-spec-workflow/skills/revise/references/locate.md; do
+for f in plugins/bb-spec-workflow/skills/plan/SKILL.md plugins/bb-spec-workflow/skills/exec/SKILL.md; do
   file_lacks "$ROOT/$f" '始终停在 main'
   file_lacks "$ROOT/$f" '常年停在 main'
   file_has "$ROOT/$f" '通常停在 main'

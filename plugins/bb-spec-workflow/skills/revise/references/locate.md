@@ -1,10 +1,17 @@
 > 用在 /revise 步骤 1：定位修复现场、读取配置、定位 PRD/plan/代码/测试四层资产。
 
-**先定位修复现场（worktree 感知）**：主仓库目录通常停在 main，进行中的功能分支可能在 `~/.bb-spec/worktrees/` 下的某棵 worktree 里。读任何资产前先跑 `git branch --show-current` + `git worktree list --porcelain`：
+**先定位修复现场**：被 `/exec`、`/git-push` 调用时，调用方已经在要修的分支目录里，就地修，跳过下面的选择。用户直接运行 `/revise` 时，先跑 `git branch --show-current` + `git worktree list --porcelain`，再按下面选修复分支。
 
-- **已在 linked worktree 或非 main/master 功能分支** → cwd 即修复现场，继续
-- **在主仓库且 HEAD 为 main/master**，且问题指向某棵 worktree 上进行中的工作（其 plan PROGRESS.md 未全完成，或分支领先 main）→ 后续读资产、修代码、跑测试、commit **全部定位到该 worktree 内执行**（`cd` 进去或全程用其绝对路径）；多棵候选 → AskUserQuestion 让用户选
-- **问题针对 main 上已合入的代码** → 属新修复任务，按 git-workflow 先确定开分支方式再动手，**禁止直接在 main 工作区改代码**
+**当前窗口分支**：本次对话里 Claude 最后处理过的功能分支（main、master 以外）。在上面改过文件、提交过代码，或对话一开始所在的目录就在这个分支上，都算处理过；已删掉的分支不算。
+
+按顺序取第一条成立的：
+
+1. 用户点名了分支 → 在它上面修，开头输出「修复分支：<分支>（用户指定）」；本地没有就说明原因后停下。
+2. 有当前窗口分支，且问题和它的改动有关 → 在它上面修，开头输出「修复分支：<分支>（当前窗口分支）」；处理过多个分支时取最后一个。
+3. 问题出在 main 上已合入的代码里 → 属新修复任务，按 git-workflow 先确定开分支方式再动手，开头输出「修复分支：<新分支>（问题出在已合入 main 的代码）」，有当前窗口分支时括号里写成「（问题出在已合入 main 的代码，和当前窗口分支无关）」；**禁止直接在 main 工作区改代码**。
+4. 都不成立 → 停下，不改代码：没有当前窗口分支时输出「当前窗口没有处理过的分支，可以直接说出要修的分支名。」；有当前窗口分支时输出「这个问题和当前窗口分支 <分支> 无关，main 上也没找到相关代码，可以直接说出要修的分支名。」
+
+只按这四条选，不把别的分支列成候选、不在输出里提到，不用 AskUserQuestion 问在哪个分支修。要修的分支在 `git worktree list --porcelain` 里有 worktree 时，后续读资产、修代码、跑测试、commit **全部在该 worktree 内执行**（`cd` 进去或全程用其绝对路径）。没有 worktree、当前目录又不在它上面时：当前目录是主仓库且工作区干净 → 先 `git switch <分支>`，输出「已切到 <分支>，修完后主仓库目录会停在这个分支上」；否则停下，说明原因（工作区有未提交的改动，或当前目录是别的分支的 worktree），不切换、不改代码。
 
 现场确定后，在**该目录**下运行 `${CLAUDE_PLUGIN_ROOT}/scripts/bbspec-paths.sh`，`${DOCS_DIR}` 取输出的 `docs_dir`，`${CACHE_DIR}` 取 `cache_dir`。读项目根 `AGENTS.md`，按下表定位四层资产并全部读取：
 
