@@ -53,6 +53,25 @@ has '没有当前窗口分支时输出「当前窗口没有处理过的分支，
 has '有当前窗口分支时输出「这个问题和当前窗口分支 <分支> 无关，main 上也没找到相关代码，可以直接说出要修的分支名。」'
 has '不把别的分支列成候选、不在输出里提到，不用 AskUserQuestion 问在哪个分支修'
 
+echo "[选分支四条规则按序编号]"
+RULES_FILE="$(grep -rlF -e '1. 用户点名了分支 → ' "$REVISE_DIR" 2>/dev/null | head -n 1 || true)"
+has '1. 用户点名了分支 → '
+has '2. 有当前窗口分支，且问题和它的改动有关 → '
+has '3. 问题出在 main 上已合入的代码里 → '
+has '4. 都不成立 → '
+if [[ -z "$RULES_FILE" ]]; then
+  fail "revise 目录里找不到含「1. 用户点名了分支 → 」的文件"
+else
+  n1="$(grep -nF -m1 -- '1. 用户点名了分支 → ' "$RULES_FILE" | cut -d: -f1 || true)"
+  n2="$(grep -nF -m1 -- '2. 有当前窗口分支，且问题和它的改动有关 → ' "$RULES_FILE" | cut -d: -f1 || true)"
+  n3="$(grep -nF -m1 -- '3. 问题出在 main 上已合入的代码里 → ' "$RULES_FILE" | cut -d: -f1 || true)"
+  n4="$(grep -nF -m1 -- '4. 都不成立 → ' "$RULES_FILE" | cut -d: -f1 || true)"
+  if [[ -n "$n1" && -n "$n2" && -n "$n3" && -n "$n4" && "$n1" -lt "$n2" && "$n2" -lt "$n3" && "$n3" -lt "$n4" ]]; then pass; else fail "四条选分支规则没有在同一文件里按 1→2→3→4 先后出现（${n1:-无} ${n2:-无} ${n3:-无} ${n4:-无}）"; fi
+fi
+
+echo "[SKILL.md 指向 locate.md]"
+if grep -qF -- '走到这一步先读 `references/locate.md`（相对本 skill 目录）。' "$SKILL" 2>/dev/null; then pass; else fail "SKILL.md 缺少：走到这一步先读 \`references/locate.md\`（相对本 skill 目录）。"; fi
+
 echo "[worktree 与切换分支]"
 has '**全部在该 worktree 内执行**'
 has '当前目录是主仓库且工作区干净 → 先 `git switch <分支>`'
@@ -65,6 +84,8 @@ lacks '或分支领先 main'
 lacks '多棵候选 → AskUserQuestion 让用户选'
 lacks '自动定位到进行中的 worktree'
 lacks '找到进行中的 worktree'
+lacks '始终停在 main'
+lacks '常年停在 main'
 
 echo "[SKILL.md description 与体积]"
 if [[ ! -f "$SKILL" ]]; then
