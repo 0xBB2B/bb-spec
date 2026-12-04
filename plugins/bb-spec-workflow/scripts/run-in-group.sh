@@ -31,6 +31,10 @@ file_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }
 
 read_pgid() {
   PGID="$(cat "$1.pgid" 2>/dev/null)" || { echo "找不到 $1.pgid" >&2; exit 2; }
+  case "$PGID" in
+    # 1 会让 kill -- -1 发给当前用户的所有进程
+    ""|*[!0-9]*|0*|1) echo "$1.pgid 内容不是大于 1 的整数" >&2; exit 2 ;;
+  esac
 }
 
 kill_group() {
@@ -75,7 +79,12 @@ cmd_start() {
   ) </dev/null >"$out" 2>&1 &
   local pgid=$!
   set +m
-  echo "$pgid" >"$out.pgid"
+  if ! echo "$pgid" >"$out.pgid"; then
+    PGID="$pgid"
+    kill_group
+    echo "写不进 $out.pgid" >&2
+    exit 2
+  fi
   echo "$pgid"
 }
 
@@ -88,7 +97,9 @@ cmd_wait() {
   while [ "$SECONDS" -lt "$end" ]; do
     if [ -f "$out.exit" ]; then
       kill_group
+      local stopped=$?
       echo "done $(cat "$out.exit")"
+      [ "$stopped" -eq 0 ] || echo still-running
       return 0
     fi
     if ! group_alive "$PGID"; then
@@ -99,7 +110,9 @@ cmd_wait() {
     last="$(file_mtime "$out" 2>/dev/null || echo "$last")"
     if [ $((now - last)) -ge "$STUCK" ]; then
       kill_group
+      local stopped=$?
       echo stuck
+      [ "$stopped" -eq 0 ] || echo still-running
       return 0
     fi
     sleep 1

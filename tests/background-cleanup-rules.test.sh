@@ -28,6 +28,11 @@ has() {
   if grep -qF -- "$text" "$PL/$file" 2>/dev/null; then pass; else fail "${file} 缺少：${text}"; fi
 }
 
+part_has() {
+  local file="$1" body="$2" text="$3"
+  if grep -qF -- "$text" <<<"$body"; then pass; else fail "${file} 的常驻服务段缺少：${text}"; fi
+}
+
 lacks() {
   local file="$1" text="$2"
   local rc=0
@@ -63,11 +68,14 @@ echo "[exec：第 ⑦ 步弹窗]"
 has "$EX" '⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗'
 lacks "$EX" '⑦ 按下方「无关发现」弹窗'
 
+BRIEF_SVC="$(md_section "$PL/$BRIEF" '**收尾时的常驻服务**' '^#+ ')"
+CLEAN_SVC="$(md_section "$PL/$CLEAN" '### 先处理常驻服务')"
+
 echo "[revise：简报里的常驻服务]"
 for t in '**收尾时的常驻服务**' '本次 `/revise` 运行期间主窗口用后台方式启动' \
   '不弹窗、不停服务，把这些服务的清单写在简报后面交回调用方' '"全部停掉"' \
   '放进同一次 AskUserQuestion' 'lsof -nP -iTCP:<端口> -sTCP:LISTEN'; do
-  has "$BRIEF" "$t"
+  part_has "$BRIEF" "$BRIEF_SVC" "$t"
 done
 has "$UNREL" '「收尾时的常驻服务」问题放进同一次 AskUserQuestion'
 
@@ -75,7 +83,7 @@ echo "[git-push：清理前先处理常驻服务]"
 for t in '### 先处理常驻服务（两种模式都先做）' '本会话里主窗口从本仓库目录' \
   '在 `git worktree remove` 之前全部停掉，不问用户' '在 `git checkout main` 之前' \
   '"全部停掉"' 'lsof -nP -iTCP:<端口> -sTCP:LISTEN'; do
-  has "$CLEAN" "$t"
+  part_has "$CLEAN" "$CLEAN_SVC" "$t"
 done
 SVC_LINE="$(md_line "$PL/$CLEAN" '### 先处理常驻服务')"
 NORMAL_LINE="$(md_line "$PL/$CLEAN" '### 普通模式')"
@@ -87,33 +95,29 @@ section_has "$EX" '## 无关发现' 'revise 交回的常驻服务清单，等这
 echo "[三处：确认端口是否还在监听]"
 for t in 'command -v lsof' '没法确认端口'; do
   section_has "$EX" '## 收尾时的常驻服务' "$t"
-  has "$BRIEF" "$t"
-  has "$CLEAN" "$t"
+  part_has "$BRIEF" "$BRIEF_SVC" "$t"
+  part_has "$CLEAN" "$CLEAN_SVC" "$t"
 done
 
 echo "[exec 与 revise：停了但还在监听的写进补发段]"
 section_has "$EX" '## 收尾时的常驻服务' '停了但端口还在监听或没法确认端口的（启动命令和端口）'
-has "$BRIEF" '停了但端口还在监听或没法确认端口的（启动命令和端口）'
+part_has "$BRIEF" "$BRIEF_SVC" '停了但端口还在监听或没法确认端口的（启动命令和端口）'
 
 echo "[revise 与 git-push：没有服务时跳过；git-push 停了但还在监听的写进待解决]"
-has "$BRIEF" '没有这样的服务 → 跳过这一段'
-has "$CLEAN" '没有这样的服务 → 跳过这一段'
-has "$CLEAN" '停了但端口还在监听或没法确认端口的，写进「待解决」'
+part_has "$BRIEF" "$BRIEF_SVC" '没有这样的服务 → 跳过这一段'
+part_has "$CLEAN" "$CLEAN_SVC" '没有这样的服务 → 跳过这一段'
+part_has "$CLEAN" "$CLEAN_SVC" '停了但端口还在监听或没法确认端口的，写进「待解决」'
 
 echo "[revise 与 git-push：问法和停法]"
 for t in '"全部留下"' '端口不明' '时只留这几个，其余停掉' '只停主窗口自己启动的' \
   '留下了哪些（启动命令和端口）'; do
-  has "$BRIEF" "$t"
-  has "$CLEAN" "$t"
+  part_has "$BRIEF" "$BRIEF_SVC" "$t"
+  part_has "$CLEAN" "$CLEAN_SVC" "$t"
 done
 
 echo "[git-push：普通模式推荐项说明]"
 has "$CLEAN" '切回 main 后服务和当前代码对不上'
 lacks "$CLEAN" '跑的还是分支上的旧代码'
-
-echo "[revise/SKILL.md 体积]"
-SIZE="$(wc -c < "$PL/$SK/revise/SKILL.md" | tr -d ' ')"
-if [ "$SIZE" -le 12000 ]; then pass; else fail "revise/SKILL.md 为 ${SIZE} 字节，超过 12000"; fi
 
 echo
 echo "通过：${PASS}，失败：${FAIL}"

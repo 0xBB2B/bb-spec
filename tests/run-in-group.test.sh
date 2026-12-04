@@ -14,10 +14,11 @@ TMP="$(mktemp -d)" && [ -n "$TMP" ] || exit 1
 TMP="$(cd "$TMP" && pwd -P)"
 GROUPS_FILE="$TMP/groups"
 : >"$GROUPS_FILE"
+safe_id() { case "$1" in ""|*[!0-9]*|0*|1) return 1 ;; esac; }
 cleanup() {
   local g
   while read -r g; do
-    [ -n "$g" ] && kill -9 -- "-$g" 2>/dev/null
+    safe_id "$g" && kill -9 -- "-$g" 2>/dev/null
   done <"$GROUPS_FILE"
   rm -rf "$TMP"
 }
@@ -114,7 +115,7 @@ echo "[整组被强杀，没有退出码]"
 O="$TMP/gone"
 start "$O" -- sleep 30
 PGID="$(cat "$O.pgid" 2>/dev/null || true)"
-[ -n "$PGID" ] && kill -9 -- "-$PGID" 2>/dev/null
+safe_id "$PGID" && kill -9 -- "-$PGID" 2>/dev/null
 sleep 0.5
 run wait "$O"
 expect_eq "wait 输出" "$OUT" "gone"
@@ -131,27 +132,63 @@ expect_eq "目录不存在时退出码" "$RC" "2"
 if [ ! -f "$TMP/nodir.pgid" ]; then pass; else fail "目录不存在时不应生成 .pgid"; fi
 
 echo "[进不去的目录不执行命令]"
-D2="$TMP/locked"
-mkdir -p "$D2"
-chmod 600 "$D2"
-O="$TMP/locked-run"
-start "$O" --cwd "$D2" -- sh -c 'echo ran'
-if [ "$RC" = "2" ]; then pass; else
-  run wait "$O"
-  if [ "$OUT" != "done 0" ] && ! grep -q ran "$O" 2>/dev/null; then pass; else fail "进不去 --cwd 目录时命令仍被执行"; fi
+if [ "$(id -u)" = 0 ]; then
+  echo "  跳过：root 不受 chmod 限制"
+else
+  D2="$TMP/locked"
+  mkdir -p "$D2"
+  chmod 600 "$D2"
+  O="$TMP/locked-run"
+  start "$O" --cwd "$D2" -- sh -c 'echo ran'
+  if [ "$RC" = "2" ]; then pass; else
+    run wait "$O"
+    if [ "$OUT" != "done 0" ] && ! grep -q ran "$O" 2>/dev/null; then pass; else fail "进不去 --cwd 目录时命令仍被执行"; fi
+  fi
+  chmod 700 "$D2"
 fi
-chmod 700 "$D2"
 
 echo "[输出文件所在目录不存在]"
 start "$TMP/nope/out" -- sleep 30
 expect_eq "退出码" "$RC" "2"
 if [ ! -f "$TMP/nope/out.pgid" ]; then pass; else fail "不应生成 .pgid"; fi
 
+echo "[.pgid 写不进去时停掉刚启动的组]"
+O="$TMP/pgidfail"
+mkdir "$O.pgid"
+MARK="$TMP/pgidfail-marker"
+run start "$O" -- sh -c 'sleep 37; true' "$MARK"
+expect_eq "退出码" "$RC" "2"
+expect_eq "start 标准输出" "$OUT" ""
+for _ in $(seq 1 50); do pgrep -f "$MARK" >/dev/null || break; sleep 0.1; done
+LEFT="$(pgrep -f "$MARK" | head -1)"
+if [ -n "$LEFT" ]; then
+  fail ".pgid 写不进去后命令还在运行"
+  G="$(ps -o pgid= -p "$LEFT" | tr -d ' ')"
+  safe_id "$G" && kill -9 -- "-$G" 2>/dev/null
+else pass; fi
+
+echo "[.pgid 内容不是正整数]"
+for bad in abc; do
+  O="$TMP/badpgid"
+  printf '%s' "$bad" >"$O.pgid"
+  for sub in wait stop; do
+    OUT="$( set -m; RUN_IN_GROUP_SLICE=1 "$SCRIPT" "$sub" "$O" 2>/dev/null </dev/null & wait $!; echo $? >"$TMP/rc" )"
+    expect_eq "pgid「${bad}」时 ${sub} 退出码" "$(cat "$TMP/rc")" "2"
+  done
+done
+
+# 0、空值、1 只查代码文字：脚本没挡住时运行它会对 0 或 -1 发信号，1 会停掉当前用户的所有进程
+if grep -Eq '^[[:space:]]*""\|\*\[!0-9\]\*\|0\*\|1\)' "$SCRIPT"; then pass; else fail "read_pgid 没有拒绝 .pgid 内容为 1"; fi
+
+echo "[wait 停不掉组时输出 still-running]"
+STILL="$(grep -c 'still-running' "$SCRIPT")"
+if [ "$STILL" -ge 3 ]; then pass; else fail "run-in-group.sh 里 still-running 只出现 ${STILL} 处，stop、wait 的 done 分支、wait 的 stuck 分支各需一处"; fi
+
 echo "[只有外层进程被强杀，里面的命令还在]"
 O="$TMP/outer"
 start "$O" -- sleep 2
 PGID="$(cat "$O.pgid" 2>/dev/null || true)"
-[ -n "$PGID" ] && kill -9 "$PGID" 2>/dev/null
+safe_id "$PGID" && kill -9 "$PGID" 2>/dev/null
 OUT="$(RUN_IN_GROUP_SLICE=6 "$SCRIPT" wait "$O" 2>/dev/null)"
 expect_eq "wait 输出" "$OUT" "gone"
 

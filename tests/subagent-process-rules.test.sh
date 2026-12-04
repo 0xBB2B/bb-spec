@@ -37,6 +37,9 @@ for f in "${AGENTS[@]}"; do
   sec_has "$name" "$sec" '交回报告时，你启动的进程都已结束；交回前发现还有在运行的，先停掉再交回'
 
   sec_has "$name" "$sec" '停进程只停自己启动的进程组，不用 `pkill -f`、`killall`'
+  sec_has "$name" "$sec" '`kill` 的目标不能是 0、1、-1 或空值，`kill -- -1` 会停掉当前用户的所有进程'
+  sec_has "$name" "$sec" '运行测试或脚本前先读它会对哪些进程发信号，有这类目标就不运行，在报告里写明'
+  sec_has "$name" "$sec" '测试要验证程序拒绝这类值时，只检查代码文字，不实际运行'
   sec_lacks "$name" "$sec" 'kill -0'
   sec_has "$name" "$sec" 'Bash 不用后台参数（`run_in_background`），不用 Monitor'
 
@@ -50,6 +53,8 @@ for f in "${AGENTS[@]}"; do
     sec_has "$name" "$sec" '在报告里写明卡死'
     sec_has "$name" "$sec" '`gone`'
     sec_has "$name" "$sec" 'run-in-group.sh stop'
+    sec_has "$name" "$sec" 'run-in-group.sh start <输出文件> --cwd <目录> -- <命令> <参数…>'
+    sec_has "$name" "$sec" '`done <退出码>` 或 `stuck` 下面再多一行 `still-running`，是组里有进程停不掉，在报告里写明'
   fi
 
   if [ "$name" = "prototype-designer.md" ]; then
