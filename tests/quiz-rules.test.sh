@@ -297,6 +297,21 @@ for t in '每个 AskUserQuestion 只放一道题' '一次一题' '一次一道' 
   lacks "$t"
 done
 
+echo "[弹窗前先交代前情]"
+if [[ -f "$SKILL" ]]; then
+  for t in '## 弹窗前先交代前情' \
+    '每次用 AskUserQuestion 之前，先确认紧挨着弹窗的那段输出已经写了这次的前情概要：刚发生了什么、结果是什么、要用户选什么。没写就先补上，再弹窗。' \
+    '弹窗的问题文字只写问题本身。'; do
+    if grep -qF -- "$t" "$SKILL"; then pass; else fail "SKILL.md 缺少：${t}"; fi
+  done
+  L_PARAM="$(grep -nxF '## 参数' "$SKILL" | head -n 1 | cut -d: -f1 || true)"
+  L_CTX="$(grep -nxF '## 弹窗前先交代前情' "$SKILL" | head -n 1 | cut -d: -f1 || true)"
+  L_LOC="$(grep -nF '## 1. 定位现场' "$SKILL" | head -n 1 | cut -d: -f1 || true)"
+  if [[ -n "$L_PARAM" && -n "$L_CTX" && -n "$L_LOC" && "$L_PARAM" -lt "$L_CTX" && "$L_CTX" -lt "$L_LOC" ]]; then pass; else fail "「## 弹窗前先交代前情」应在「## 参数」之后、「## 1. 定位现场」之前"; fi
+else
+  fail "读不到 ${SKILL}"
+fi
+
 echo "[不含推荐标记与随机数命令]"
 lacks 'Recommended'
 lacks 'RANDOM'
