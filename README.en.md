@@ -219,6 +219,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
 
   - Once the root cause is found, searches for every other place the same root cause affects (callers and copies of the same mistake), lists them, and fixes them in the same round as the one you reported; stops to ask only when one of them needs your call
   - Unrelated problems noticed along the way are recorded, not touched: `/exec` and `/revise` at wrap-up and `/git-push` before pushing each put them in one list and ask once; the ones you pick are fixed on the current branch and land in the same PR
+  - Long-running services started in the background this time (dev server, preview server, etc.): `/exec` and `/revise` at wrap-up and `/git-push` before switching back to main list them and ask which to keep, stopping all by default; worktree mode stops them before removing the worktree. Subagents run commands in the foreground by default and stop the processes they started before handing back; scripts over 10 minutes go through the bundled `run-in-group.sh`, which starts, waits on and stops them as a process group
   - Every review finding that needs fixing funnels through here
   - Auto-runs `/doc-update` in tail mode after the fix
 
