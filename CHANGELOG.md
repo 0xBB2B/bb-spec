@@ -1,5 +1,15 @@
 # Changelog
 
+## [16.1.0](https://github.com/0xBB2B/bb-spec/compare/v16.0.0...v16.1.0) (2026-12-05)
+
+
+### Features
+
+* **git-push,quiz:** 默认只处理当前窗口分支，用户点名才换 ([#344](https://github.com/0xBB2B/bb-spec/issues/344)) ([1f628ca](https://github.com/0xBB2B/bb-spec/commit/1f628ca12b15d691b9e32c2c535043d0e25da92f))
+* **quiz:** 理解检查每个分支只挑 3 个核心点，一个弹窗问完 ([#346](https://github.com/0xBB2B/bb-spec/issues/346)) ([cf07ea9](https://github.com/0xBB2B/bb-spec/commit/cf07ea9954af32a79a5c8e0eaeb1301cf0988907))
+* **revise:** 定位修复现场默认只看当前窗口分支，用户点名才换 ([#345](https://github.com/0xBB2B/bb-spec/issues/345)) ([a8740b2](https://github.com/0xBB2B/bb-spec/commit/a8740b26fbc26e81f94dd5287a6ccb63f7997559))
+* **workflow:** 收尾时处理主窗口开的常驻服务，子代理交回前结束自己启动的进程 ([#342](https://github.com/0xBB2B/bb-spec/issues/342)) ([d3148c9](https://github.com/0xBB2B/bb-spec/commit/d3148c960002439657f9d068f8962d71f2a2e9e1))
+
 ## [16.0.0](https://github.com/0xBB2B/bb-spec/compare/v15.11.0...v16.0.0) (2026-12-04)
 
 
