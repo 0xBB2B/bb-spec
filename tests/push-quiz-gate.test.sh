@@ -20,6 +20,12 @@ has() {
   if grep -rqF -- "$text" "$(dirname "$GIT_PUSH")" 2>/dev/null; then pass; else fail "git-push 缺少：${text}"; fi
 }
 
+lacks() {
+  local text="$1"
+  if [[ ! -r "$GIT_PUSH" ]]; then fail "读不到 ${GIT_PUSH}"; return; fi
+  if grep -rqF -- "$text" "$(dirname "$GIT_PUSH")" 2>/dev/null; then fail "git-push 不应含：${text}"; else pass; fi
+}
+
 echo "[4.4 节标题与顺序]"
 if [[ ! -r "$GIT_PUSH" ]]; then
   fail "读不到 ${GIT_PUSH}"
@@ -42,9 +48,10 @@ for t in '--only-changed' '4.5.2 修违规或补测试缺口、4.6 处理无关�
 done
 
 echo "[PR 描述]"
-for t in '推送前理解检查：通过（10/25）' '撤回偏差 1 处：'; do
+for t in '推送前理解检查：通过（3/3）' '撤回偏差 1 处：'; do
   has "$t"
 done
+lacks '通过（10/25）'
 
 echo "[多仓库工作区]"
 for t in '4.4 理解检查等所有仓库都跑完 4.3 后只做一次' '4.5.3 开头的重考同样等所有仓库都修完后只做一次' \
