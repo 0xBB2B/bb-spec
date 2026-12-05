@@ -326,6 +326,9 @@ for t in '每轮结束后在 `rounds` 里追加一条记录' '按这一轮结束
   lacks "$t"
 done
 
+echo "[偏差立刻写回]"
+has '这个核心点记为"偏差"，立刻写回 `list.json`。'
+
 echo "[不含推荐标记与随机数命令]"
 lacks 'Recommended'
 lacks 'RANDOM'
