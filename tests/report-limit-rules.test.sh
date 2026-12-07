@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 子代理报告长度上限规则校验：五个子代理定义写明上限与细节文件，四个流程 SKILL 写明给目录、用报告、清理
+# 子代理报告长度上限规则校验：子代理定义写明上限，流程 SKILL 写明目录与清理
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -130,9 +130,10 @@ for s in revise git-push; do
     has "$SK/$s/SKILL.md" "$t"
   done
 done
-for t in '**子代理报告**' '超过上限照常使用，不退回重写' '只读细节文件里需要的那一段' '再删本次的细节文件'; do
+for t in '**子代理报告**' '${CACHE_DIR}/reports/' '超过上限照常使用，不退回重写' '只读细节文件里需要的那一段'; do
   has "$SK/exec/SKILL.md" "$t"
 done
+has_after "$SK/exec/SKILL.md" '### 步骤 4' '再删本次的细节文件'
 
 echo "[test-webview：子代理报告处理]"
 for t in '**子代理报告**' '${CACHE_DIR}/reports/' '删掉本次产生的细节文件'; do

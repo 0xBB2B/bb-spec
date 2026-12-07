@@ -65,8 +65,9 @@ for s in prd revise; do
     has "$SK/$s/SKILL.md" "$t"
   done
 done
-for t in '`git diff`（验收子代理改动）' '结论算读过代码' '应先按行号定点读核对' \
-  '不一致以代码为准'; do
+for t in '`git diff`（验收子代理改动）' \
+  '调查子代理交回带 `文件:行号` 的结论算本次实际读过的代码' \
+  '应先按行号定点读，确认一致才能用；不一致以代码为准，重新调查这一点'; do
   has "$SK/exec/SKILL.md" "$t"
 done
 

@@ -10,7 +10,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ## 用词
 
 - **执行组**（简称组）：一次并行推进的若干 plan，编法见步骤 1。
-- **本 plan 测试**：本 plan 的测试文件，加上修复时新加或改过用例的测试文件。
+- **本 plan 测试**：本 plan 测试文件，加上修复时新加或改过用例的测试文件。
 - **表外新技术**：本主题全部 plan「新增技术」表合起来之外的新技术，按 `version-policy` 判定（`golang.org/x/*` 这类官方扩展库、代码里直接引用的间接依赖都算）。
 - **细节文件目录**：`${CACHE_DIR}/reports/`，派工时交给子代理放细节。
 - 应 = 必须做；不得 = 禁止做；可 = 允许做。
@@ -39,7 +39,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 ```
 预计 2 分钟内跑完     → 主窗口前台 Bash 直接跑
-超过 2 分钟或拿不准   → 派 script-runner，给命令、工作目录、要摘取的内容、细节文件目录
+超过 2 分钟或拿不准   → 派 bb-spec-workflow:script-runner，给命令、工作目录、要摘取的内容、细节文件目录
 常驻服务（dev server、watch、tail -f） → 主窗口自己后台启动
 ```
 
@@ -54,7 +54,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ```
 
 - 主窗口只读：PRD、plan、AGENTS.md 等文档；`git diff`（验收子代理改动）；定点读。
-- 调查子代理交回的带 `文件:行号` 的结论算读过代码。要据此写进 PRD 或改代码时，应先按行号定点读核对；不一致以代码为准，重新调查这一点。
+- 调查子代理交回带 `文件:行号` 的结论算本次实际读过的代码。据此写进 PRD 或改代码时，应先按行号定点读，确认一致才能用；不一致以代码为准，重新调查这一点。
 
 **信息隔离矩阵**：
 
@@ -73,15 +73,15 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 | Test Agent 写的测试文件 | — | ✅ | ✅ |
 | Impl Agent 写的代码 | — | — | ✅ |
 
-DESIGN.md 只在本 plan 改动界面代码（页面、组件、样式，或命令行输出的颜色和格式）且项目有 DESIGN.md 时传；Impl 应按它写，Review 应在报告里写「DESIGN.md 对照」。
+DESIGN.md 只在本 plan 改动界面代码（页面、组件、样式，或命令行输出的颜色和格式）且项目有 DESIGN.md 时传 DESIGN.md 路径；Impl 应按它写，Review 应在报告里写「DESIGN.md 对照」。
 
-**子代理报告**：超过上限照常使用，不退回重写；缺的细节只读细节文件里需要的那一段。
+**子代理报告**：超过上限照常使用，不退回重写；缺细节只读细节文件里需要的那一段。
 
 ## 工作流
 
 ### 步骤 0：定位现场、读配置、解析参数
 
-主仓库目录通常停在 main，功能分支常在 `~/.bb-spec/worktrees/` 下；直接用 cwd 会从 main 读 plan、往 main 写代码。读任何文件前先跑：
+主仓库通常停在 main，功能分支常在 `~/.bb-spec/worktrees/` 下；用 cwd 会从 main 读 plan、往 main 写代码。读任何文件前先跑：
 
 ```bash
 git branch --show-current
@@ -132,9 +132,9 @@ git worktree list --porcelain
 
 ### 步骤 2：执行当前组
 
-读组内每个 plan，按矩阵拆三份输入；扫已有测试提取惯例（框架、目录、命名）。组内各 plan 各自走 2a → 2b → 2c，并发推进。
+读组内每个 plan，按矩阵拆三份输入；扫已有测试提取惯例（框架、目录、命名）。组内各 plan 走 2a → 2b → 2c，并发推进。
 
-测试只跑本 plan 测试（如 `go test ./internal/xxx`、`vitest run tests/xxx.test.ts`），派工不得要求跑全量：全量可能十几分钟，且同组别的 plan 可能还在 Red。plan 之间互相改坏留给收尾的全量测试发现。
+测试只跑本 plan 测试（如 `go test ./internal/xxx`、`vitest run tests/xxx.test.ts`），派工不得要求跑全量：全量可能十几分钟，同组 plan 可能还在 Red。plan 互相改坏留给收尾全量测试发现。
 
 每次 2a、2b 的子代理返回后，应先做**新技术守卫**：
 
@@ -176,7 +176,7 @@ git worktree list --porcelain
 ```
 全 ✅                   → 步骤 3
 只有测试缺口、没有 ❌    → 「测试缺口当轮补」，不进归因
-有 ❌ 或 ⚠️             → 「归因」；不是设计判断的自行解决，不打断用户
+有 ❌ 或 ⚠️             → 「归因」；不是设计判断的自行解决
 ```
 
 **归因**：对照 PRD → plan → 实现 → 测试，定根因为 prd-defect（本次 PRD 或 plan 写错、写漏、矛盾）、impl-defect（PRD 对、实现不符）或 requirement-change（用户实际要的和 PRD 不同）。
@@ -184,7 +184,7 @@ git worktree list --porcelain
 ```
 impl-defect 且根因确凿（不触碰 PRD）→ 自修，不打断用户
     每个 plan 最多 2 轮；每轮 = 补测试(Red) → 改实现(Green) → 重新 Review（前后都记进「重试与自修」区，计入简报）
-    重新 Review 的 ❌ 不论是否同一条都计入这 2 轮；第 2 轮后仍不过 → 标 blocked 上报
+    重新 Review 的 ❌ 不论是否同一条都计入这 2 轮；第 2 轮后仍不过 → 标 blocked 上报用户
 prd-defect / requirement-change / 归因存疑或证据不足 → 设计判断，应停下
     展示归因 + 证据，AskUserQuestion：改代码（保持 PRD）/ 改本次 PRD（认可新的行为）/ 暂停（标 blocked）
     改 PRD 即改需求，只得由用户决定
@@ -200,7 +200,7 @@ prd-defect / requirement-change / 归因存疑或证据不足 → 设计判断�
 在同组其他 plan 的目录里 → 等那个 plan 做完再修；它 blocked 则记为本 plan 的阻塞项
 ```
 
-**测试缺口当轮补**：Review 报的每条测试缺口（⚠️「实现合规但测试未覆盖」和「遗漏」一节）应在这次 Review 之后补：派 Test Agent 补测试 → 跑本 plan 测试 → 交 Review Agent 复查。
+**测试缺口当轮补**：每条测试缺口（⚠️「实现合规但测试未覆盖」和「遗漏」一节）应在这次 Review 之后补：派 Test Agent 补测试 → 跑本 plan 测试 → 交 Review Agent 复查。
 
 ```
 补的测试直接通过 → 补完
@@ -232,11 +232,11 @@ blocked / 未通过的步骤 → 不 commit
 单个 plan 模式
     是本主题最后一个未完成的 plan → 按「全部完成」收尾，只在第 ⑦ 步弹窗
     否则 → 输出简报，按「无关发现」弹窗，停
-还有后续组 → 本组整组结束后回步骤 2
+还有后续组 → 本组结束后回步骤 2
 全部完成   → ①~⑦
 ```
 
-① 全量测试确认无回归（按「跑脚本」分流） ② 界面对比（见下） ③ 调用 `Skill bb-spec-workflow:doc-update`，参数 `--tail`（让本次 PRD 与 README、AGENTS.md 等文档追平交付，其他 PRD 不碰） ④ 先读出 PROGRESS.md「重试与自修」「无关发现」两区，再 `git rm -r` 删除本主题 plan 目录（多仓库在文档仓库执行；plan 复述了 PRD，历史靠 git），再删本次的细节文件 ⑤ 把 doc-update 改动与 plan 删除做一次本地 commit（守卫同步骤 3）⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个问题都要问时放进同一次 AskUserQuestion
+① 全量测试确认无回归（按「跑脚本」分流） ② 界面对比（见下） ③ 调用 `Skill bb-spec-workflow:doc-update`，参数 `--tail`（让本次 PRD 与 README、AGENTS.md 等文档追平交付，其他 PRD 不碰） ④ 先读出 PROGRESS.md「重试与自修」「无关发现」两区，再 `git rm -r` 删除本主题 plan 目录（多仓库在文档仓库执行；plan 复述 PRD，历史靠 git），再删本次的细节文件 ⑤ 把 doc-update 改动与 plan 删除做一次本地 commit（守卫同步骤 3）⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个都要问时放进同一次 AskUserQuestion
 
 **界面对比**：`${CACHE_DIR}/ui-preview/<本次 PRD 目录名>.html` 存在时，调用 `Skill bb-spec-workflow:prototype`，参数 `--compare <预览页路径>`：
 
@@ -246,7 +246,7 @@ blocked / 未通过的步骤 → 不 commit
 | 有不一致 | 逐条写进简报（预览 → 实际），保留预览页和截图；修不修由用户定，要修走 `/revise` |
 | 实际界面跑不起来（缺服务、缺账号等） | 简报写清卡在哪，保留预览页，请用户自己对比 |
 
-**遇阻塞**：当前步骤标 `blocked`，「阻塞」区记原因，告知用户等指示。组内单个 plan 阻塞不中断整组，其余照常跑完并 commit，阻塞项汇总进简报。
+**遇阻塞**：当前步骤标 `blocked`，「阻塞」区记原因，告知用户等待指示。组内单个 plan 阻塞不中断整组，其余跑完并 commit，阻塞项汇总进简报。
 
 **完成简报格式**（单个 plan 模式和全部完成均用）：
 
@@ -280,7 +280,7 @@ blocked / 未通过的步骤 → 不 commit
      和「无关发现」的问题放进同一次 AskUserQuestion；「无关发现」不弹窗时只问这一个
 ```
 
-- 停服务：用 TaskStop，只停主窗口自己启动的。知道端口的，先 `command -v lsof` 确认有 lsof，再跑 `lsof -nP -iTCP:<端口> -sTCP:LISTEN`：
+- 停服务：用 TaskStop，只停主窗口自己启动的。知道端口的先 `command -v lsof` 确认有，再跑 `lsof -nP -iTCP:<端口> -sTCP:LISTEN`：
 
   ```
   无输出 → 算停掉
@@ -288,13 +288,13 @@ blocked / 未通过的步骤 → 不 commit
   没有 lsof → 记为「没法确认端口」
   ```
 
-- 弹窗后补发「常驻服务」一段：停掉了哪些（启动命令），留下了哪些（启动命令和端口），停了但端口还在监听或没法确认端口的（启动命令和端口）。
+- 弹窗后补发「常驻服务」段：停掉了哪些（启动命令），留下了哪些（启动命令和端口），停了但端口还在监听或没法确认端口的（启动命令和端口）。
 
 ## 无关发现
 
 定义：执行中发现、和本需求根因不同的问题（含无关的安全、鲁棒、性能问题），来源包括主 Agent 读代码所见、子代理和 Review 报告的「无关发现」小节。同根因位置和「同类位置」不算，它们当轮修完。
 
-- **发现时只记不改**：主 Agent 和子代理都不得动手。应记位置（`文件:行号`）、一句话问题、不处理的后果、估计用时；推测标"未验证"并写怎么验证；同时追加到 PROGRESS.md「无关发现」区。
+- **发现时只记不改**：主 Agent 和子代理不得动手。应记位置（`文件:行号`）、一句话问题、不处理的后果、估计用时；推测标"未验证"并写怎么验证；并追加到 PROGRESS.md「无关发现」区。
 - **收尾时**在简报后输出清单：
 
   ````
@@ -318,7 +318,8 @@ blocked / 未通过的步骤 → 不 commit
 否则 → AskUserQuestion「上面 N 条无关发现，处理哪些？」，选项依次是"全部处理"（说明：在当前分支修完，进同一个 PR）、"都不处理"（说明：留在简报的待解决里）
        「其他」里填编号（如 `1,3`）→ 只取这几条；本会话里已经问过的条目不再问
 选中的 → 一次全部交 `Skill bb-spec-workflow:revise`（注明 /exec 收尾调用），在当前分支修完并本地 commit，不新开分支
-         revise 交回新的无关发现或常驻服务清单 → 这一轮修完再问一次，只问新的
+         revise 交回新的无关发现 → 这一轮修完再问一次，只问新的
+         revise 交回常驻服务清单 → 这一轮修完按「收尾时的常驻服务」再问一次，只问这一轮新开的
 没选中的、要另开需求的 → 弹窗后补进简报「待解决」，逐条带位置；要另开需求的标明要走 `/prd`
 ```
 

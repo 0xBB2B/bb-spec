@@ -71,7 +71,7 @@ has_skill prd '## 核心原则'
 has_skill revise '## 核心原则'
 has_skill revise '## 三类归因'
 
-echo "[exec/SKILL.md 大小与「用词」]"
+echo "[exec 大小与用词]"
 E="$SK/exec/SKILL.md"
 n="$(wc -c <"$E" | tr -d ' ')"
 if [[ "$n" -le 21000 ]]; then pass; else fail "exec/SKILL.md ${n} 字节 > 21000"; fi
@@ -79,7 +79,7 @@ for t in '**执行组**' '**本 plan 测试**' '**表外新技术**' '**细节�
   has_skill exec "$t"
 done
 OUT="$(awk '/^## 用词/{s=1;next} /^## /{s=0} !s' "$E")"
-if grep -qE '必须|禁止|禁 |§|依第 ?[0-9]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
+if grep -qE '必须|禁止|禁|§|依第 ?[0-9]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
 
 echo "[prd 正文保留的总览段落]"
 for t in '## 四样东西各管什么' '**一条约束放哪**'; do

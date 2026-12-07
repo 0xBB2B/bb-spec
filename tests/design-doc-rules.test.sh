@@ -176,7 +176,7 @@ REVIEWER="$WF/agents/prd-reviewer.md"
 echo "[exec：信息隔离矩阵和 DESIGN.md 传法]"
 if need_file "$EXEC"; then
   SEC="$(file_section "$EXEC" '**信息隔离矩阵**' '^## ')"
-  for t in 'DESIGN.md 只在本 plan 改动界面代码' '且项目有 DESIGN.md 时传' 'Impl 应按它写' '写「DESIGN.md 对照」'; do
+  for t in '设计规范（项目根 `DESIGN.md`' 'DESIGN.md 只在本 plan 改动界面代码（页面、组件、样式，或命令行输出的颜色和格式）且项目有 DESIGN.md 时传 DESIGN.md 路径；Impl 应按它写，Review 应在报告里写「DESIGN.md 对照」。'; do
     in_text exec矩阵 "$t" "$SEC"
   done
 fi
