@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 新技术审批规则校验：plan 一次弹窗、exec 与 impl-engineer 遇表外新技术先停
+# 新技术审批规则校验：plan 列清单并一次弹窗、exec 与 impl-engineer 遇到表外新技术先停、prd 确认说明写明会中途停下
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"

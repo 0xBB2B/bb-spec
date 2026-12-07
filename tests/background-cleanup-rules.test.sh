@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 收尾时的常驻服务规则校验：exec、revise、git-push 处理主窗口后台启动的服务
+# 收尾时的常驻服务规则校验：exec、revise、git-push 三个流程对主窗口后台启动的服务的处理
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"

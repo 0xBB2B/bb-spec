@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DESIGN.md 模板结构，及各规程对它的读取、传递、草稿和核对规则
+# DESIGN.md 模板结构，以及各规程对 DESIGN.md 的读取、传递、草稿和核对规则
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 调查子代理规则校验：子代理定义、流程 SKILL、AGENTS.md 来源规则、README 清单
+# 调查子代理规则校验：子代理定义、三个流程 SKILL、AGENTS.md 来源规则、子代理数量与 README 清单
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# git-push、prd、revise、exec 的正文大小上限，以及搬到 references/ 的内容与正文的对应
+# git-push、prd、revise、exec 四个 skill 的正文大小上限，以及搬到 references/ 的内容与正文的对应关系
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -79,7 +79,7 @@ for t in '**执行组**' '**本 plan 测试**' '**表外新技术**' '**细节�
   has_skill exec "$t"
 done
 OUT="$(awk '/^## 用词/{s=1;next} /^## /{s=0} !s' "$E")"
-if grep -qE '必须|禁止|禁|§|依第 ?[0-9]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
+if grep -qE '必须|禁止|禁|§|依第 ?[0-9一二三四五六七八九十百]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
 
 echo "[prd 正文保留的总览段落]"
 for t in '## 四样东西各管什么' '**一条约束放哪**'; do

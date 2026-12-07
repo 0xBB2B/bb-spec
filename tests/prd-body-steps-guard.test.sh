@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 守护 skill-size 测试：prd 步骤 0 到 5 搬出正文必须被拦住，references 文件数不限
+# 守护 skill-size 测试：prd 步骤 0 到 5 搬出正文时必须被拦住，references 文件数不受限
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
