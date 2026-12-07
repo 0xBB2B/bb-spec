@@ -57,7 +57,7 @@ UNREL="$SK/revise/references/unrelated-findings.md"
 CLEAN="$SK/git-push/references/cleanup.md"
 
 echo "[exec：收尾时的常驻服务]"
-for t in '本次 `/exec` 运行期间主窗口用后台方式启动' '运行 `/exec` 之前就开着的服务不列、不停' \
+for t in '范围：本次 `/exec` 运行期间主窗口后台启动、仍在运行的常驻服务。运行 `/exec` 之前就开着的不列、不停' \
   '阻塞停下时不处理' '第 ⑦ 步不加这个问题' '"全部停掉"' '"全部留下"' \
   '放进同一次 AskUserQuestion' '只停主窗口自己启动的' \
   'lsof -nP -iTCP:<端口> -sTCP:LISTEN' '留下了哪些（启动命令和端口）'; do
@@ -90,7 +90,7 @@ NORMAL_LINE="$(md_line "$PL/$CLEAN" '### 普通模式')"
 if [[ -n "$SVC_LINE" && -n "$NORMAL_LINE" && "$SVC_LINE" -lt "$NORMAL_LINE" ]]; then pass; else fail "${CLEAN} 的「### 先处理常驻服务」应在「### 普通模式」之前"; fi
 
 echo "[exec：无关发现里 revise 交回的服务清单]"
-section_has "$EX" '## 无关发现' 'revise 交回的常驻服务清单，等这一轮修完按「收尾时的常驻服务」再问一次'
+section_has "$EX" '## 无关发现' 'revise 交回常驻服务清单 → 这一轮修完按「收尾时的常驻服务」再问一次'
 
 echo "[三处：确认端口是否还在监听]"
 for t in 'command -v lsof' '没法确认端口'; do

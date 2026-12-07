@@ -173,14 +173,11 @@ DOCUP="$WF/skills/doc-update/SKILL.md"
 IMPL="$WF/agents/impl-engineer.md"
 REVIEWER="$WF/agents/prd-reviewer.md"
 
-echo "[exec：信息隔离矩阵和 2b、2c 传 DESIGN.md]"
+echo "[exec：信息隔离矩阵和 DESIGN.md 传法]"
 if need_file "$EXEC"; then
-  in_text exec矩阵 '设计规范（项目根 `DESIGN.md`' "$(file_section "$EXEC" '**信息隔离矩阵**' '^## ')"
-  for step in '**2b.' '**2c.'; do
-    SEC="$(file_section "$EXEC" "$step" '^\*\*2[a-z]\.|^### ')"
-    for t in '改动界面代码' '有 DESIGN.md' 'DESIGN.md 路径' '没有 DESIGN.md' '不涉及界面代码' '不传'; do
-      in_text "exec ${step}" "$t" "$SEC"
-    done
+  SEC="$(file_section "$EXEC" '**信息隔离矩阵**' '^## ')"
+  for t in '设计规范（项目根 `DESIGN.md`' 'DESIGN.md 只在本 plan 改动界面代码（页面、组件、样式，或命令行输出的颜色和格式）且项目有 DESIGN.md 时传 DESIGN.md 路径；Impl 应按它写，Review 应在报告里写「DESIGN.md 对照」。'; do
+    in_text exec矩阵 "$t" "$SEC"
   done
 fi
 

@@ -124,12 +124,16 @@ for f in $AG/prd-reviewer.md $AG/pre-reviewer.md; do
 done
 
 echo "[exec / revise / git-push：子代理报告处理]"
-for s in exec revise git-push; do
+for s in revise git-push; do
   for t in '**子代理报告**' '${CACHE_DIR}/reports/' '报告超过上限照常使用，不退回重写' \
     '只读需要的那一段，不整份读入' '收尾时删掉本次产生的细节文件'; do
     has "$SK/$s/SKILL.md" "$t"
   done
 done
+for t in '**子代理报告**' '${CACHE_DIR}/reports/' '超过上限照常使用，不退回重写' '只读细节文件里需要的那一段'; do
+  has "$SK/exec/SKILL.md" "$t"
+done
+has_after "$SK/exec/SKILL.md" '### 步骤 4' '再删本次的细节文件'
 
 echo "[test-webview：子代理报告处理]"
 for t in '**子代理报告**' '${CACHE_DIR}/reports/' '删掉本次产生的细节文件'; do
