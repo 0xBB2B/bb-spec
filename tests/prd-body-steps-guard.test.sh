@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 守护 skill-size 测试：prd 步骤 0 到 5 搬出正文时必须被拦住，references 文件数不受限
+# 守护 skill-size 测试：prd 步骤 0 到 5 搬出正文必须被拦住，references 文件数不限
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -23,7 +23,7 @@ new_copy() {
   mkdir -p "$dst/tests" "$dst/plugins/bb-spec-workflow/skills"
   cp "$ROOT/tests/skill-size.test.sh" "$dst/tests/"
   if [[ -d "$ROOT/tests/lib" ]]; then cp -R "$ROOT/tests/lib" "$dst/tests/"; fi
-  for s in git-push prd revise; do
+  for s in exec git-push prd revise; do
     cp -R "$ROOT/plugins/bb-spec-workflow/skills/$s" "$dst/plugins/bb-spec-workflow/skills/"
   done
   echo "$dst"

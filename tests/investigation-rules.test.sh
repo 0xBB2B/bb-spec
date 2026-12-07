@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 调查子代理规则校验：子代理定义、三个流程 SKILL、AGENTS.md 来源规则、子代理数量与 README 清单
+# 调查子代理规则校验：子代理定义、流程 SKILL、AGENTS.md 来源规则、README 清单
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -54,11 +54,20 @@ for s in prd revise exec; do
   for t in '**调查交给子代理**' '不知道答案在哪个文件，或预计要读 3 个以上源码文件' \
     'bb-spec-workflow:code-investigator' \
     '要回答的问题、已知线索（功能名、相关 PRD 目录、报错文字）、项目根路径' \
-    '主窗口自己读那一段（定点读）' '看 `git diff` 验收子代理的改动' '算本次实际读过的代码' \
+    '主窗口自己读那一段（定点读）'; do
+    has "$SK/$s/SKILL.md" "$t"
+  done
+done
+for s in prd revise; do
+  for t in '看 `git diff` 验收子代理的改动' '算本次实际读过的代码' \
     '先按行号定点读，确认和报告一致才能用' \
     '不一致以读到的代码为准，这条结论作废，重新调查这一点'; do
     has "$SK/$s/SKILL.md" "$t"
   done
+done
+for t in '`git diff`（验收子代理改动）' '结论算读过代码' '应先按行号定点读核对' \
+  '不一致以代码为准'; do
+  has "$SK/exec/SKILL.md" "$t"
 done
 
 echo "[prd 模板与仓库根 AGENTS.md：两种来源]"
@@ -100,9 +109,10 @@ for r in README.md README.en.md README.ja.md README.ko.md README.zh-TW.md; do
 done
 
 echo "[细节文件目录与 reports_dir]"
-for s in prd revise exec; do
+for s in prd revise; do
   has "$SK/$s/SKILL.md" '细节文件目录 `${CACHE_DIR}/reports/`'
 done
+has "$SK/exec/SKILL.md" '**细节文件目录**：`${CACHE_DIR}/reports/`'
 has "$INV" '写进 {reports_dir} 下的一个文件'
 has "$INV" '{reports_dir} 为空时不建细节文件'
 has "$INV" '和缓存目录的 `.gitignore`'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# git-push、prd、revise 三个 skill 的正文大小上限，以及搬到 references/ 的内容与正文的对应关系
+# git-push、prd、revise、exec 的正文大小上限，以及搬到 references/ 的内容与正文的对应
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -70,6 +70,16 @@ has_skill git-push '## 禁止操作'
 has_skill prd '## 核心原则'
 has_skill revise '## 核心原则'
 has_skill revise '## 三类归因'
+
+echo "[exec/SKILL.md 大小与「用词」]"
+E="$SK/exec/SKILL.md"
+n="$(wc -c <"$E" | tr -d ' ')"
+if [[ "$n" -le 21000 ]]; then pass; else fail "exec/SKILL.md ${n} 字节 > 21000"; fi
+for t in '**执行组**' '**本 plan 测试**' '**表外新技术**' '**细节文件目录**' '应 = 必须做；不得 = 禁止做；可 = 允许做'; do
+  has_skill exec "$t"
+done
+OUT="$(awk '/^## 用词/{s=1;next} /^## /{s=0} !s' "$E")"
+if grep -qE '必须|禁止|禁 |§|依第 ?[0-9]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
 
 echo "[prd 正文保留的总览段落]"
 for t in '## 四样东西各管什么' '**一条约束放哪**'; do

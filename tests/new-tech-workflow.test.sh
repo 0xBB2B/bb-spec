@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 新技术审批规则校验：plan 列清单并一次弹窗、exec 与 impl-engineer 遇到表外新技术先停、prd 确认说明写明会中途停下
+# 新技术审批规则校验：plan 列清单一次弹窗、exec 与 impl-engineer 遇表外新技术先停、prd 说明会中途停下
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -48,10 +48,12 @@ done
 for t in '新增第三方依赖' '| 库名 | 用途 | 版本策略 |' '全部同意，继续' '否决其中几项'; do lacks "$PLAN" "$t"; done
 
 echo "[exec 的新技术守卫]"
-for t in '新增技术表' '新技术守卫' 'compose.yaml' '.github/workflows/*' '这一步不算完成'; do has "$EXEC" "$t"; done
+for t in 'compose.yaml' '.github/workflows/*' '这一步不算完成'; do has "$EXEC" "$t"; done
 for t in '新增第三方依赖' '依赖守卫'; do lacks "$EXEC" "$t"; done
-has "$EXEC" '按 `version-policy` 的「批准方式」处理：用户最终选"同意"'
-has "$EXEC" '用户不要任何新技术 → 令子代理改用标准库'
+for t in '新技术清单格式列出' '按其「批准方式」处理' '最终"同意"' '不要任何新技术' \
+  '令子代理改用标准库或项目已在用的技术'; do
+  has "$EXEC" "$t"
+done
 lacks "$EXEC" '用户不同意 → 令子代理改用标准库'
 
 echo "[impl-engineer 只引入表内技术]"
@@ -66,13 +68,13 @@ TEST=agents/test-engineer.md
 REVISE=skills/revise/SKILL.md
 
 echo "[exec：整份清单一次批准、子代理上报表外新技术]"
-for t in '| 新增技术表（plan「新增技术」区，如有） | ✅ | ✅ | ❌ |' '2a、2b 每次子代理返回后都做' \
-  '本主题全部 plan 的「新增技术」表合起来' '不进下方「归因」' '先补进对应 plan 的「新增技术」表' \
+for t in '| 新增技术表（plan「新增技术」区，如有） | ✅ | ✅ | ❌ |' '每次 2a、2b 的子代理返回后，应先做' \
+  '「新增技术」表合起来之外的新技术' '不进「归因」' '先补进对应 plan 的「新增技术」表' \
   '本步骤补过「新增技术」表的 plan 文件' 'golang.org/x/*'; do
   has "$EXEC" "$t"
 done
 lacks "$EXEC" '| 新增技术表（plan「新增技术」区，如有） | ❌ | ✅ | ❌ |'
-for t in '以及本 plan 文件里引用它们的代码' '只撤这些，同组其他 plan 的改动不动'; do has "$EXEC" "$t"; done
+for t in '以及本 plan 文件里引用它们的代码' '同组其他 plan 的改动不动'; do has "$EXEC" "$t"; done
 lacks "$EXEC" '只撤这些项'
 
 echo "[plan：改清单、写文档时机、自检]"

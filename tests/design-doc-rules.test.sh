@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DESIGN.md 模板结构，以及各规程对 DESIGN.md 的读取、传递、草稿和核对规则
+# DESIGN.md 模板结构，及各规程对它的读取、传递、草稿和核对规则
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -173,14 +173,11 @@ DOCUP="$WF/skills/doc-update/SKILL.md"
 IMPL="$WF/agents/impl-engineer.md"
 REVIEWER="$WF/agents/prd-reviewer.md"
 
-echo "[exec：信息隔离矩阵和 2b、2c 传 DESIGN.md]"
+echo "[exec：信息隔离矩阵和 DESIGN.md 传法]"
 if need_file "$EXEC"; then
-  in_text exec矩阵 '设计规范（项目根 `DESIGN.md`' "$(file_section "$EXEC" '**信息隔离矩阵**' '^## ')"
-  for step in '**2b.' '**2c.'; do
-    SEC="$(file_section "$EXEC" "$step" '^\*\*2[a-z]\.|^### ')"
-    for t in '改动界面代码' '有 DESIGN.md' 'DESIGN.md 路径' '没有 DESIGN.md' '不涉及界面代码' '不传'; do
-      in_text "exec ${step}" "$t" "$SEC"
-    done
+  SEC="$(file_section "$EXEC" '**信息隔离矩阵**' '^## ')"
+  for t in 'DESIGN.md 只在本 plan 改动界面代码' '且项目有 DESIGN.md 时传' 'Impl 应按它写' '写「DESIGN.md 对照」'; do
+    in_text exec矩阵 "$t" "$SEC"
   done
 fi
 
