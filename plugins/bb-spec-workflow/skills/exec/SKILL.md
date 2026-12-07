@@ -11,7 +11,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 - **执行组**（简称组）：一次并行推进的若干 plan，编法见步骤 1。
 - **本 plan 测试**：本 plan 测试文件，加上修复时新加或改过用例的测试文件。
-- **表外新技术**：本主题全部 plan「新增技术」表合起来之外的新技术，按 `version-policy` 判定（`golang.org/x/*` 这类官方扩展库、代码里直接引用的间接依赖都算）。
+- **表外新技术**：本主题全部 plan「新增技术」表合起来之外的新技术，按 `version-policy` 判定（`golang.org/x/*` 这类官方扩展库、代码里直接引用的间接依赖算）。
 - **细节文件目录**：`${CACHE_DIR}/reports/`，派工时交给子代理放细节。
 - 应 = 必须做；不得 = 禁止做；可 = 允许做。
 
@@ -81,7 +81,7 @@ DESIGN.md 只在本 plan 改动界面代码（页面、组件、样式，或命�
 
 ### 步骤 0：定位现场、读配置、解析参数
 
-主仓库通常停在 main，功能分支常在 `~/.bb-spec/worktrees/` 下；用 cwd 会从 main 读 plan、往 main 写代码。读任何文件前先跑：
+主仓库通常停在 main，功能分支常在 `~/.bb-spec/worktrees/` 下；用 cwd 会从 main 读 plan、往 main 写代码。读文件前先跑：
 
 ```bash
 git branch --show-current
@@ -92,13 +92,13 @@ git worktree list --porcelain
 在 linked worktree 或非 main/master 分支 → cwd 即现场
 主仓库在 main/master →
     候选 = 非 main 分支的 worktree 中，plan 目录（`${CLAUDE_PLUGIN_ROOT}/scripts/bbspec-paths.sh <worktree 路径>` 的 docs_dir 下 plan/）
-           有未全完成的 PROGRESS.md、且未登记在根 plan/INDEX.md 的主题（指定了主题时须匹配）
-    恰一个 → 即现场，之后所有读写、测试、commit 都在它里面
+           有未全完成的 PROGRESS.md、且未登记在根 plan/INDEX.md 的主题（指定主题时须匹配）
+    恰一个 → 即现场，之后读写、测试、commit 在它里面
     多个   → AskUserQuestion 让用户选
     没有   → 按 git-workflow 先开分支；不得把产出落在 main 工作区
 ```
 
-在现场运行 `${CLAUDE_PLUGIN_ROOT}/scripts/bbspec-paths.sh`：`${DOCS_DIR}` = `docs_dir`，`${CACHE_DIR}` = `cache_dir`。多仓库工作区：PRD / plan 的 git 命令在 `docs_repo` 执行、路径相对文档仓库根，测试、`git log -L`、代码 commit 在各代码仓库执行。
+现场运行 `${CLAUDE_PLUGIN_ROOT}/scripts/bbspec-paths.sh`：`${DOCS_DIR}` = `docs_dir`，`${CACHE_DIR}` = `cache_dir`。多仓库工作区：PRD / plan 的 git 命令在 `docs_repo` 执行、路径相对文档仓库根，测试、`git log -L`、代码 commit 在各代码仓库执行。
 
 进行中的主题 = `${DOCS_DIR}/plan/` 下 `PROGRESS.md` 含非 `done` 行的主题目录。根 `plan/INDEX.md`、它登记的主题、全部 `done` 的主题是旧版本遗留：不执行，提示用户可 `git rm -r` 清掉。
 
@@ -117,7 +117,7 @@ git worktree list --porcelain
 
 ### 步骤 1：确定范围、编组
 
-读 `PROGRESS.md`，不存在按末尾模板初始化。续接时每个 plan 已用的实现重试次数和自修轮数从「重试与自修」区接着数；只记了开头、没补结果的行也算一次。
+读 `PROGRESS.md`，不存在按末尾模板初始化。续接时每个 plan 已用的实现重试次数和自修轮数从「重试与自修」区接着数，只记了开头、没补结果的行也算一次；已记的无关发现从「无关发现」区恢复。
 
 ```
 指定单个 plan → 只跑它，不动其他状态
@@ -125,7 +125,7 @@ git worktree list --porcelain
 
 依据主题 INDEX.md 的 `## <阶段>` 和 `[依赖: <name>]`
 多个 plan 可同组 ⇔ 同时满足：
-    互不依赖：不在彼此依赖链上，且各自依赖的 plan 都已 done
+    互不依赖：不在彼此依赖链上，且各自依赖的 plan 已 done
     目录不重叠：「函数清单」路径在不同目录   # 同目录即同编译单元，一个的半成品会让别的编译失败
 能编组的并行，否则逐个
 ```
@@ -222,8 +222,8 @@ blocked / 未通过的步骤 → 不 commit
 否则 → 逐个路径 git add：实现 + 测试 + PROGRESS.md + 本步骤补过「新增技术」表的 plan 文件
 ```
 
-- 不得 `git add .` / `git add -A`：工作区里有同组其他 plan 的半成品。
-- 多仓库：实现与测试在各自代码仓库提交，`PROGRESS.md` 在文档仓库提交，每个 commit 都带标记。
+- 不得 `git add .` / `git add -A`：工作区有同组其他 plan 的半成品。
+- 多仓库：实现与测试在各自代码仓库提交，`PROGRESS.md` 在文档仓库提交，每个 commit 带标记。
 - message 跟仓库历史风格（先 `git log --oneline -10`），不硬编码类型前缀，末尾单独一行 `Requirement: <本次 PRD 目录名>`。
 
 ### 步骤 4：循环或收尾
@@ -246,7 +246,7 @@ blocked / 未通过的步骤 → 不 commit
 | 有不一致 | 逐条写进简报（预览 → 实际），保留预览页和截图；修不修由用户定，要修走 `/revise` |
 | 实际界面跑不起来（缺服务、缺账号等） | 简报写清卡在哪，保留预览页，请用户自己对比 |
 
-**遇阻塞**：当前步骤标 `blocked`，「阻塞」区记原因，告知用户等待指示。组内单个 plan 阻塞不中断整组，其余跑完并 commit，阻塞项汇总进简报。
+**遇阻塞**：当前步骤标 `blocked`，「阻塞」区记原因，告知用户等指示。组内单个 plan 阻塞不中断整组，其余跑完 commit，阻塞项汇总进简报。
 
 **完成简报格式**（单个 plan 模式和全部完成均用）：
 
@@ -270,7 +270,7 @@ blocked / 未通过的步骤 → 不 commit
 
 ## 收尾时的常驻服务
 
-范围：本次 `/exec` 运行期间主窗口后台启动、仍在运行的常驻服务。运行 `/exec` 之前就开着的不列、不停；只在全部完成收尾时处理，单个 plan 完成或阻塞停下时不处理（后面可能还要用）。
+范围：本次 `/exec` 运行期间主窗口后台启动、仍在运行的常驻服务。运行 `/exec` 之前就开着的不列、不停；只在全部完成收尾时处理，单个 plan 完成或阻塞停下时不处理（后面可能要用）。
 
 ```
 没有 → 第 ⑦ 步不加这个问题
@@ -288,7 +288,7 @@ blocked / 未通过的步骤 → 不 commit
   没有 lsof → 记为「没法确认端口」
   ```
 
-- 弹窗后补发「常驻服务」段：停掉了哪些（启动命令），留下了哪些（启动命令和端口），停了但端口还在监听或没法确认端口的（启动命令和端口）。
+- 弹窗后补发「常驻服务」段：停掉哪些（启动命令），留下了哪些（启动命令和端口），停了但端口还在监听或没法确认端口的（启动命令和端口）。
 
 ## 无关发现
 
@@ -345,5 +345,5 @@ blocked / 未通过的步骤 → 不 commit
 
 **更新**：
 
-- 步骤完成时只改三处：状态行（`done` + 完成时间）、"当前"区（更新为下一步骤）、"阻塞"区（清除已解决的），不重写整个文件。组内某个 plan 完成就单独更新它的状态行；"当前"区列出组内每个 plan 的阶段。
+- 步骤完成时只改三处：状态行（`done` + 完成时间）、"当前"区（更新为下一步骤）、"阻塞"区（清除已解决的），不重写文件。组内某个 plan 完成单独更新它的状态行；"当前"区列出组内每个 plan 的阶段。
 - 「无关发现」「重试与自修」两区随发生随记。每次实现重试、每轮自修开始前在「重试与自修」区追加一行（plan 名 + 第几次重试或第几轮自修），结束后在这一行补上结果；已记的行不删，步骤完成时不清；收尾删 plan 目录前读出，写进简报「重试与自修」一行。

@@ -63,6 +63,7 @@ for t in '每次实现重试、每轮自修开始前在「重试与自修」区�
   has "$EXEC" "$t"
 done
 has "$PLAN" '## 重试与自修（每次记一条）'
+if grep -F -- '续接时' "$PL/$EXEC" | grep -qF -- '已记的无关发现从「无关发现」区恢复'; then pass; else fail "exec 续接时那一行缺少：已记的无关发现从「无关发现」区恢复"; fi
 
 echo "[exec：测试缺口处理时机]"
 has "$EXEC" '每条测试缺口（⚠️「实现合规但测试未覆盖」和「遗漏」一节）应在这次 Review 之后补'
