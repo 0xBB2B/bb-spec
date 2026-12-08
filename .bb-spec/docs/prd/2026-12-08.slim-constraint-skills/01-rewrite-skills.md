@@ -32,6 +32,7 @@ date: 2026-12-08
    - `plugins/bb-spec-frontend/skills/` 下的 `frontend-constraints`、`vue-constraints`
    - `plugins/bb-spec-backend/skills/` 下的 `api-design`、`auth-constraints`、`authz-constraints`、`config-constraints`、`database-constraints`、`golang-constraints`、`golang-testing`、`observability-constraints`、`service-constraints`
    - 以上每个都是目录下的 `SKILL.md`。
+   - 另外 `plugins/bb-spec-workflow/skills/exec/SKILL.md` 只做一件事：去掉「用词」一节、代码块、行内代码以外的 `**` 加粗，文字不变，大小仍不超过 21,000 字节。
 2. 每个文件的总字节数（含 frontmatter）不超过下表的上限：
    | 文件 | 原字节 | 上限 |
    |---|---|---|
@@ -87,7 +88,7 @@ date: 2026-12-08
     - `plugins/` 下其他文件按小节名指向这 15 个文件的地方（如"version-policy 的「批准方式」"），指向的小节名在新版里仍然存在。
 
 ## 验收
-- [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 15 个 SKILL.md 里的若干个，没有删除的文件。
+- [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 15 个 SKILL.md 和 `exec/SKILL.md`，没有删除的文件；`git diff main -- plugins/bb-spec-workflow/skills/exec/SKILL.md` 里每一处改动都只是去掉 `**`。
 - [ ] 约束 2：15 个文件逐个 `wc -c`，每个都不超过约束 2 表里的上限。
 - [ ] 约束 3：`rule-map.md` 存在，每行都有分类。每个旧版文件里非空、不在代码块里的段落，都至少出现在对照表一行的"旧版行号"里。标「保留」的行逐行打开新版核对，意思相同。
 - [ ] 约束 4：标「删除」的每一行都有实测记录文件，记录里有任务原文、子代理产出和"通过"的判定，子代理的模型是 Sonnet，并且没有加载这个 skill。

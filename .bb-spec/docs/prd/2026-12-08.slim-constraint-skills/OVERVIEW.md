@@ -21,7 +21,7 @@ exec 试点已经合并（PR #347）。它开头有一节「用词」，规则�
 - 项目根 AGENTS.md「项目约束」写进这套写法和"只写模型默认不会做的项目取舍"，以后改插件文档都按它写。
 
 ## 非目标
-- 不改 `bb-spec-workflow` 插件（第 ②、③、④ 批再改），不改五份 README、已合并的 PRD、CHANGELOG。
+- 不改 `bb-spec-workflow` 插件（第 ②、③、④ 批再改），唯一例外是去掉 `exec/SKILL.md` 正文的加粗，不改五份 README、已合并的 PRD、CHANGELOG。
 - 不删整个 skill 文件：删掉一个 skill 会改变插件对外提供的内容，属于破坏性改动。规则全被判为通用做法的 skill 列出来，另开需求处理。
 - 不改留下的规则的意思，也不新增规则。
 - 不把文件合并、拆分或搬到 references：上一次瘦身（`2026-11-11.lean-main-context`）的结论是，搬家后总读入量不减少。
@@ -62,3 +62,4 @@ exec 试点已经合并（PR #347）。它开头有一节「用词」，规则�
 - **顺手删掉过期的"三段式 PR 描述"**：用户 2026-12-08 选择。`version-policy` 和 `vue-constraints` 都写着 PR 描述是三段式，和 `git-workflow`、`/git-push` 的六段式矛盾。
 - **删规则后留下的悬空内容一并清掉**：`frontend-constraints` 指向 auth、authz 已删规则的分工说明删掉；`config-constraints` 里"核心凭据只能放 secret/KMS"被删后，原来的"唯一例外"改写成"核心凭据仅当出现扩展需求时可下沉 DB，且应用 envelope encryption"，意思不变；`config-constraints` 对 `service-constraints`「启动校验」（已删）的指向删掉；`version-policy` description 里的"官方库/标准库优先"删掉。
 - **字节上限取草稿实测字节向上取到整百**：改写后按批准的清单量出各文件字节，上限留不到 100 字节余量，防止文件以后悄悄变长。
+- **顺带去掉 exec 正文的加粗**：用户 2026-12-08 选择。写测试时发现，"带「用词」的文件正文不加粗"这条检查会拦下已合并的 `exec/SKILL.md`：它正文有 20 处 `**` 加粗，有些还被测试当作断言内容和小节定位标记。不加粗是这一批新定的规矩，写 PRD 时没和 exec 现状对过。否决了"加粗检查只管这 15 个文件"：exec 会一直带着这一处例外，直到第 ② 批才清。exec 只去 `**`，文字不变。

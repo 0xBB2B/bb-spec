@@ -38,16 +38,22 @@ description: 15 个约束类 SKILL.md 换成已批准的新版草稿，新增条
 | `plugins/bb-spec-backend/skills/service-constraints/SKILL.md` | 3000 |
 
 - 新版内容以已批准的草稿为准：规则表 `.bb-spec/.cache/slim-constraint-skills/rule-map/<skill>.md` 里每条规则的分类和「新版行号」已经核对过；删除的只有 `.bb-spec/.cache/slim-constraint-skills/approved-deletions.txt` 里列出的 117 条。
+- `plugins/bb-spec-workflow/skills/exec/SKILL.md` 也在检查范围里（它有「用词」一节），它的正文同样不得有 `**`。
+- `exec/SKILL.md` 正文去掉 `**` 后，下面这些拿 exec 加粗词当断言内容或小节定位标记的地方要跟着改：断言里的加粗词改成不加粗的同一段文字；用 `md_section` / `file_section` 定位小节的，改用去掉加粗后的同一段文字定位（定位正则里的 `^\*\*` 一起改）。已知位置：`tests/design-doc-rules.test.sh:178`、`tests/investigation-rules.test.sh:116`、`tests/fix-scope-rules.test.sh:142、148、287`，以及 `tests/skill-size.test.sh` 里查 exec「用词」术语（`**执行组**` 等）的断言。改完后在 `tests/` 里搜一遍还有没有查 exec 加粗文字的地方。
 - 已有的 exec 检查（`tests/skill-size.test.sh` 里 exec 的 21,000 字节上限和「用词」外禁用词检查）保持不变。
 
 ## 涉及文件
 - 修改：上表 15 个 `SKILL.md`
+- 修改：`plugins/bb-spec-workflow/skills/exec/SKILL.md`（只去掉「用词」一节、代码块、行内代码以外的 `**`，文字不变）
 - 新建：`tests/clause-style.test.sh`
-- 修改：`tests/skill-size.test.sh`（加 15 个上限）
+- 修改：`tests/skill-size.test.sh`（加 15 个上限，改查 exec 加粗词的断言）
+- 修改：`tests/design-doc-rules.test.sh`、`tests/investigation-rules.test.sh`、`tests/fix-scope-rules.test.sh`（只改查 exec 加粗文字的断言和小节定位）
 
 ## 成品定义
 15 个 SKILL.md 的最终内容就是草稿，原样落盘，一个字都不改：
 - `.bb-spec/.cache/slim-constraint-skills/drafts/<skill>.md` → 上表里同名 skill 的 `SKILL.md`。
+
+`exec/SKILL.md`：「用词」一节、代码块、行内代码以外的每一处 `**X**` 改成 `X`，其他一个字都不改。
 
 ## 函数清单
 ### `tests/clause-style.test.sh`
@@ -81,3 +87,4 @@ description: 15 个约束类 SKILL.md 换成已批准的新版草稿，新增条
   - 不在 15 个里、也没有「用词」的文件加"必须"，仍然通过。
 - [ ] 6 种破坏各失败一次
 - [ ] 落盘后两个测试都通过
+- [ ] exec 去掉加粗后，`design-doc-rules`、`investigation-rules`、`fix-scope-rules` 里和 exec 有关的断言都通过
