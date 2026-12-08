@@ -32,7 +32,24 @@ date: 2026-12-08
    - `plugins/bb-spec-frontend/skills/` 下的 `frontend-constraints`、`vue-constraints`
    - `plugins/bb-spec-backend/skills/` 下的 `api-design`、`auth-constraints`、`authz-constraints`、`config-constraints`、`database-constraints`、`golang-constraints`、`golang-testing`、`observability-constraints`、`service-constraints`
    - 以上每个都是目录下的 `SKILL.md`。
-2. 每个文件的总字节数（含 frontmatter）比 main 上的原文件小。具体上限在删除清单批准后按实测定，经用户确认，再写进本条。
+2. 每个文件的总字节数（含 frontmatter）不超过下表的上限：
+   | 文件 | 原字节 | 上限 |
+   |---|---|---|
+   | `code-constraints` | 11,629 | 10,900 |
+   | `git-workflow` | 8,594 | 8,400 |
+   | `tdd-workflow` | 2,936 | 2,000 |
+   | `version-policy` | 12,639 | 8,400 |
+   | `frontend-constraints` | 5,445 | 1,700 |
+   | `vue-constraints` | 8,828 | 6,500 |
+   | `api-design` | 4,140 | 2,400 |
+   | `auth-constraints` | 9,399 | 8,300 |
+   | `authz-constraints` | 6,985 | 4,800 |
+   | `config-constraints` | 7,053 | 5,100 |
+   | `database-constraints` | 3,312 | 3,100 |
+   | `golang-constraints` | 9,736 | 7,400 |
+   | `golang-testing` | 6,633 | 3,700 |
+   | `observability-constraints` | 9,376 | 6,900 |
+   | `service-constraints` | 5,492 | 3,000 |
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-constraint-skills/rule-map.md`，用户验收完之前不删。
    - 每行有这几列：所在文件、旧版原文、旧版行号、分类、新版行号、实测记录。
@@ -71,7 +88,7 @@ date: 2026-12-08
 
 ## 验收
 - [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 15 个 SKILL.md 里的若干个，没有删除的文件。
-- [ ] 约束 2：15 个文件逐个 `wc -c`，每个都小于 main 上的字节数，并且不超过本条写下的上限。
+- [ ] 约束 2：15 个文件逐个 `wc -c`，每个都不超过约束 2 表里的上限。
 - [ ] 约束 3：`rule-map.md` 存在，每行都有分类。每个旧版文件里非空、不在代码块里的段落，都至少出现在对照表一行的"旧版行号"里。标「保留」的行逐行打开新版核对，意思相同。
 - [ ] 约束 4：标「删除」的每一行都有实测记录文件，记录里有任务原文、子代理产出和"通过"的判定，子代理的模型是 Sonnet，并且没有加载这个 skill。
 - [ ] 约束 5：标「删除」的每一行都在用户批准的删除清单里，新版里找不到它。
