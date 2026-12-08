@@ -10,7 +10,7 @@ description: 现有测试里检查这 15 个文件旧文字的断言，改成检
 ## 业务规则（来源：PRD 02-rewrite-tests）
 - 新版落盘后，下面 7 条断言因为文字变化而失败，要改成检查新版里的对应句子：
   - `tests/fix-scope-rules.test.sh`：查 `code-constraints` 的"修问题时，同根因位置属于必须改的范围"。新版把"必须"写成了"应"。
-  - `tests/new-tech-policy.test.sh`：查 `version-policy` 的"本次没有新技术时跳过前三条"。新版删掉了自检清单，这条意思并进了正文，在新版里找表达同一意思的句子来查。
+  - `tests/new-tech-policy.test.sh`：查 `version-policy` 的"本次没有新技术时跳过前三条"。新版删掉了自检清单，这句已随它删除（用户追认），删掉这条断言。
   - `tests/new-tech-policy.test.sh`：查 `vue-constraints` 包管理器判定表的 5 行（bun.lock、package-lock、yarn.lock、pnpm-lock、新建项目）。新版去掉了 `**` 加粗，表格行内容和意思没变。
 - `tests/section-fence-guard.test.sh`、`tests/rule-test-missing-file.test.sh` 是因为调用了上面失败的测试才跟着失败，上面改好后应自动通过，不改它们本身的断言。
 - 旧断言查的是整句时，新断言不丢其中的条件、对象、范围或结果，不只查一半。测试文件的字节数不设上限。

@@ -63,3 +63,5 @@ exec 试点已经合并（PR #347）。它开头有一节「用词」，规则�
 - **删规则后留下的悬空内容一并清掉**：`frontend-constraints` 指向 auth、authz 已删规则的分工说明删掉；`config-constraints` 里"核心凭据只能放 secret/KMS"被删后，原来的"唯一例外"改写成"核心凭据仅当出现扩展需求时可下沉 DB，且应用 envelope encryption"，意思不变；`config-constraints` 对 `service-constraints`「启动校验」（已删）的指向删掉；`version-policy` description 里的"官方库/标准库优先"删掉。
 - **字节上限取草稿实测字节向上取到整百**：改写后按批准的清单量出各文件字节，上限留不到 100 字节余量，防止文件以后悄悄变长。
 - **顺带去掉 exec 正文的加粗**：用户 2026-12-08 选择。写测试时发现，"带「用词」的文件正文不加粗"这条检查会拦下已合并的 `exec/SKILL.md`：它正文有 20 处 `**` 加粗，有些还被测试当作断言内容和小节定位标记。不加粗是这一批新定的规矩，写 PRD 时没和 exec 现状对过。否决了"加粗检查只管这 15 个文件"：exec 会一直带着这一处例外，直到第 ② 批才清。exec 只去 `**`，文字不变。
+- **追认连带删除的 19 条规则**：用户 2026-12-08 追认。这些规则在规则对照表里标"合并"，但并入的那条规则已经批准删除，所以它们跟着删了：service 7 条、observability 3 条、frontend 1 条、version-policy 1 条自检清单，以及 config-11、frontend-08、frontend-12、golang-09、observability-23、observability-33、version-policy-05 这几条已删规则的另一种说法。审查逐条读过，没有独立的项目取舍。`tests/new-tech-policy.test.sh` 里查自检清单"本次没有新技术时跳过前三条"的断言随之删掉。
+- **frontmatter、触发和跳过项、被引用的小节名、代码块逐字保留不写成测试**：用户 2026-12-08 定。这 4 项都要和改写前的原文比，原文合并后就不在 main 上；写成测试只能把 15 份原文整段抄进测试。按约定只靠规则对照表验收，审查已逐项人工核对通过。

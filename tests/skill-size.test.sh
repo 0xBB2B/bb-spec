@@ -162,6 +162,32 @@ for s in "${SKILLS[@]}"; do
   done
 done
 
+echo "[条文式 skill 字节上限]"
+LIMITS=(
+  "bb-spec-core/skills/code-constraints|10900"
+  "bb-spec-core/skills/git-workflow|8400"
+  "bb-spec-core/skills/tdd-workflow|2000"
+  "bb-spec-core/skills/version-policy|8400"
+  "bb-spec-frontend/skills/frontend-constraints|1700"
+  "bb-spec-frontend/skills/vue-constraints|6500"
+  "bb-spec-backend/skills/api-design|2400"
+  "bb-spec-backend/skills/auth-constraints|8300"
+  "bb-spec-backend/skills/authz-constraints|4800"
+  "bb-spec-backend/skills/config-constraints|5100"
+  "bb-spec-backend/skills/database-constraints|3100"
+  "bb-spec-backend/skills/golang-constraints|7400"
+  "bb-spec-backend/skills/golang-testing|3700"
+  "bb-spec-backend/skills/observability-constraints|6900"
+  "bb-spec-backend/skills/service-constraints|3000"
+)
+for e in "${LIMITS[@]}"; do
+  rel="plugins/${e%%|*}/SKILL.md"
+  limit="${e#*|}"
+  if [[ ! -r "$ROOT/$rel" ]]; then fail "读不到 $rel"; continue; fi
+  n="$(wc -c <"$ROOT/$rel" | tr -d ' ')"
+  if [[ "$n" -le "$limit" ]]; then pass; else fail "$rel 是 ${n} 字节，超过 ${limit}"; fi
+done
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

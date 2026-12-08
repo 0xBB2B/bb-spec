@@ -110,4 +110,4 @@ date: 2026-12-08
 ## 验证路径
 1. 打开删除清单 → 每条都有实测记录，并且用户已经批准。
 2. 15 个文件逐个 `wc -c` → 都比原来小，都不超过上限。
-3. 打开新版 `service-constraints/SKILL.md` → 先看到「用词」，没有 `errors.Is` 这类 Go 通用做法，释放顺序、`A-BBB-CCCC` 转码这些项目规定还在。
+3. 打开新版 `service-constraints/SKILL.md` → 先看到「用词」，没有 `errors.Is` 这类 Go 通用做法，`A-BBB-CCCC` 转码这条项目规定还在。

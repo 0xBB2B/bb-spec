@@ -35,7 +35,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 | 调查 | `bb-spec-workflow:code-investigator` | 替主窗口搜索和翻读代码，交回带 `文件:行号` 的结论 |
 | 脚本 | `bb-spec-workflow:script-runner` | 启动并等完会自己结束的脚本，交回几行结论和输出文件路径 |
 
-**跑脚本**（测试、构建、类型检查、审查）：
+跑脚本（测试、构建、类型检查、审查）：
 
 ```
 预计 2 分钟内跑完     → 主窗口前台 Bash 直接跑
@@ -45,7 +45,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 主窗口不得循环等待脚本结束：等子代理时做不依赖结果的事，没有就结束回合，报告交回后继续。
 
-**调查交给子代理**：
+调查交给子代理：
 
 ```
 不知道答案在哪个文件，或预计要读 3 个以上源码文件
@@ -56,7 +56,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 - 主窗口只读：PRD、plan、AGENTS.md 等文档；`git diff`（验收子代理改动）；定点读。
 - 调查子代理交回带 `文件:行号` 的结论算本次实际读过的代码。据此写进 PRD 或改代码时，应先按行号定点读，确认一致才能用；不一致以代码为准，重新调查这一点。
 
-**信息隔离矩阵**：
+信息隔离矩阵：
 
 | 输入 | Test | Impl | Review |
 |---|---|---|---|
@@ -75,7 +75,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 DESIGN.md 只在本 plan 改动界面代码（页面、组件、样式，或命令行输出的颜色和格式）且项目有 DESIGN.md 时传 DESIGN.md 路径；Impl 应按它写，Review 应在报告里写「DESIGN.md 对照」。
 
-**子代理报告**：超过上限照常使用，不退回重写；缺细节只读细节文件里需要的那一段。
+子代理报告：超过上限照常使用，不退回重写；缺细节只读细节文件里需要的那一段。
 
 ## 工作流
 
@@ -136,7 +136,7 @@ git worktree list --porcelain
 
 测试只跑本 plan 测试（如 `go test ./internal/xxx`、`vitest run tests/xxx.test.ts`），派工不得要求跑全量：全量可能十几分钟，同组 plan 可能还在 Red。plan 互相改坏留给收尾全量测试发现。
 
-每次 2a、2b 的子代理返回后，应先做**新技术守卫**：
+每次 2a、2b 的子代理返回后，应先做新技术守卫：
 
 ```
 查 ① 本步骤对依赖和配置文件（如 go.mod、package.json、Dockerfile、compose.yaml、.github/workflows/*）的 diff
@@ -149,7 +149,7 @@ git worktree list --porcelain
         不要任何新技术     → 令子代理改用标准库或项目已在用的技术重跑；做不到标 blocked 上报
 ```
 
-**2a. Test — Red**：派 test-engineer，传「业务规则」+「验证方式」+ 新增技术表（如有）+ 项目测试惯例。
+2a. Test — Red：派 test-engineer，传「业务规则」+「验证方式」+ 新增技术表（如有）+ 项目测试惯例。
 
 ```
 编译通过 + 断言失败 → ✅ 进 2b
@@ -158,7 +158,7 @@ git worktree list --porcelain
 报「方案问题」（约束矛盾、无法写成可判定测试） → 带证据进「归因」
 ```
 
-**2b. Impl — Green**：派 impl-engineer，传「函数清单 + 文件路径 + 协作关系 + 成品定义（如有）+ 新增技术表（如有）」+ 测试文件路径。
+2b. Impl — Green：派 impl-engineer，传「函数清单 + 文件路径 + 协作关系 + 成品定义（如有）+ 新增技术表（如有）」+ 测试文件路径。
 
 ```
 全部通过 → 审视简洁性（有无 plan 未要求的抽象/防御/功能）
@@ -171,7 +171,7 @@ git worktree list --porcelain
     其余 → 不重试，进「归因」
 ```
 
-**2c. Review — 合规**：派 prd-reviewer，传「业务规则」+「验证方式」+ AGENTS.md 项目级约束（如有）+ 所有变更文件路径。
+2c. Review — 合规：派 prd-reviewer，传「业务规则」+「验证方式」+ AGENTS.md 项目级约束（如有）+ 所有变更文件路径。
 
 ```
 全 ✅                   → 步骤 3
@@ -179,7 +179,7 @@ git worktree list --porcelain
 有 ❌ 或 ⚠️             → 「归因」；不是设计判断的自行解决
 ```
 
-**归因**：对照 PRD → plan → 实现 → 测试，定根因为 prd-defect（本次 PRD 或 plan 写错、写漏、矛盾）、impl-defect（PRD 对、实现不符）或 requirement-change（用户实际要的和 PRD 不同）。
+归因：对照 PRD → plan → 实现 → 测试，定根因为 prd-defect（本次 PRD 或 plan 写错、写漏、矛盾）、impl-defect（PRD 对、实现不符）或 requirement-change（用户实际要的和 PRD 不同）。
 
 ```
 impl-defect 且根因确凿（不触碰 PRD）→ 自修，不打断用户
@@ -192,7 +192,7 @@ prd-defect / requirement-change / 归因存疑或证据不足 → 设计判断�
     大改（增删子需求、改目标或非目标）→ 暂停，回 /prd 重新对齐，用户弹窗确认后重新生成剩下的 plan
 ```
 
-**同类位置**（Review 每条问题下列的）：主 Agent 应逐个读代码核实。
+同类位置（Review 每条问题下列的）：主 Agent 应逐个读代码核实。
 
 ```
 成立   → 和问题同一轮修完，不用另请批准；每个位置至少补一个用例（给 Test Agent 传受影响的行为和入口场景，不传 `文件:行号`）
@@ -200,7 +200,7 @@ prd-defect / requirement-change / 归因存疑或证据不足 → 设计判断�
 在同组其他 plan 的目录里 → 等那个 plan 做完再修；它 blocked 则记为本 plan 的阻塞项
 ```
 
-**测试缺口当轮补**：每条测试缺口（⚠️「实现合规但测试未覆盖」和「遗漏」一节）应在这次 Review 之后补：派 Test Agent 补测试 → 跑本 plan 测试 → 交 Review Agent 复查。
+测试缺口当轮补：每条测试缺口（⚠️「实现合规但测试未覆盖」和「遗漏」一节）应在这次 Review 之后补：派 Test Agent 补测试 → 跑本 plan 测试 → 交 Review Agent 复查。
 
 ```
 补的测试直接通过 → 补完
@@ -238,7 +238,7 @@ blocked / 未通过的步骤 → 不 commit
 
 ① 全量测试确认无回归（按「跑脚本」分流） ② 界面对比（见下） ③ 调用 `Skill bb-spec-workflow:doc-update`，参数 `--tail`（让本次 PRD 与 README、AGENTS.md 等文档追平交付，其他 PRD 不碰） ④ 先读出 PROGRESS.md「重试与自修」「无关发现」两区，再 `git rm -r` 删除本主题 plan 目录（多仓库在文档仓库执行；plan 复述 PRD，历史靠 git），再删本次的细节文件 ⑤ 把 doc-update 改动与 plan 删除做一次本地 commit（守卫同步骤 3）⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个都要问时放进同一次 AskUserQuestion
 
-**界面对比**：`${CACHE_DIR}/ui-preview/<本次 PRD 目录名>.html` 存在时，调用 `Skill bb-spec-workflow:prototype`，参数 `--compare <预览页路径>`：
+界面对比：`${CACHE_DIR}/ui-preview/<本次 PRD 目录名>.html` 存在时，调用 `Skill bb-spec-workflow:prototype`，参数 `--compare <预览页路径>`：
 
 | 返回结果 | 处理 |
 |---|---|
@@ -246,9 +246,9 @@ blocked / 未通过的步骤 → 不 commit
 | 有不一致 | 逐条写进简报（预览 → 实际），保留预览页和截图；修不修由用户定，要修走 `/revise` |
 | 实际界面跑不起来（缺服务、缺账号等） | 简报写清卡在哪，保留预览页，请用户自己对比 |
 
-**遇阻塞**：当前步骤标 `blocked`，「阻塞」区记原因，告知用户等指示。组内单个 plan 阻塞不中断整组，其余跑完 commit，阻塞项汇总进简报。
+遇阻塞：当前步骤标 `blocked`，「阻塞」区记原因，告知用户等指示。组内单个 plan 阻塞不中断整组，其余跑完 commit，阻塞项汇总进简报。
 
-**完成简报格式**（单个 plan 模式和全部完成均用）：
+完成简报格式（单个 plan 模式和全部完成均用）：
 
 ```
 ## Exec 完成简报
@@ -294,17 +294,17 @@ blocked / 未通过的步骤 → 不 commit
 
 定义：执行中发现、和本需求根因不同的问题（含无关的安全、鲁棒、性能问题），来源包括主 Agent 读代码所见、子代理和 Review 报告的「无关发现」小节。同根因位置和「同类位置」不算，它们当轮修完。
 
-- **发现时只记不改**：主 Agent 和子代理不得动手。应记位置（`文件:行号`）、一句话问题、不处理的后果、估计用时；推测标"未验证"并写怎么验证；并追加到 PROGRESS.md「无关发现」区。
-- **收尾时**在简报后输出清单：
+- 发现时只记不改：主 Agent 和子代理不得动手。应记位置（`文件:行号`）、一句话问题、不处理的后果、估计用时；推测标"未验证"并写怎么验证；并追加到 PROGRESS.md「无关发现」区。
+- 收尾时在简报后输出清单：
 
   ````
   ## 无关发现
-  **能在当前分支修的**
+  能在当前分支修的
   | # | 位置 | 问题 | 不处理的后果 | 估计用时 |
   |---|---|---|---|---|
   | 1 | <文件:行号> | <一句话> | <一句话> | <如 10 分钟> |
 
-  **要另开需求的**
+  要另开需求的
   - <文件:行号> <一句话问题> — <为什么要另开需求>
   ````
 
@@ -325,7 +325,7 @@ blocked / 未通过的步骤 → 不 commit
 
 ## PROGRESS.md 规范
 
-**初始化**（步骤 1）：
+初始化（步骤 1）：
 
 ```markdown
 # 执行进度
@@ -343,7 +343,7 @@ blocked / 未通过的步骤 → 不 commit
 （无）
 ```
 
-**更新**：
+更新：
 
 - 步骤完成时只改三处：状态行（`done` + 完成时间）、"当前"区（更新为下一步骤）、"阻塞"区（清除已解决的），不整个重写。组内某个 plan 完成单独更新它的状态行；"当前"区列出组内每个 plan 的阶段。
 - 「无关发现」「重试与自修」两区随发生随记。每次实现重试、每轮自修开始前在「重试与自修」区追加一行（plan 名 + 第几次重试或第几轮自修），结束后在这一行补上结果；已记的行不删，步骤完成时不清；收尾删 plan 目录前读出，写进简报「重试与自修」一行。
