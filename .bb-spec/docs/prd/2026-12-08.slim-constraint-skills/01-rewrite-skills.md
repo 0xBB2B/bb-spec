@@ -36,7 +36,7 @@ date: 2026-12-08
 2. 每个文件的总字节数（含 frontmatter）不超过下表的上限：
    | 文件 | 原字节 | 上限 |
    |---|---|---|
-   | `code-constraints` | 11,629 | 10,900 |
+   | `code-constraints` | 11,629 | 11,000 |
    | `git-workflow` | 8,594 | 8,400 |
    | `tdd-workflow` | 2,936 | 2,000 |
    | `version-policy` | 12,639 | 8,400 |

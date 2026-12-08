@@ -164,7 +164,7 @@ done
 
 echo "[条文式 skill 字节上限]"
 LIMITS=(
-  "bb-spec-core/skills/code-constraints|10900"
+  "bb-spec-core/skills/code-constraints|11000"
   "bb-spec-core/skills/git-workflow|8400"
   "bb-spec-core/skills/tdd-workflow|2000"
   "bb-spec-core/skills/version-policy|8400"

@@ -305,6 +305,17 @@ has "$REVISE" '诊断阶段仅三种情况停下：附「冲突分析简报」�
 has "$REVISE" '它们也补进步骤 2 的表，处理写「不用修」'
 has "$REVISE" '并由主 agent 逐个位置核对'
 
+echo "[code-constraints：R1.8 自证语出路写成表格]"
+has "$CC" '| 真的关心这项保证 | 在 CI / lint 里做检查（如凭据扫描、goleak） |'
+has "$CC" '| 其他情况 | 删掉 |'
+has "$CC" '自证语对读者零信息量，还随项目策略变化漂移'
+lacks "$CC" '真的关心就在 CI / lint 里做检查（如凭据扫描、goleak），否则删掉。'
+
+echo "[config-constraints：载体三选一]"
+CFG=bb-spec-backend/skills/config-constraints/SKILL.md
+has "$CFG" '应按「是否热更 + 是否涉密 + 是否业务方维护」三个维度三选一落到对应载体，不得混用：'
+lacks "$CFG" '三个维度二选一落到对应载体'
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]
