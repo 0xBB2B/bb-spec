@@ -76,7 +76,7 @@ echo "[revise：旧用词清除]"
 for t in '兄弟位点' '主位点' '多位点同类问题'; do lacks "$REVISE" "$t"; done
 
 echo "[code-constraints：同根因位置属必改范围]"
-for t in '修问题时，同根因位置属于必须改的范围' '同根因位置在清单之内，改它们不用另外批准' \
+for t in '修问题时，同根因位置属于应改的范围' '同根因位置在清单之内，改它们不用另外批准' \
   '由派工方核实后并入本轮'; do
   has "$CC" "$t"
 done

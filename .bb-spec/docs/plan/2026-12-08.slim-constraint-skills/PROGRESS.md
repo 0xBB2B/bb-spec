@@ -2,9 +2,9 @@
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
 | 01 | 01-place-skills | done | 2026-12-08 |
-| 02 | 02-rewrite-asserts | pending | — |
+| 02 | 02-rewrite-asserts | done | 2026-12-08 |
 ## 当前
-准备执行 `02-rewrite-asserts.md`。
+全部完成，收尾中。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
