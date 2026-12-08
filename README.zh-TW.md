@@ -258,26 +258,26 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 ### bb-spec-core — 通用紀律
 
 - **`tdd-workflow`** — Red-Green-Refactor 紀律,涵蓋增 / 改 / 刪三場景標準流程
-- **`version-policy`** — 標準函式庫優先,引入專案裡原本沒有的新技術(函式庫、框架、語言、資料庫、中介軟體、工具、映像檔、CI Action、外部服務)前逐項列出用途和為什麼非它不可,使用者核准後才能用,外掛預設技術棧和使用者點名的也一樣(`/plan` 階段核准的「新增技術」表視為已核准);釘版本前先查相依套件官方最新版,禁憑訓練記憶
+- **`version-policy`** — 引入專案裡原本沒有的新技術(函式庫、框架、語言、資料庫、中介軟體、工具、映像檔、CI Action、外部服務)前逐項列出用途和為什麼非它不可,使用者核准後才能用,外掛預設技術棧和使用者點名的也一樣(`/plan` 階段核准的「新增技術」表視為已核准);釘版本前先查相依套件官方最新版,禁憑訓練記憶
 - **`git-workflow`** — 分支決策、階段性 commit、六段式 PR 描述、合併後清理
 - **`code-constraints`** — 程式碼紀律:預設不寫註解、只在原因看不出來時寫;禁止未要求的功能、抽象和防禦;只改必須改的程式碼
 
 ### bb-spec-backend — 後端技術框架約束
 
-- **`golang-constraints`** — Go 全生命週期:三層架構、禁過度抽象、測試服從生產設計
-- **`golang-testing`** — Go 測試組織:table-driven、subtests、benchmark、fuzz
-- **`api-design`** — REST 設計:資源命名、狀態碼、分頁、`A-BBB-CCCC` 結構化錯誤碼
+- **`golang-constraints`** — Go 全生命週期:三層架構、禁單實作 interface、測試服從生產設計
+- **`golang-testing`** — Go 測試組織:測試檔與實作檔 1:1 對應、函式欄位式 mock、覆蓋率目標
+- **`api-design`** — REST 設計:資源命名、分頁、`A-BBB-CCCC` 結構化錯誤碼
 - **`database-constraints`** — 應用層 UUIDv7 主鍵、軟刪除 + 聯合 UNIQUE、DB 管理時間戳記、全鏈路 UTC
 - **`auth-constraints`** — 認證(authN):雙 token(JWT + 不透明 refresh)輪換 + 重放偵測、滑動續期、argon2id
 - **`authz-constraints`** — 授權(authZ):預設拒絕、判定集中、粗粒度角色 + 細粒度資源 ownership 兩級校驗防 IDOR
-- **`observability-constraints`** — 日誌 / 鏈路 / 指標基於 OTel:一處裝配、JSON 日誌帶穩定 trace_id、label 基數有限
-- **`service-constraints`** — 執行時治理:env 注入密鑰 fail-fast、優雅生命週期、寫冪等、逾時 + 安全重試
-- **`config-constraints`** — 設定載體三分:env/secret 裝啟動必需且不熱更、yaml/configmap 裝可熱更預設值、DB 裝動態業務設定;核心憑證僅 secret/KMS,下沉 DB 須 envelope encryption
+- **`observability-constraints`** — 日誌 / 鏈路 / 指標基於 OTel:一處裝配、JSON 日誌帶穩定 trace_id、狀態碼→日誌等級單點對應
+- **`service-constraints`** — 執行時治理:關閉有逾時保底、寫冪等、重試僅限冪等且退避、錯誤碼只在邊界層轉換
+- **`config-constraints`** — 設定載體三分:env/secret 裝啟動必需且不熱更、yaml/configmap 裝可熱更預設值、DB 裝動態業務設定;核心憑證下沉 DB 須 envelope encryption
 
 ### bb-spec-frontend — 前端技術框架約束
 
 - **`vue-constraints`** — Vue 3 + TypeScript + Vite + Tailwind + bun 技術棧約束(預設技術棧引入前經使用者核准,使用者可否決)
-- **`frontend-constraints`** — 工程約定:統一請求 client、錯誤碼→UI 對應集中、路由守衛僅 UX、型別來自契約
+- **`frontend-constraints`** — 工程約定:無法辨識的錯誤碼顯示通用提示、伺服器端狀態與用戶端狀態分開
 
 ---
 

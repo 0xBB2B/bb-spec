@@ -259,26 +259,26 @@ BB-Spec は**4 つの独立インストール可能なサブ plugin** に分割 
 ### bb-spec-core — 汎用規律
 
 - **`tdd-workflow`** — Red-Green-Refactor 規律、追加 / 修正 / 削除 3 シナリオの標準フローをカバー
-- **`version-policy`** — 標準ライブラリ優先、プロジェクトにまだない新技術(ライブラリ、フレームワーク、言語、データベース、ミドルウェア、ツール、イメージ、CI Action、外部サービス)を導入する前に、項目ごとに用途とそれでなければならない理由を挙げ、ユーザー承認後にのみ使用、プラグインのデフォルトスタックやユーザー指名のものも同様(`/plan` 段階で承認された「新規技術」表は承認済みとみなす);バージョン固定前に依存の公式最新版を確認、訓練記憶に頼ることを禁止
+- **`version-policy`** — プロジェクトにまだない新技術(ライブラリ、フレームワーク、言語、データベース、ミドルウェア、ツール、イメージ、CI Action、外部サービス)を導入する前に、項目ごとに用途とそれでなければならない理由を挙げ、ユーザー承認後にのみ使用、プラグインのデフォルトスタックやユーザー指名のものも同様(`/plan` 段階で承認された「新規技術」表は承認済みとみなす);バージョン固定前に依存の公式最新版を確認、訓練記憶に頼ることを禁止
 - **`git-workflow`** — ブランチ決定、段階的 commit、6 セクション PR 説明、マージ後クリーンアップ
 - **`code-constraints`** — コード規律:コメントは原則書かず、理由が読み取れない時だけ書く;求められていない機能・抽象化・防御を禁止;変える必要のあるコードだけ変える
 
 ### bb-spec-backend — バックエンドスタック制約
 
-- **`golang-constraints`** — Go のフルライフサイクル:3 層アーキテクチャ、過剰抽象禁止、テストは本番設計に従属
-- **`golang-testing`** — Go テスト構成:table-driven、subtests、benchmark、fuzz
-- **`api-design`** — REST 設計:リソース命名、ステータスコード、ページネーション、`A-BBB-CCCC` 構造化エラーコード
+- **`golang-constraints`** — Go のフルライフサイクル:3 層アーキテクチャ、単一実装の interface 禁止、テストは本番設計に従属
+- **`golang-testing`** — Go テスト構成:テストファイルと実装ファイルを 1:1 で対応、関数フィールド式 mock、カバレッジ目標
+- **`api-design`** — REST 設計:リソース命名、ページネーション、`A-BBB-CCCC` 構造化エラーコード
 - **`database-constraints`** — アプリ層 UUIDv7 主キー、ソフトデリート + 複合 UNIQUE、DB 管理タイムスタンプ、エンドツーエンド UTC
 - **`auth-constraints`** — 認証(authN):デュアル token(JWT + 不透明 refresh)ローテーション + リプレイ検出、スライディング有効期限、argon2id
 - **`authz-constraints`** — 認可(authZ):デフォルト拒否、判定集中、粗粒度ロール + 細粒度リソース ownership の 2 段階チェックで IDOR 防止
-- **`observability-constraints`** — ログ / トレース / メトリクスを OTel ベースで:一度組み立て、構造化 JSON + 安定 trace_id、ラベル基数制限
-- **`service-constraints`** — ランタイムガバナンス:env 注入シークレットの fail-fast、グレースフルライフサイクル、書き込み冪等性、タイムアウト + 安全なリトライ
-- **`config-constraints`** — 設定キャリアの 3 分類:env/secret は起動必須かつホット更新不可、yaml/configmap はホット更新可能なデフォルト値、DB は動的ビジネス設定;コア認証情報は secret/KMS のみ、DB に降ろす場合は envelope encryption 必須
+- **`observability-constraints`** — ログ / トレース / メトリクスを OTel ベースで:一度組み立て、構造化 JSON + 安定 trace_id、ステータスコード→ログレベルを一か所で対応付け
+- **`service-constraints`** — ランタイムガバナンス:シャットダウンはタイムアウト付き、書き込み冪等性、リトライは冪等な操作のみバックオフ付き、エラーコード変換は境界層のみ
+- **`config-constraints`** — 設定キャリアの 3 分類:env/secret は起動必須かつホット更新不可、yaml/configmap はホット更新可能なデフォルト値、DB は動的ビジネス設定;コア認証情報を DB に降ろす場合は envelope encryption 必須
 
 ### bb-spec-frontend — フロントエンドスタック制約
 
 - **`vue-constraints`** — Vue 3 + TypeScript + Vite + Tailwind + bun スタック制約(デフォルトスタックは導入前にユーザー承認が必要、ユーザーは否決可能)
-- **`frontend-constraints`** — エンジニアリング規約:統一リクエスト client、エラーコード→UI マッピング集中、UX のみのルートガード、契約由来の型
+- **`frontend-constraints`** — エンジニアリング規約:未知のエラーコードは汎用メッセージを表示、サーバー状態とクライアント状態を分離
 
 ---
 

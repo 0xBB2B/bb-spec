@@ -259,26 +259,26 @@ BB-Spec은 **4개의 독립 설치 가능한 서브 plugin**으로 분할 ——
 ### bb-spec-core — 범용 규율
 
 - **`tdd-workflow`** — Red-Green-Refactor 규율, 추가 / 수정 / 삭제 3 시나리오 표준 흐름 커버
-- **`version-policy`** — 표준 라이브러리 우선, 프로젝트에 아직 없는 새 기술(라이브러리, 프레임워크, 언어, 데이터베이스, 미들웨어, 도구, 이미지, CI Action, 외부 서비스)을 도입하기 전에 항목별로 용도와 꼭 그것이어야 하는 이유를 나열하고 사용자 승인 후에만 사용, 플러그인 기본 스택과 사용자가 지정한 것도 동일(`/plan` 단계에서 승인된 '신규 기술' 표는 승인된 것으로 간주); 버전 고정 전 의존성의 공식 최신 버전 확인, 훈련 기억에 의존 금지
+- **`version-policy`** — 프로젝트에 아직 없는 새 기술(라이브러리, 프레임워크, 언어, 데이터베이스, 미들웨어, 도구, 이미지, CI Action, 외부 서비스)을 도입하기 전에 항목별로 용도와 꼭 그것이어야 하는 이유를 나열하고 사용자 승인 후에만 사용, 플러그인 기본 스택과 사용자가 지정한 것도 동일(`/plan` 단계에서 승인된 '신규 기술' 표는 승인된 것으로 간주); 버전 고정 전 의존성의 공식 최신 버전 확인, 훈련 기억에 의존 금지
 - **`git-workflow`** — 브랜치 결정, 단계적 commit, 6개 섹션 PR 설명, 머지 후 정리
 - **`code-constraints`** — 코드 규율: 기본적으로 주석을 쓰지 않고 이유가 드러나지 않을 때만 작성; 요청하지 않은 기능·추상화·방어 금지; 꼭 바꿔야 할 코드만 변경
 
 ### bb-spec-backend — 백엔드 스택 제약
 
-- **`golang-constraints`** — Go 전체 라이프사이클: 3계층 아키텍처, 과잉 추상화 금지, 테스트는 운영 설계에 종속
-- **`golang-testing`** — Go 테스트 구성: table-driven, subtests, benchmark, fuzz
-- **`api-design`** — REST 설계: 리소스 명명, 상태 코드, 페이지네이션, `A-BBB-CCCC` 구조화 에러 코드
+- **`golang-constraints`** — Go 전체 라이프사이클: 3계층 아키텍처, 단일 구현 interface 금지, 테스트는 운영 설계에 종속
+- **`golang-testing`** — Go 테스트 구성: 테스트 파일과 구현 파일 1:1 대응, 함수 필드식 mock, 커버리지 목표
+- **`api-design`** — REST 설계: 리소스 명명, 페이지네이션, `A-BBB-CCCC` 구조화 에러 코드
 - **`database-constraints`** — 앱 계층 UUIDv7 기본 키, 소프트 삭제 + 복합 UNIQUE, DB 관리 타임스탬프, 종단 간 UTC
 - **`auth-constraints`** — 인증(authN): 듀얼 token(JWT + 불투명 refresh) 로테이션 + 재생 탐지, 슬라이딩 만료, argon2id
 - **`authz-constraints`** — 인가(authZ): 기본 거부, 판정 집중, 거시 역할 + 미시 리소스 ownership 2단계 체크로 IDOR 방지
-- **`observability-constraints`** — 로그 / 트레이스 / 메트릭을 OTel 기반: 일회 조립, 구조화 JSON + 안정된 trace_id, 라벨 카디널리티 제한
-- **`service-constraints`** — 런타임 거버넌스: env 주입 시크릿의 fail-fast, 우아한 라이프사이클, 쓰기 멱등성, 타임아웃 + 안전한 재시도
-- **`config-constraints`** — 설정 캐리어 3분류: env/secret은 시작 필수이며 핫 업데이트 불가, yaml/configmap은 핫 업데이트 가능한 기본값, DB는 동적 비즈니스 설정; 핵심 자격증명은 secret/KMS만, DB로 내릴 경우 envelope encryption 필수
+- **`observability-constraints`** — 로그 / 트레이스 / 메트릭을 OTel 기반: 일회 조립, 구조화 JSON + 안정된 trace_id, 상태 코드→로그 레벨 한 곳에서 매핑
+- **`service-constraints`** — 런타임 거버넌스: 종료 시 타임아웃 보장, 쓰기 멱등성, 재시도는 멱등 작업만 백오프와 함께, 에러 코드 변환은 경계 계층에서만
+- **`config-constraints`** — 설정 캐리어 3분류: env/secret은 시작 필수이며 핫 업데이트 불가, yaml/configmap은 핫 업데이트 가능한 기본값, DB는 동적 비즈니스 설정; 핵심 자격증명을 DB로 내릴 경우 envelope encryption 필수
 
 ### bb-spec-frontend — 프론트엔드 스택 제약
 
 - **`vue-constraints`** — Vue 3 + TypeScript + Vite + Tailwind + bun 스택 제약(기본 스택은 도입 전 사용자 승인 필요, 사용자가 거부 가능)
-- **`frontend-constraints`** — 엔지니어링 규약: 통일된 요청 client, 에러 코드→UI 매핑 집중, UX 전용 라우트 가드, 계약에서 유래한 타입
+- **`frontend-constraints`** — 엔지니어링 규약: 알 수 없는 에러 코드는 일반 메시지 표시, 서버 상태와 클라이언트 상태 분리
 
 ---
 
