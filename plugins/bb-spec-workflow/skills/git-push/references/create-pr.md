@@ -1,5 +1,7 @@
 > 用在 /git-push 第 6 步：按平台和合并对象创建 PR，并提醒核对仓库合并设置。
 
+本节的 gh 命令（包括 `pr-status.sh`）按步骤 1.5 写成 `GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) <原命令>`；步骤 1.5 输出 `skip` 时照原样执行。
+
 根据 `git remote get-url origin` 判断平台（github → `gh`，gitlab → `glab`）。合并对象沿用步骤 4 选定的 base repo：
 
 - **base 为 origin** → `gh pr create` 显式带 `--repo <origin 的 owner/repo>`。fork 的 clone 里 gh 默认把 PR 开到 parent 仓库（upstream），不显式指定会开错地方。
