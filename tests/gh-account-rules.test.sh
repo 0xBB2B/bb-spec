@@ -142,7 +142,6 @@ has "$PUSH_CREATE_PR" '步骤 1.5 输出了账号时就是 GitHub，包括 `git@
 has "$PUSH_CREATE_PR" '根据 `git remote get-url --push origin` 判断平台'
 has "$PUSH_CREATE_PR" 'gh-account.sh slug "$(git remote get-url --push origin)"'
 lacks "$PUSH_DIR" 'git remote get-url origin'
-lacks "$PUSH_DIR" 'git remote get-url "$REMOTE"'
 
 echo
 echo "通过 ${PASS}，失败 ${FAIL}"
