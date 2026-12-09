@@ -194,7 +194,7 @@ for f in "$EXEC" "$REVISE" "$GIT_PUSH"; do
     '| # | 位置 | 问题 | 不处理的后果 | 估计用时 |' \
     '**能在当前分支修的**' '**要另开需求的**' \
     '本会话里已经问过的条目不再问' '只问新的'; do
-    if [[ "$f" == "$EXEC" ]]; then t="${t//\*\*/}"; fi
+    if [[ "$f" == "$EXEC" && "$t" == \*\** ]]; then t="  ${t//\*\*/}"; fi
     has "$f" "$t"
   done
 done
@@ -309,7 +309,7 @@ echo "[code-constraints：R1.8 自证语出路写成表格]"
 has "$CC" '| 真的关心这项保证 | 在 CI / lint 里做检查（如凭据扫描、goleak） |'
 has "$CC" '| 其他情况 | 删掉 |'
 has "$CC" '自证语对读者零信息量，还随项目策略变化漂移'
-lacks "$CC" '真的关心就在 CI / lint 里做检查（如凭据扫描、goleak），否则删掉。'
+lacks "$CC" '真的关心 → 在 CI / lint 里做检查（如凭据扫描、goleak）；否则删掉'
 
 echo "[config-constraints：载体三选一]"
 CFG=bb-spec-backend/skills/config-constraints/SKILL.md
