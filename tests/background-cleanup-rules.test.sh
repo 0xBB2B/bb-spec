@@ -68,11 +68,11 @@ echo "[exec：第 ⑦ 步弹窗]"
 has "$EX" '⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗'
 lacks "$EX" '⑦ 按下方「无关发现」弹窗'
 
-BRIEF_SVC="$(md_section "$PL/$BRIEF" '**收尾时的常驻服务**' '^#+ ')"
+BRIEF_SVC="$(md_section "$PL/$BRIEF" '## 收尾时的常驻服务' '^#+ ')"
 CLEAN_SVC="$(md_section "$PL/$CLEAN" '### 先处理常驻服务')"
 
 echo "[revise：简报里的常驻服务]"
-for t in '**收尾时的常驻服务**' '本次 `/revise` 运行期间主窗口用后台方式启动' \
+for t in '## 收尾时的常驻服务' '本次 `/revise` 运行期间主窗口用后台方式启动' \
   '不弹窗、不停服务，把这些服务的清单写在简报后面交回调用方' '"全部停掉"' \
   '放进同一次 AskUserQuestion' 'lsof -nP -iTCP:<端口> -sTCP:LISTEN'; do
   part_has "$BRIEF" "$BRIEF_SVC" "$t"

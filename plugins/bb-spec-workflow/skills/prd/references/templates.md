@@ -1,6 +1,10 @@
 > 用在 /prd 步骤 7：OVERVIEW、子需求、GLOSSARY、AGENTS.md 四份模板。
 
-### `OVERVIEW.md`
+## 用词
+
+- 应 = 必须做；不得 = 禁止做；可 = 允许做。
+
+## `OVERVIEW.md`
 
 ```markdown
 ---
@@ -36,7 +40,7 @@ features: [<功能名>, ...]  # 必须单行写法，查询规矩按行 grep
 - <关键取舍：选了什么、为什么；被否决的方向及理由；质疑环节的结论>
 ```
 
-### 子需求 `<序号>-<子需求>.md`
+## 子需求 `<序号>-<子需求>.md`
 
 ```markdown
 ---
@@ -69,7 +73,7 @@ date: <YYYY-MM-DD>
 1. <操作 → 可判定结果>
 ```
 
-### `GLOSSARY.md`
+## `GLOSSARY.md`
 
 ```markdown
 # 术语表
@@ -81,7 +85,7 @@ date: <YYYY-MM-DD>
 | order | 用户提交购买意图后生成的待履约交易单据 | 简体「订单」；繁體「訂單」；日本語「注文」 |
 ```
 
-### `AGENTS.md`
+## `AGENTS.md`
 
 ```markdown
 # AGENTS.md

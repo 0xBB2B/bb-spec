@@ -1,10 +1,10 @@
 ---
 name: 01-rewrite-workflow-skills
-description: 25 个 workflow 文件删掉实测确认的通用做法，改成条文式，三段共用段落和 exec 逐字相同
+description: 26 个 workflow 文件删掉实测确认的通用做法，改成条文式，三段共用段落和 exec 逐字相同
 date: 2026-12-09
 ---
 
-# 改写 25 个 workflow 文件并统一共用段落
+# 改写 26 个 workflow 文件并统一共用段落
 
 ## 用户故事
 ### P0：作为 review 插件改动的维护者，我想要流程类 skill 用条文式写、只留项目自己的流程，以便 review 时一眼看出每一步该做什么
@@ -39,16 +39,17 @@ date: 2026-12-09
 - 预期：三处文字逐字相同；只改了其中一处时，测试失败并提示另外两处要一起改。
 
 ## 约束
-1. `plugins/` 下只改下面 25 个文件，不删除任何文件；`exec/SKILL.md` 不改。仓库根的五份 README 按约束 13 同步。
+1. `plugins/` 下只改下面 26 个文件，不删除任何文件；`exec/SKILL.md` 不改。仓库根的五份 README 按约束 13 同步。
 2. 每个文件的总字节数（含 frontmatter）不超过下表的上限。上限按删除清单批准后改写的实测字节向上取到整百。
    | 文件（`plugins/bb-spec-workflow/skills/` 下） | 原字节 | 上限 |
    |---|---|---|
    | `doc-update/SKILL.md` | 12,275 | 12,300 |
-   | `git-push/SKILL.md` | 10,502 | 10,600 |
+   | `git-push/SKILL.md` | 10,980 | 11,200 |
    | `git-push/references/branch.md` | 1,846 | 2,000 |
    | `git-push/references/cleanup.md` | 3,456 | 3,800 |
-   | `git-push/references/create-pr.md` | 1,761 | 2,000 |
-   | `git-push/references/handle-pr.md` | 5,119 | 5,400 |
+   | `git-push/references/create-pr.md` | 2,201 | 2,500 |
+   | `git-push/references/handle-pr.md` | 5,326 | 5,700 |
+   | `git-push/references/gh-account.md` | 2,453 | 2,800 |
    | `git-push/references/ocr-review.md` | 4,229 | 4,600 |
    | `git-push/references/pre-review.md` | 5,715 | 5,900 |
    | `git-push/references/unrelated-findings.md` | 2,596 | 2,800 |
@@ -59,8 +60,8 @@ date: 2026-12-09
    | `prd/references/templates.md` | 4,314 | 4,400 |
    | `prd/references/write-files.md` | 5,346 | 5,700 |
    | `quiz/SKILL.md` | 10,318 | 10,700 |
-   | `quiz/references/asking.md` | 10,367 | 10,600 |
-   | `quiz/references/question-list.md` | 9,099 | 9,400 |
+   | `quiz/references/asking.md` | 11,828 | 12,300 |
+   | `quiz/references/question-list.md` | 8,971 | 9,200 |
    | `revise/SKILL.md` | 11,932 | 11,700 |
    | `revise/references/brief.md` | 2,633 | 3,000 |
    | `revise/references/collect.md` | 1,076 | 1,200 |
@@ -68,7 +69,7 @@ date: 2026-12-09
    | `revise/references/fix-by-type.md` | 7,502 | 7,300 |
    | `revise/references/locate.md` | 3,985 | 4,100 |
    | `revise/references/unrelated-findings.md` | 2,515 | 2,800 |
-   25 个文件的上限加起来是 170,100。
+   26 个文件的上限加起来是 175,800。
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-workflow-skills/rule-map/` 下，每个文件一份，文件名是 `<skill 名>.md` 或 `<skill 名>.<references 文件名>`，用户验收完之前不删。
    - 每行有这几列：编号、旧版原文、旧版行号、分类、理由、旧断言、新版行号、断言位置、实测记录。
@@ -106,13 +107,13 @@ date: 2026-12-09
 13. 某个 skill 的 `description` 改了，五份 README（`README.md`、`README.en.md`、`README.zh-TW.md`、`README.ja.md`、`README.ko.md`）里介绍这个 skill 的文字在同一次改动里一起改，五份意思相同。
 
 ## 验收
-- [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 25 个文件，没有删除的文件，`exec/SKILL.md` 不在其中。
-- [ ] 约束 2：25 个文件逐个 `wc -c`，每个都不超过约束 2 表里的上限。
-- [ ] 约束 3：`rule-map/` 下 25 个文件都存在，每行都有分类。每个旧版文件里非空、不在代码块里的段落，都至少出现在对照表一行的"旧版行号"里。标「保留」的行逐行打开新版核对，意思相同。
+- [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 26 个文件，没有删除的文件，`exec/SKILL.md` 不在其中。
+- [ ] 约束 2：26 个文件逐个 `wc -c`，每个都不超过约束 2 表里的上限。
+- [ ] 约束 3：`rule-map/` 下 26 个文件都存在，每行都有分类。每个旧版文件里非空、不在代码块里的段落，都至少出现在对照表一行的"旧版行号"里。标「保留」的行逐行打开新版核对，意思相同。
 - [ ] 约束 4：标「删除」的每一行都有实测记录文件，记录里有任务原文、项目名、3 次产出和 3 次"通过"的判定，运行方式是空配置目录的 `claude -p` + Sonnet。理由写"项目流程"的行没有实测记录。
 - [ ] 约束 5：标「删除」的每一行都在用户批准的删除清单里，新版里找不到它。
 - [ ] 约束 6：约束 6 列出的每一项，用 `grep -F` 在新版里都能找到（随被删规则一起删的示例除外）；新旧 frontmatter 除 `description` 外逐行相同。
-- [ ] 约束 7：25 个文件都有 `## 用词`，含三个情态词的说明；quiz 原「几个词」里每个词的解释在新版「用词」里都在。
+- [ ] 约束 7：26 个文件都有 `## 用词`，含三个情态词的说明；quiz 原「几个词」里每个词的解释在新版「用词」里都在。
 - [ ] 约束 8：每个文件去掉约束 8 列出的非正文部分后，`grep -E '必须|禁止|禁|\*\*|一律|务必|绝对|任何情况下'` 无结果。
 - [ ] 约束 9：每个文件去掉代码块后，`grep -E '§|依第 ?[0-9一二三四五六七八九十]+ ?条|第 ?[0-9一二三四五六七八九十]+ ?节|核心原则 ?[0-9]+'` 无结果。
 - [ ] 约束 10：对照表里有两个以上出路的「保留」规则，新版行号都落在代码块或表格内。
@@ -122,6 +123,6 @@ date: 2026-12-09
 
 ## 验证路径
 1. 打开删除清单 → 每条都有真实项目副本里的实测记录，并且用户已经批准。
-2. 25 个文件逐个 `wc -c` → 都不超过上限。
+2. 26 个文件逐个 `wc -c` → 都不超过上限。
 3. 打开新版 `git-push/SKILL.md` → 先看到「用词」，ocr 结果的四种处理在表格里，推送前理解检查和分支规范自查都还在。
 4. 打开 revise、git-push 的「跑脚本」→ 和 exec 的逐字相同。

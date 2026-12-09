@@ -66,7 +66,7 @@ has_skill() {
   local s="$1" text="$2"
   if grep -qF -- "$text" "$SK/$s/SKILL.md" 2>/dev/null; then pass; else fail "$s/SKILL.md 缺少：${text}"; fi
 }
-has_skill git-push '## 禁止操作'
+has_skill git-push '## 不得做的操作'
 has_skill prd '## 核心原则'
 has_skill revise '## 核心原则'
 has_skill revise '## 三类归因'
@@ -82,14 +82,14 @@ OUT="$(awk '/^## 用词/{s=1;next} /^## /{s=0} !s' "$E")"
 if grep -qE '必须|禁止|禁|§|依第 ?[0-9一二三四五六七八九十百]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
 
 echo "[prd 正文保留的总览段落]"
-for t in '## 四样东西各管什么' '**一条约束放哪**'; do
+for t in '## 四样东西各管什么' '一条约束放哪：'; do
   has_skill prd "$t"
 done
 
 echo "[正文仍含前三份需求加的段落标题]"
-for t in '**子代理报告**' '**跑脚本**'; do has_skill git-push "$t"; done
-has_skill prd '**调查交给子代理**'
-for t in '**子代理报告**' '**调查交给子代理**' '**跑脚本**'; do has_skill revise "$t"; done
+for t in '子代理报告：' '跑脚本（测试、构建、类型检查、审查）：'; do has_skill git-push "$t"; done
+has_skill prd '调查交给子代理：'
+for t in '子代理报告：' '调查交给子代理：' '跑脚本（测试、构建、类型检查、审查）：'; do has_skill revise "$t"; done
 
 # 只读 SKILL.md：从以 $2 开头的标题行到下一个同级或更高级标题之前（不含）
 skill_section() {
@@ -112,11 +112,11 @@ has_skill git-push 'references/ocr-review.md'
 
 # 每项是「步骤标题|这一步的关键句」；关键句必须在这一步自己的小节里
 PRD_STEPS=(
-  '### 步骤 0：读取配置 + 现状扫描|**重叠判定**'
-  '### 步骤 1：意图定性|用一句话复述**要解决的问题**'
+  '### 步骤 0：读取配置 + 现状扫描|重叠判定：'
+  '### 步骤 1：意图定性|用一句话复述要解决的问题'
   '### 步骤 2：质疑（对用户可见）|有没有更便宜的替代'
-  '### 步骤 3：澄清与发散|**怎么呈现选项**'
-  '### 步骤 4：收敛与拆解|钉死**目标**与**非目标**'
+  '### 步骤 3：澄清与发散|怎么呈现选项：'
+  '### 步骤 4：收敛与拆解|钉死目标与非目标'
   '### 步骤 5：方案质检|是否可证伪'
 )
 

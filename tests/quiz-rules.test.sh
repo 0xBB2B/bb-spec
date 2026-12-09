@@ -113,7 +113,6 @@ done
 echo "[流程细节与缓存写入顺序]"
 for t in '用户每选一次「撤回，接受现在的做法」，就立刻把这个核心点记为"通过"' \
   '还有几处偏差没处理' \
-  '先 `mkdir -p <cache_dir>/quiz/<分支>`' \
   '先写清单、后写指纹' \
   '先写回 `list.json`，再对每个相关仓库带 `--write`' \
   '任何一个退出码不是 0' \
@@ -136,7 +135,7 @@ for t in '没考、通过、没答对（换了 2 次题还是答错）、偏差'
   '写入前确认 `<cache_dir>/.gitignore` 存在且内容是单行 `*`' \
   '代码出处写成 `仓库名/文件:行号`' \
   '一个都没有时出题材料写"没有 PRD"' \
-  '出题材料**（只在这次新生成题目清单时写）'; do
+  '出题材料（只在这次新生成题目清单时写）'; do
   has "$t"
 done
 
@@ -167,7 +166,7 @@ for t in '**当前窗口分支**：本次对话里 Claude 最后处理过的功�
   '用户点名了分支 → 考它；本地没有就说明原因后结束。' \
   '处理过多个分支时考最后一个' \
   '原因写"当前窗口没有处理过的分支，可以说出要考的分支名"' \
-  '不把别的分支列成候选、不在输出里提到，不用 AskUserQuestion 问考哪个分支' \
+  '不得把别的分支列成候选、不得在输出里提到，不得用 AskUserQuestion 问考哪个分支' \
   '到它的目录里考，后面所有命令都在那里执行' \
   '没有 worktree、当前目录又不在这个分支上时：说明原因，提示先切到这个分支或给它开 worktree，然后结束。' \
   '| `/quiz <分支名>` | 单独运行，考点名的分支 |'; do
@@ -309,7 +308,7 @@ done
 
 echo "[答错讲解]"
 for t in '下面两行「你选的：<选项简称——说明>」「标准答案：<…>」，然后空一行写讲解' \
-  'commit 正文也没写原因时写"本分支没有写明原因，依据只有代码。"' \
+  'commit 正文也没写原因 → 写"本分支没有写明原因，依据只有代码。"' \
   '「- <标准答案的做法>（现在的做法）：<用这些数字推出的结果>」' \
   '「- <用户选的做法>（你选的做法）：<用同样的数字推出的结果>」' \
   '不得自己编理由。' \
@@ -326,9 +325,10 @@ lacks '「解析：<一两句>」'
 has_in "$QUIZ_DIR/references/question-list.md" '标准答案按代码写，答错讲解的依据段写明 PRD 怎么写的。'
 has_in "$QUIZ_DIR/references/question-list.md" '按现在的代码重新写主题目、标准答案和出处。'
 for t in '标准答案按现在的代码写：PRD 写的是<…>，代码做的是<…>。' \
-  '有 PRD 时引 PRD 约束或决策记录的原句' \
-  '没有 PRD 时引 commit 正文的原句' \
-  '全部列完后，有答错的题' \
+  '有 PRD → 引 PRD 约束或决策记录的原句' \
+  '没有 PRD → 引 commit 正文的原句' \
+  '全部列完后：' \
+  '有答错的题（第 2 次换题还答错的除外，见「换题」）' \
   '用题里的<数字或输入>算一下：' \
   '照常列出答错的反馈'; do
   has_in "$ASKING" "$t"
@@ -338,19 +338,19 @@ for t in 'explanation' '解析里写明 PRD 怎么写的' '标准答案、解析
   lacks "$t"
 done
 first_line() { grep -nF -- "$1" "$ASKING" 2>/dev/null | head -n 1 | cut -d: -f1 || true; }
-L_WRONG="$(first_line '**答错**')"
-L_BASIS="$(first_line '**依据**')"
-L_CMP="$(first_line '**对比**')"
-L_CODE="$(first_line '**代码做法**')"
-L_CONF="$(first_line '**容易混淆**')"
-L_DONE="$(first_line '全部列完后，有答错的题')"
+L_WRONG="$(first_line '  - 答错：')"
+L_BASIS="$(first_line '1. 依据：')"
+L_CMP="$(first_line '2. 对比：')"
+L_CODE="$(first_line '3. 代码做法：')"
+L_CONF="$(first_line '4. 容易混淆：')"
+L_DONE="$(first_line '全部列完后：')"
 if [[ -n "$L_BASIS" && -n "$L_CMP" && -n "$L_CODE" && -n "$L_CONF" && "$L_BASIS" -lt "$L_CMP" && "$L_CMP" -lt "$L_CODE" && "$L_CODE" -lt "$L_CONF" ]]; then pass; else fail "asking.md 讲解段顺序应为 依据 < 对比 < 代码做法 < 容易混淆（行号：${L_BASIS:-无} ${L_CMP:-无} ${L_CODE:-无} ${L_CONF:-无}）"; fi
-if [[ -n "$L_WRONG" && -n "$L_BASIS" && "$L_WRONG" -lt "$L_BASIS" ]]; then pass; else fail "asking.md 应先写「**答错**」这一条再写「**依据**」（行号：${L_WRONG:-无} ${L_BASIS:-无}）"; fi
-WRONG_ITEM="$(awk '/^  - \*\*答错\*\*：/{f=1; print; next} f && /^  - /{exit} f{print}' "$ASKING" 2>/dev/null || true)"
-if [[ -z "$WRONG_ITEM" ]]; then fail "asking.md 抽不到「  - **答错**：」这一条"
+if [[ -n "$L_WRONG" && -n "$L_BASIS" && "$L_WRONG" -lt "$L_BASIS" ]]; then pass; else fail "asking.md 应先写「  - 答错：」这一条再写「1. 依据：」（行号：${L_WRONG:-无} ${L_BASIS:-无}）"; fi
+WRONG_ITEM="$(awk '/^  - 答错：/{f=1; print; next} f && /^  - /{exit} f{print}' "$ASKING" 2>/dev/null || true)"
+if [[ -z "$WRONG_ITEM" ]]; then fail "asking.md 抽不到「  - 答错：」这一条"
 elif grep -qF -- '出处：' <<<"$WRONG_ITEM"; then fail "asking.md 答错那一条不应出现「出处：」"
 else pass; fi
-if [[ -n "$L_CONF" && -n "$L_DONE" && "$L_CONF" -lt "$L_DONE" ]]; then pass; else fail "asking.md 应先讲完「**容易混淆**」再到「全部列完后，有答错的题」（行号：${L_CONF:-无} ${L_DONE:-无}）"; fi
+if [[ -n "$L_CONF" && -n "$L_DONE" && "$L_CONF" -lt "$L_DONE" ]]; then pass; else fail "asking.md 应先讲完「4. 容易混淆：」再到「全部列完后：」（行号：${L_CONF:-无} ${L_DONE:-无}）"; fi
 
 echo "[弹窗前先交代前情]"
 if [[ -f "$SKILL" ]]; then
@@ -375,7 +375,7 @@ for t in 'X 是这一轮答对的题数（换题后答对也算答对），Y 是
   '`correct` 这一轮答对几题（换题后答对算答对，换了 2 次题还没答对的、选了「这不是我要的」的不算）' \
   '那条记录没有 `correct`（旧版本留下的）时，X 也取它的 `asked`' \
   '换题不增加这一轮的题数。换的题答对 → 这一题算这一轮答对' \
-  'PR 描述行只能是下面三种之一：' \
+  'PR 描述行应是下面三种之一：' \
   '这一轮最后一次写回 `list.json` 时（没有要换的题了），在同一次写回里往 `rounds` 追加一条记录'; do
   has "$t"
 done

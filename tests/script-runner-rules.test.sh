@@ -70,18 +70,12 @@ lacks "$RUN" '第一个词'
 has "$RUN" '命令找不到的情况由第 7 步按退出码判断'
 
 echo "[exec / revise / git-push：跑脚本分流规则]"
-for s in revise git-push; do
-  for t in '**跑脚本**' '预计 2 分钟内能跑完 → 主窗口用前台 Bash 直接跑' \
-    'bb-spec-workflow:script-runner' '主窗口不执行循环等待脚本结束的命令' \
-    '没有可做的就结束回合，报告交回后继续' \
-    '常驻服务（dev server、watch、`tail -f`）由主窗口自己用后台方式启动'; do
+for s in exec revise git-push; do
+  for t in '跑脚本' '预计 2 分钟内跑完     → 主窗口前台 Bash 直接跑' \
+    '主窗口不得循环等待脚本结束' '没有就结束回合，报告交回后继续' \
+    '常驻服务（dev server、watch、tail -f） → 主窗口自己后台启动'; do
     has "$SK/$s/SKILL.md" "$t"
   done
-done
-for t in '跑脚本' '预计 2 分钟内跑完     → 主窗口前台 Bash 直接跑' \
-  '主窗口不得循环等待脚本结束' '没有就结束回合，报告交回后继续' \
-  '常驻服务（dev server、watch、tail -f） → 主窗口自己后台启动'; do
-  has "$SK/exec/SKILL.md" "$t"
 done
 
 section_has() {
@@ -91,16 +85,18 @@ section_has() {
 }
 
 
-for t in '超过 2 分钟或拿不准   → 派 bb-spec-workflow:script-runner' 'bb-spec-workflow:script-runner'; do
-  body="$(md_section "$PL/$SK/exec/SKILL.md" '跑脚本' '^(#|跑脚本|调查交给子代理|子代理报告|信息隔离矩阵)' | tail -n +2 || true)"
-  if grep -qF -- "$t" <<<"$body"; then pass; else fail "exec 的「跑脚本」段缺少：${t}"; fi
+for s in exec revise git-push; do
+  for t in '超过 2 分钟或拿不准   → 派 bb-spec-workflow:script-runner' 'bb-spec-workflow:script-runner'; do
+    body="$(md_section "$PL/$SK/$s/SKILL.md" '跑脚本' '^(#|跑脚本|调查交给子代理|子代理报告|信息隔离矩阵)' | tail -n +2 || true)"
+    if grep -qF -- "$t" <<<"$body"; then pass; else fail "${s} 的「跑脚本」段缺少：${t}"; fi
+  done
 done
 GP="$SK/git-push/SKILL.md"
 echo "[git-push 4.2 ocr 审查与 4.3 全量测试]"
 for t in 'bb-spec-workflow:script-runner' '<cache_dir>/ocr/<branch>.json' 'reports'; do
   section_has "$GP" '## 4.2' "$t"
 done
-for t in '**跑脚本**' '预计 2 分钟内能跑完 → 主窗口用前台 Bash 直接跑'; do
+for t in '跑脚本' '预计 2 分钟内跑完     → 主窗口前台 Bash 直接跑'; do
   section_has "$GP" '## 4.3' "$t"
 done
 

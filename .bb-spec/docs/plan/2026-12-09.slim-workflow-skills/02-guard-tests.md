@@ -1,16 +1,16 @@
 ---
 name: 02-guard-tests
-description: 写法检查纳入 25 个文件并修正「用词」截止规则，每个文件各有大小上限，新增共用段落和 exec 一致的检查
+description: 写法检查纳入 26 个文件并修正「用词」截止规则，每个文件各有大小上限，新增共用段落和 exec 一致的检查
 ---
 # 守住写法、大小和共用段落
 
 ## 目标
-以后有人把这 25 个文件改回旧写法、改大，或只改一处共用段落，测试会失败。
+以后有人把这 26 个文件改回旧写法、改大，或只改一处共用段落，测试会失败。
 
 ## 业务规则（来源：PRD 02-rewrite-tests）
-- `tests/clause-style.test.sh` 的检查名单加上这 25 个文件（路径前缀 `plugins/bb-spec-workflow/skills/`，见下表）。名单里的文件缺「用词」一节（以 `## 用词` 开头的行），或这一节里没有同时出现"应""不得""可"，测试失败并打印文件名。
-- 正文检查：去掉不算正文的部分后，出现"必须""禁止""禁"、`**`、"一律""务必""绝对""任何情况下"、"§"、"依第 N 条"、"第 N 节"（N 为阿拉伯或中文数字）任一项就失败，打印文件名、行号和这一行。不算正文的部分：「用词」一节（从 `## 用词` 那一行到下一个任意级别的标题之前，`#`、`##`、`###`、`####` 都算结束）、frontmatter、代码块、行内代码、以 ❌ 或 ✅ 开头的示例行；标题算正文。现在的实现只认下一个 `## ` 标题结束「用词」，git-push 的 cleanup、create-pr、handle-pr、ocr-review、pre-review 和 revise 的 collect 这几个 references 在「用词」后面紧跟 `###` 小节，整份会被当成「用词」漏查，所以要改。
-- `tests/skill-size.test.sh` 里 git-push、revise 的 12,000 字节上限和 prd 的 `PRD_LIMIT`，换成下表每个文件各自的上限；25 个文件各有一项大小检查，超过上限就失败，并打印文件名和实际字节数。
+- `tests/clause-style.test.sh` 的检查名单加上这 26 个文件（路径前缀 `plugins/bb-spec-workflow/skills/`，见下表）。名单里的文件缺「用词」一节（以 `## 用词` 开头的行），或这一节里没有同时出现"应""不得""可"，测试失败并打印文件名。
+- 正文检查：去掉不算正文的部分后，出现"必须""禁止""禁"、`**`、"一律""务必""绝对""任何情况下"、"§"、"依第 N 条"、"第 N 节"（N 为阿拉伯或中文数字）任一项就失败，打印文件名、行号和这一行。不算正文的部分：「用词」一节（从 `## 用词` 那一行到下一个任意级别的标题之前，`#`、`##`、`###`、`####` 都算结束；代码块里以 `#` 开头的行不算标题，如 revise/references/brief.md 模板里的 `## 修订完成简报`）、frontmatter、代码块、行内代码、以 ❌ 或 ✅ 开头的示例行；标题算正文。现在的实现只认下一个 `## ` 标题结束「用词」，git-push 的 cleanup、create-pr、handle-pr、ocr-review、pre-review 和 revise 的 collect 这几个 references 在「用词」后面紧跟 `###` 小节，整份会被当成「用词」漏查，所以要改。
+- `tests/skill-size.test.sh` 里 git-push、revise 的 12,000 字节上限和 prd 的 `PRD_LIMIT`，换成下表每个文件各自的上限；26 个文件各有一项大小检查，超过上限就失败，并打印文件名和实际字节数。
 - 新增 `tests/shared-paragraph.test.sh`：拿下面 6 处和 `plugins/bb-spec-workflow/skills/exec/SKILL.md` 的同名段落逐字比较，不同就失败，打印段落名和两个文件名；这 6 处或 exec 里任何一段找不到，也失败。
   - 「跑脚本」：revise、git-push 的 SKILL.md；
   - 「调查交给子代理」：revise、prd 的 SKILL.md；
@@ -20,11 +20,12 @@ description: 写法检查纳入 25 个文件并修正「用词」截止规则，
 | 文件 | 上限（字节） |
 |---|---|
 | `doc-update/SKILL.md` | 12,300 |
-| `git-push/SKILL.md` | 10,600 |
+| `git-push/SKILL.md` | 11,200 |
 | `git-push/references/branch.md` | 2,000 |
 | `git-push/references/cleanup.md` | 3,800 |
-| `git-push/references/create-pr.md` | 2,000 |
-| `git-push/references/handle-pr.md` | 5,400 |
+| `git-push/references/create-pr.md` | 2,500 |
+| `git-push/references/gh-account.md` | 2,800 |
+| `git-push/references/handle-pr.md` | 5,700 |
 | `git-push/references/ocr-review.md` | 4,600 |
 | `git-push/references/pre-review.md` | 5,900 |
 | `git-push/references/unrelated-findings.md` | 2,800 |
@@ -35,8 +36,8 @@ description: 写法检查纳入 25 个文件并修正「用词」截止规则，
 | `prd/references/templates.md` | 4,400 |
 | `prd/references/write-files.md` | 5,700 |
 | `quiz/SKILL.md` | 10,700 |
-| `quiz/references/asking.md` | 10,600 |
-| `quiz/references/question-list.md` | 9,400 |
+| `quiz/references/asking.md` | 12,300 |
+| `quiz/references/question-list.md` | 9,200 |
 | `revise/SKILL.md` | 11,700 |
 | `revise/references/brief.md` | 3,000 |
 | `revise/references/collect.md` | 1,200 |
@@ -48,13 +49,13 @@ description: 写法检查纳入 25 个文件并修正「用词」截止规则，
 ## 涉及文件
 - 修改：`tests/clause-style.test.sh`、`tests/skill-size.test.sh`
 - 新建：`tests/shared-paragraph.test.sh`
-- 可能修改：上表 25 个文件中被新检查拦下的那几处措辞（只改措辞，不改规则意思）
+- 可能修改：上表 26 个文件中被新检查拦下的那几处措辞（只改措辞，不改规则意思）
 
 ## 函数清单
 ### tests/
 | 函数名 | 职责 |
 |---|---|
-| （clause-style 的检查名单与「用词」截止） | 名单加 25 个文件；「用词」遇任意级别标题结束 |
+| （clause-style 的检查名单与「用词」截止） | 名单加 26 个文件；「用词」遇任意级别标题结束 |
 | （skill-size 的每文件上限） | 按上表逐个检查字节数 |
 | （shared-paragraph） | 6 处共用段落和 exec 逐字比较 |
 

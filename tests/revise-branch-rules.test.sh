@@ -34,7 +34,7 @@ lacks() {
 }
 
 echo "[被调用时就地修]"
-has '被 `/exec`、`/git-push` 调用时，调用方已经在要修的分支目录里，就地修'
+has '被 /exec、/git-push 调用 → 调用方已经在要修的分支目录里，就地修，跳过下面的选择'
 
 echo "[当前窗口分支与用户点名]"
 has '**当前窗口分支**：本次对话里 Claude 最后处理过的功能分支（main、master 以外）'
@@ -45,7 +45,7 @@ has '有当前窗口分支，且问题和它的改动有关 → 在它上面修�
 echo "[问题出在已合入 main 的代码]"
 has '开头输出「修复分支：<新分支>（问题出在已合入 main 的代码）」'
 has '有当前窗口分支时括号里写成「（问题出在已合入 main 的代码，和当前窗口分支无关）」'
-has '**禁止直接在 main 工作区改代码**'
+has '不得直接在 main 工作区改代码'
 
 echo "[找不到要修的分支]"
 has '按顺序取第一条成立的'
@@ -73,11 +73,11 @@ echo "[SKILL.md 指向 locate.md]"
 if grep -qF -- '走到这一步先读 `references/locate.md`（相对本 skill 目录）。' "$SKILL" 2>/dev/null; then pass; else fail "SKILL.md 缺少：走到这一步先读 \`references/locate.md\`（相对本 skill 目录）。"; fi
 
 echo "[worktree 与切换分支]"
-has '**全部在该 worktree 内执行**'
-has '当前目录是主仓库且工作区干净 → 先 `git switch <分支>`'
+has '全部在该 worktree 内执行（cd 进去或全程用其绝对路径）'
+has '当前目录是主仓库且工作区干净 → 先 git switch <分支>'
 has '工作区有未提交的改动'
 has '输出「已切到 <分支>，修完后主仓库目录会停在这个分支上」'
-has '当前目录是别的分支的 worktree），不切换、不改代码。'
+has '当前目录是别的分支的 worktree），不切换、不改代码'
 
 echo "[旧规则已移除]"
 lacks '或分支领先 main'
@@ -93,8 +93,12 @@ if [[ ! -f "$SKILL" ]]; then
 else
   desc="$(awk '/^---$/{n++; next} n==1 && /^description:/{print; exit}' "$SKILL")"
   case "$desc" in
-    *'启动先定位修复现场（默认当前窗口分支，用户点名才换）'*) pass ;;
-    *) fail "SKILL.md description 缺少：启动先定位修复现场（默认当前窗口分支，用户点名才换）" ;;
+    *'修复现场默认当前窗口分支，用户点名才换'*) pass ;;
+    *) fail "SKILL.md description 缺少：修复现场默认当前窗口分支，用户点名才换" ;;
+  esac
+  case "$desc" in
+    *'无关发现收尾合成一张清单一次问'*) pass ;;
+    *) fail "SKILL.md description 缺少：无关发现收尾合成一张清单一次问" ;;
   esac
   if [[ "$(wc -c < "$SKILL")" -le 12000 ]]; then pass; else fail "SKILL.md 超过 12000 字节"; fi
 fi

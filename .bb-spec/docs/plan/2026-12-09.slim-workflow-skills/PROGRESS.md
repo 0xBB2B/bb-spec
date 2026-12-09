@@ -1,14 +1,14 @@
 # 执行进度
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
-| 01 | 01-apply-rewrite | pending | — |
+| 01 | 01-apply-rewrite | done | 2026-12-09 |
 | 02 | 02-guard-tests | pending | — |
 ## 当前
-准备执行 `01-apply-rewrite.md`。
+准备执行 `02-guard-tests.md`。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
-（无）
+- 01-apply-rewrite 归因改 PRD（用户 2026-12-09 选"先 rebase，并入本批"）：Review 发现 main 新合进 #350，草稿缺 #350 的 git-push 规则；rebase 后把 #350 并进草稿、gh-account.md 作第 26 个文件，PRD 01/02、OVERVIEW 和 plan 同步改。结果：#350 已并入，复审通过；复审又发现 main 合进 #351（quiz），同样 rebase 并入；第三次复审 5/5 合规，通过
 ## 无关发现（发现一条记一条）
 - `plugins/bb-spec-workflow/skills/revise/references/fix-by-type.md` 隔离规则表写 Impl 能看「成品定义」、派工清单没给；派工给 Test、Impl 传「新增技术表」，表里没列 — 规则互相矛盾，派工的子代理可能漏传或多传；约 15 分钟；改它会改变规则，不在本次写法改写范围
 - `plugins/bb-spec-workflow/skills/quiz/references/question-list.md` 字段表写 `deviation.reason` 三种之一，`asking.md` 列了 4 种偏差去向 — 偏差理由可能写不进字段；约 10 分钟
