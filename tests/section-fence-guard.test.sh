@@ -33,7 +33,7 @@ p, prefix, nested = sys.argv[1:4]
 lines = open(p, encoding="utf-8").read().split("\n")
 i = next(k for k, l in enumerate(lines) if l.startswith(prefix))
 block = ["```", "---", "# 注释", "## 注释", "### 注释", "#### 注释",
-         "9. 注释", "**2z. 注释**", "**7z. 注释**", "**步骤 9：注释**", "```"]
+         "9. 注释", "10. 注释", "**2z. 注释**", "**7z. 注释**", "**步骤 9：注释**", "```"]
 if nested:
     block = ["````markdown", "```bash"] + block[1:-1] + ["```", "````"]
 lines[i + 1:i + 1] = block
@@ -137,10 +137,10 @@ inject_fence "$d/$WF/skills/prd/SKILL.md" '### 步骤 6' nested
 check design-doc-rules-嵌套 "$d" design-doc-rules
 check prototype-dispatch-rules-嵌套 "$d" prototype-dispatch-rules
 
-echo "[场景 10：ui-preview-rules 的第 8 步开头放含 9. 编号行的代码块]"
+echo "[场景 10：ui-preview-rules 的第 9 步开头放含 10. 编号行的代码块]"
 d="$(new_copy s10)"
-inject_fence "$d/$WF/agents/prototype-designer.md" '8. 原型文件写好后交回报告'
-check ui-preview-rules-第8步 "$d" ui-preview-rules
+inject_fence "$d/$WF/agents/prototype-designer.md" '9. 原型文件写好后交回报告'
+check ui-preview-rules-第9步 "$d" ui-preview-rules
 
 echo "[场景 11：report-limit-rules 比较标题先后，代码块里的后一个标题副本放在前一个标题之前]"
 d="$(new_copy s11)"

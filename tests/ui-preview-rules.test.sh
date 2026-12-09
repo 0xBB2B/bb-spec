@@ -202,11 +202,11 @@ for t in '`note`' 'fake' 'openQuestions' '底部说明' '只在原型里成立' 
   lacks_agent "$t"
 done
 
-echo "[prototype 出原型第 8 步在报告里写依据和不准之处]"
-OPEN_STEP="$(md_section "$AGENT" '8. 原型文件写好后交回报告' '^9\. ')"
+echo "[prototype 出原型第 9 步在报告里写依据和不准之处]"
+OPEN_STEP="$(md_section "$AGENT" '9. 原型文件写好后交回报告' '^10\. ')"
 for t in '用到了 DESIGN.md 的哪几节' '读了哪些源码文件' '底稿来自哪个地址' \
   '假数据和假操作' '可能不准' '没有能打开网页的工具' '端口被占用' '服务没跑起来' '还没确认的问题'; do
-  if grep -qF -- "$t" <<<"$OPEN_STEP"; then pass; else fail "出原型第 8 步缺「${t}」"; fi
+  if grep -qF -- "$t" <<<"$OPEN_STEP"; then pass; else fail "出原型第 9 步缺「${t}」"; fi
 done
 
 echo "[prototype 规范外样式在报告里列出]"
