@@ -91,8 +91,20 @@
   #schemeBar, #schemePick, #themePick { display: contents; }
   #themeBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   #schemeBar:not([hidden]) + #themeBar { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--shell-line); }
+  #markBar { margin-right: 10px; }
   .scheme-label { margin-right: 2px; color: var(--shell-muted); }
   .scheme-current { margin: 0 0 10px; color: var(--accent); font-weight: 600; }
+  .page-new { margin-left: 8px; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
+  .chg-group { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; color: var(--shell-muted); }
+  .swatch { flex: none; width: 18px; height: 0; border-top: 2px dashed #6366F1; }
+  .swatch.round { border-top: 2px dotted #0D9488; }
+  .chg-item { display: flex; align-items: baseline; gap: 6px; width: 100%; margin-bottom: 4px; padding: 4px 8px; border: 1px solid var(--shell-line); background: transparent; color: inherit; font: inherit; text-align: left; }
+  button.chg-item { cursor: pointer; }
+  button.chg-item:hover { border-color: var(--accent); }
+  button.chg-item:disabled { opacity: .5; cursor: not-allowed; }
+  .chg-badge { flex: none; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
+  .chg-badge.round { background: #99F6E4; color: #042F2E; }
+  .chg-hint { margin: 4px 0 0; font-size: 11px; color: var(--shell-muted); }
   iframe {
     display: block;
     width: 100%;
@@ -117,6 +129,7 @@
       <div class="pick" id="pagePick"></div>
       <h3 id="stateLabel"></h3>
       <div class="pick" id="statePick"></div>
+      <div id="changeList"></div>
     </div>
   </aside>
 
@@ -127,6 +140,7 @@
         <span id="frameTitle"></span>
       </div>
       <div class="frame-right">
+        <span class="pick" id="markBar"><button id="markToggle" type="button" aria-pressed="true">■ 标出改动：开</button></span>
         <span id="schemeBar" hidden><span class="scheme-label">方案</span><span class="pick" id="schemePick"></span></span>
         <span id="themeBar" hidden><span class="scheme-label">主题</span><span class="pick" id="themePick"></span></span>
       </div>
@@ -167,8 +181,22 @@
        只换配色，80 列宽度、等宽字体和自动换行由外壳固定。
        不写时用外壳默认终端配色，颜色用 <span class="g">绿</span>、<span class="y">黄</span>、
        <span class="b">蓝</span>、<span class="r">红</span>；默认配色只在项目没有命令行输出代码时用。
+     isNew：整页都是这次新加的页面写 true，左栏页面名字旁带「新增」，页面里不画标记。
      states：这页的状态或步骤，每项有 id、name、html（框里的内容）。
        html 各方案相同时写字符串；不同时写 { 方案id: 内容 }，比如 { a: '...', b: '...' }，每个方案都要写。
+
+   改动标记：外壳按下面的声明在框里画标记、在左栏列出改动，标记不属于正式页面。
+     本次改动（这次需求相对现在产品的改动，紫色）：给改了的元素加属性
+       data-chg="add"：新增；data-chg="mod"：修改，再加 data-was="原来的样子"，如 data-was="按钮文字是「提交」"；
+       data-chg="del"：删除，在原来的位置放一个空元素 <div data-chg="del" data-note="打印按钮"></div>，外壳把它画成占位条。
+     本轮改动（这一轮按用户意见改的地方，青色）：data-round="add" / "mod" / "del"，写法同上；
+       data-round="mod" 要再加 data-prev="上一版的样子"。下一版先删掉全部 data-round 和 data-prev。
+       同一元素可以同时有 data-chg 和 data-round，外壳只画青色。
+     每个带 data-chg 或 data-round 的元素都要加 data-note="一句描述"，左栏改动列表显示这句话。
+     终端页面写在 <span> 上，如 <span data-chg="mod" data-was="原来写「导出中」" data-note="进度提示改字">…</span>。
+     整页都是新加的页面：在页面上写 isNew: true，页面里不写 data-chg、data-round。
+     填写有误（框里显示「原型填写有误」）：data-chg、data-round 的值不是 add、mod、del；
+       mod 缺 data-was 或 data-prev；带 data-chg 或 data-round 的元素缺 data-note。
 
    框里的跳转：给元素加 data-go="页面id:状态id"，点击后框和左栏一起切换。
    框里的普通链接和表单不会跳走，alert、浏览器本地存储也用不了，这些效果都用 data-go 切换状态来演示。
@@ -180,7 +208,7 @@ const orderRows = [
   ['A1022', '张伟', '¥ 2,450'],
 ];
 const skeleton = '<div class="card"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>';
-const listHead = (withExport) => `<header><h1>订单</h1>${withExport ? '<button>导出</button>' : ''}</header>`;
+const listHead = (withExport) => `<header><h1>订单</h1>${withExport ? '<button data-chg="add" data-note="导出按钮">导出</button>' : ''}</header>`;
 const detailHead = '<header><h1>订单 A1024</h1><button class="plain" data-go="list:normal">返回订单列表</button></header>';
 
 const PROTOTYPE = {
@@ -199,8 +227,8 @@ const PROTOTYPE = {
           id: 'normal',
           name: '正常',
           html: {
-            a: listHead(true) + `<main><div class="card"><table>
-              <thead><tr><th>订单号</th><th>客户</th><th>金额</th></tr></thead>
+            a: listHead(true) + `<main><div data-chg="del" data-note="打印按钮"></div><div class="card"><table>
+              <thead><tr><th>订单号</th><th>客户</th><th data-chg="mod" data-was="金额列只显示数字" data-note="金额列加货币符号">金额</th></tr></thead>
               <tbody>${orderRows.map(([id, who, money]) => `<tr data-go="detail:normal"><td>${id}</td><td>${who}</td><td>${money}</td></tr>`).join('')}</tbody>
             </table></div></main>`,
             b: listHead(true) + `<main><div class="cards">${orderRows.map(([id, who, money]) => `<div class="card" data-go="detail:normal"><strong>${money}</strong>${who}<br><span>${id}</span></div>`).join('')}</div></main>`,
@@ -319,6 +347,138 @@ const PROTOTYPE = {
       if (target) parent.postMessage({ go: target.dataset.go }, '*');
     });<\/script>`;
 
+    const MARK_CSS = `
+      [data-chg="add"]:not([data-round]), [data-chg="mod"]:not([data-round]) { outline: 2px dashed #6366F1; }
+      [data-round="add"], [data-round="mod"] { outline: 2px dotted #0D9488; }
+      [data-chg="del"], [data-round="del"] { display: block; margin: 4px 0; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
+      [data-chg="del"]::before { content: "已删除：" attr(data-note); }
+      [data-round="del"]::before { content: "本轮已删除：" attr(data-note); }
+      .mk-layer, .mk-flash-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2147483647; }
+      .mk-badge { position: absolute; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font: 12px/18px Menlo, Consolas, monospace; white-space: nowrap; pointer-events: auto; }
+      .mk-badge.mk-round { background: #99F6E4; color: #042F2E; }
+      .mk-tip { display: none; position: absolute; top: 0; padding: 0 6px; background: #1E1B4B; color: #C7D2FE; }
+      .mk-round .mk-tip { background: #042F2E; color: #99F6E4; }
+      .mk-show { display: block; }
+      .mk-right { left: 100%; margin-left: 6px; white-space: nowrap; }
+      .mk-left { right: 100%; margin-right: 6px; white-space: nowrap; }
+      .mk-below { top: 100%; left: 0; width: 220px; margin-top: 4px; white-space: normal; }
+      .mk-flash { position: absolute; background: rgba(99, 102, 241, .35); opacity: 0; pointer-events: none; animation: mk-flash 1200ms linear both; }
+      .mk-flash.mk-round { background: rgba(13, 148, 136, .35); }
+      @keyframes mk-flash { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 16.6%, 50%, 83.3% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .mk-flash { animation: none; opacity: 1; } }
+      .marks-off [data-chg], .marks-off [data-round] { outline: none; }
+      .marks-off [data-chg="del"], .marks-off [data-round="del"], .marks-off .mk-layer { display: none; }
+    `;
+    const MARK_BRIDGE = `<script>(() => {
+      const init = window.markInit;
+      const items = [];
+      let layer;
+      let flashLayer;
+      const toShell = (msg) => parent.postMessage(msg, '*');
+      window.addEventListener('scroll', () => toShell({ scroll: window.scrollY }));
+      window.addEventListener('message', (e) => {
+        const d = e.data;
+        if (e.source !== parent || !d) return;
+        if (typeof d.scrollTo === 'number') window.scrollTo(0, d.scrollTo);
+        if (!init.has) return;
+        if (typeof d.marks === 'boolean') setMarks(d.marks);
+        if (typeof d.locate === 'number') locate(d.locate);
+      });
+      if (!init.has) return;
+
+      const KINDS = ['add', 'mod', 'del'];
+      const NAMES = { add: '新增', mod: '修改' };
+      const ROUND_NAMES = { add: '本轮·新增', mod: '本轮·修改' };
+      const read = (node) => {
+        const text = (node.textContent || '').trim().slice(0, 20);
+        const info = { node };
+        [['data-chg', false, 'data-was', '原来：'], ['data-round', true, 'data-prev', '上一版：']].forEach(([attr, round, extra, lead]) => {
+          const value = node.getAttribute(attr);
+          if (value === null) return;
+          if (!KINDS.includes(value)) throw new Error(attr + ' 的值要写 add、mod 或 del，现在是「' + value + '」（元素内容：' + text + '）');
+          if (value === 'mod' && !node.getAttribute(extra)) throw new Error(attr + '="mod" 的元素缺少 ' + extra + '（元素内容：' + text + '）');
+          Object.assign(info, { kind: value, round, hint: value === 'mod' ? lead + node.getAttribute(extra) : '' });
+        });
+        info.note = node.getAttribute('data-note');
+        if (!info.note) throw new Error('带 data-chg 或 data-round 的元素缺少 data-note（元素内容：' + text + '）');
+        return info;
+      };
+      let found;
+      try {
+        found = [...document.querySelectorAll('[data-chg], [data-round]')].map(read);
+      } catch (err) {
+        toShell({ markError: err.message });
+        return;
+      }
+
+      function place() {
+        const o = layer.getBoundingClientRect();
+        items.forEach((item) => {
+          if (!item.badge) return;
+          const r = item.node.getBoundingClientRect();
+          const b = item.badge.getBoundingClientRect();
+          const left = r.left - 2 + b.width > window.innerWidth ? r.right + 2 - b.width : r.left - 2;
+          const top = r.top + window.scrollY < 24 ? r.bottom + 2 : r.top - b.height - 2;
+          item.badge.style.left = (left - o.left) + 'px';
+          item.badge.style.top = (top - o.top) + 'px';
+        });
+      }
+      function setMarks(on) {
+        document.documentElement.className = on ? '' : 'marks-off';
+        if (on) place();
+      }
+      function showTip(item) {
+        item.tip.className = 'mk-tip mk-right mk-show';
+        const b = item.badge.getBoundingClientRect();
+        const w = item.tip.getBoundingClientRect().width;
+        const side = b.right + 6 + w <= window.innerWidth ? 'mk-right' : b.left - 6 - w >= 0 ? 'mk-left' : 'mk-below';
+        item.tip.className = 'mk-tip ' + side + ' mk-show';
+      }
+      function locate(id) {
+        const item = items[id];
+        if (!item) return;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        item.node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        const o = flashLayer.getBoundingClientRect();
+        const r = item.node.getBoundingClientRect();
+        const flash = document.createElement('div');
+        flash.className = 'mk-flash' + (item.round ? ' mk-round' : '');
+        flash.style.left = (r.left - o.left) + 'px';
+        flash.style.top = (r.top - o.top) + 'px';
+        flash.style.width = r.width + 'px';
+        flash.style.height = r.height + 'px';
+        flashLayer.appendChild(flash);
+        setTimeout(() => flash.remove(), 1300);
+      }
+
+      layer = document.createElement('div');
+      layer.className = 'mk-layer';
+      flashLayer = document.createElement('div');
+      flashLayer.className = 'mk-flash-layer';
+      document.body.append(layer, flashLayer);
+      found.forEach((info) => {
+        if (info.kind !== 'del') {
+          info.badge = document.createElement('span');
+          info.badge.className = 'mk-badge' + (info.round ? ' mk-round' : '');
+          info.badge.setAttribute('tabindex', '0');
+          info.badge.textContent = (info.round ? ROUND_NAMES : NAMES)[info.kind];
+          if (info.kind === 'mod') {
+            info.tip = document.createElement('span');
+            info.tip.className = 'mk-tip';
+            info.tip.textContent = info.hint;
+            info.badge.append(info.tip);
+            ['mouseenter', 'focus'].forEach((type) => info.badge.addEventListener(type, () => showTip(info)));
+            ['mouseleave', 'blur'].forEach((type) => info.badge.addEventListener(type, () => { info.tip.className = 'mk-tip'; }));
+          }
+          layer.appendChild(info.badge);
+        }
+        items.push(info);
+      });
+      setMarks(init.on);
+      new ResizeObserver(place).observe(document.body);
+      toShell({ changes: items.map(({ kind, round, note }, id) => ({ id, kind, round, note })) });
+    })();<\/script>`;
+
     const { schemes, pages } = PROTOTYPE;
     const hasChoice = schemes.length > 1;
     const themes = PROTOTYPE.themes || [];
@@ -338,7 +498,8 @@ const PROTOTYPE = {
     if (incomplete) throw new Error(`${incomplete.label} 缺少 desc`);
     const el = (id) => document.getElementById(id);
     const schemeName = (scheme) => `${scheme.label}：${scheme.desc}`;
-    const current = { scheme: schemes[0], page: pages[0], state: pages[0].states[0], theme: themes[0] };
+    const current = { scheme: schemes[0], page: pages[0], state: pages[0].states[0], theme: themes[0], marks: true };
+    let changes = null;
 
     function pickButtons(box, items, selected, nameOf, onPick) {
       box.replaceChildren(...items.map((item) => {
@@ -373,12 +534,19 @@ const PROTOTYPE = {
       return typeof state.html === 'object';
     }
 
-    function frameDoc(page, state, scheme, theme) {
+    function stateHtml(page, state, scheme) {
       const html = differsByScheme(state) ? state.html[scheme.id] : state.html;
       if (html === undefined) throw new Error(`「${page.name} · ${state.name}」缺少${scheme.label} 的内容`);
+      return html;
+    }
+
+    const hasMarks = (page, html) => !page.isNew && /data-(?:chg|round)/i.test(html);
+
+    function frameDoc(page, html, theme, marks) {
+      const has = hasMarks(page, html);
       const css = page.terminal ? (page.terminalCss?.trim() || TERMINAL_COLOR_CSS) + TERMINAL_LAYOUT_CSS : PROTOTYPE.css?.trim() || DEFAULT_PAGE_CSS;
       const body = page.terminal ? `<pre>${html}</pre>` : html;
-      return `<!doctype html><html${theme ? ` data-theme="${theme.id}"` : ''}><head><meta charset="utf-8"><style>${css}</style></head><body>${body}${FRAME_BRIDGE}</body></html>`;
+      return `<!doctype html><html${theme ? ` data-theme="${theme.id}"` : ''}><head><meta charset="utf-8"><style>${css}${has ? MARK_CSS : ''}</style></head><body>${body}<script>window.markInit=${JSON.stringify({ on: marks, has })};<\/script>${MARK_BRIDGE}${FRAME_BRIDGE}</body></html>`;
     }
 
     function select(scheme, page, state, theme = current.theme) {
@@ -386,9 +554,78 @@ const PROTOTYPE = {
       render();
     }
 
+    const KIND_NAME = { add: '新增', mod: '修改', del: '删除' };
+    const ROUND_KIND_NAME = { add: '本轮·新增', mod: '本轮·修改', del: '本轮·删除' };
+
+    function node(tag, className, text) {
+      const item = document.createElement(tag);
+      item.className = className;
+      item.textContent = text;
+      return item;
+    }
+
+    function tellFrame(message) {
+      el('stage').contentWindow.postMessage(message, '*');
+    }
+
+    function locateChange(id) {
+      tellFrame({ locate: id });
+    }
+
+    function renderMarkToggle() {
+      const button = el('markToggle');
+      button.textContent = current.marks ? '■ 标出改动：开' : '□ 标出改动：关';
+      button.setAttribute('aria-pressed', String(current.marks));
+    }
+
+    function changeEntry(change) {
+      const button = node('button', 'chg-item', '');
+      button.append(
+        node('span', change.round ? 'chg-badge round' : 'chg-badge', (change.round ? ROUND_KIND_NAME : KIND_NAME)[change.kind]),
+        node('span', '', change.note),
+      );
+      button.disabled = !current.marks && change.kind === 'del';
+      button.addEventListener('click', () => locateChange(change.id));
+      return button;
+    }
+
+    function groupHead(name, count, round) {
+      const head = node('div', 'chg-group', '');
+      head.append(node('span', round ? 'swatch round' : 'swatch', ''), node('span', '', `${name} · ${count} 处`));
+      return head;
+    }
+
+    function renderChangeList() {
+      const { page } = current;
+      if (!page.isNew && !changes) {
+        el('changeList').replaceChildren();
+        return;
+      }
+      const nodes = [node('h3', '', `本次改动 ${page.isNew ? 1 : changes.length} 处`)];
+      if (page.isNew) {
+        const entry = node('div', 'chg-item', '');
+        entry.append(node('span', 'chg-badge', '新增'), node('span', '', '整页新增'));
+        nodes.push(entry);
+      } else if (!changes.length) {
+        nodes.push(node('p', 'chg-hint', '这个状态没有改动'));
+      } else {
+        const own = changes.filter((change) => !change.round);
+        const round = changes.filter((change) => change.round);
+        if (round.length) nodes.push(groupHead('相对现在的产品', own.length, false));
+        const entries = (list) => list.flatMap((change) => (!current.marks && change.kind === 'del'
+          ? [changeEntry(change), node('p', 'chg-hint', '标记关着，占位条不显示')]
+          : [changeEntry(change)]));
+        nodes.push(...entries(own));
+        if (round.length) nodes.push(groupHead('这一轮按意见改的', round.length, true));
+        nodes.push(...entries(round));
+      }
+      el('changeList').replaceChildren(...nodes);
+    }
+
     function render() {
       const { scheme, page, state, theme } = current;
-      const doc = frameDoc(page, state, scheme, theme);
+      const html = stateHtml(page, state, scheme);
+      const doc = frameDoc(page, html, theme, current.marks);
       el('schemeBar').hidden = !hasChoice;
       el('schemeCurrent').hidden = !hasChoice;
       el('schemeCurrent').textContent = `当前：${schemeName(scheme)}`;
@@ -396,18 +633,39 @@ const PROTOTYPE = {
       pickSwitch(el('schemePick'), schemes, scheme, schemeName, (item) => select(item, page, state), '方案');
       pickSwitch(el('themePick'), themes, theme, (item) => item.label, (item) => select(scheme, page, state, item), '主题');
       pickButtons(el('pagePick'), pages, page, (item) => item.name, (item) => select(scheme, item, item.states[0]));
+      [...el('pagePick').children].forEach((button, i) => {
+        if (pages[i].isNew) button.replaceChildren(node('span', '', pages[i].name), node('span', 'page-new', '新增'));
+      });
       pickButtons(el('statePick'), page.states, state, (item) => item.name, (item) => select(scheme, page, item));
       el('stateLabel').textContent = page.stateLabel || '状态';
       el('frameTitle').textContent = `${page.name} · ${state.name}`;
+      changes = hasMarks(page, html) ? null : [];
+      renderMarkToggle();
+      renderChangeList();
       el('stage').srcdoc = doc;
     }
 
     window.addEventListener('message', (e) => {
-      if (e.source !== el('stage').contentWindow || typeof e.data?.go !== 'string') return;
-      const [pageId, stateId] = e.data.go.split(':');
-      const page = pages.find((item) => item.id === pageId);
-      const state = page?.states.find((item) => item.id === stateId);
-      if (state) select(current.scheme, page, state);
+      if (e.source !== el('stage').contentWindow) return;
+      const data = e.data;
+      if (typeof data?.go === 'string') {
+        const [pageId, stateId] = data.go.split(':');
+        const page = pages.find((item) => item.id === pageId);
+        const state = page?.states.find((item) => item.id === stateId);
+        if (state) select(current.scheme, page, state);
+      } else if (Array.isArray(data?.changes)) {
+        changes = data.changes;
+        renderChangeList();
+      } else if (typeof data?.markError === 'string') {
+        throw new Error(data.markError);
+      }
+    });
+
+    el('markToggle').addEventListener('click', () => {
+      current.marks = !current.marks;
+      renderMarkToggle();
+      renderChangeList();
+      tellFrame({ marks: current.marks });
     });
 
     document.title = `${PROTOTYPE.title} · 原型`;

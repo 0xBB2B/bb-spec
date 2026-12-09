@@ -52,6 +52,23 @@ for id in schemeBox schemeHint frameScheme dock noteList fakeList openList theme
   if grep -qF "id=\"${id}\"" "$SHELL_HTML"; then fail "HTML 里不应有 id=\"${id}\""; else pass; fi
 done
 
+echo "[改动标记：固定文案与颜色]"
+for phrase in "新增" "修改" "本轮·新增" "本轮·修改" "已删除：" "本轮已删除：" "原来：" "上一版：" \
+  "■ 标出改动：开" "□ 标出改动：关" "本次改动" "相对现在的产品" "这一轮按意见改的" \
+  "这个状态没有改动" "标记关着，占位条不显示" "整页新增"; do
+  if grep -qF -- "$phrase" "$SHELL_HTML"; then pass; else fail "缺少改动标记文案「${phrase}」"; fi
+done
+for color in '#6366F1' '#C7D2FE' '#1E1B4B' '#0D9488' '#99F6E4' '#042F2E' '#E2E8F0'; do
+  if grep -qiF -- "$color" "$SHELL_HTML"; then pass; else fail "缺少改动标记颜色 ${color}"; fi
+done
+if grep -qiE '2px[[:space:]]+dashed[[:space:]]+#6366F1' "$SHELL_HTML"; then pass; else fail "本次改动应是 2px #6366F1 虚线框"; fi
+if grep -qiE '2px[[:space:]]+dotted[[:space:]]+#0D9488' "$SHELL_HTML"; then pass; else fail "本轮改动应是 2px #0D9488 点线框"; fi
+if grep -qF 'line-through' "$SHELL_HTML"; then pass; else fail "占位条文字应带删除线"; fi
+if grep -qF 'prefers-reduced-motion' "$SHELL_HTML"; then pass; else fail "应处理系统的减少动态效果设置"; fi
+for ms in 1200 1300; do
+  if grep -qF "$ms" "$SHELL_HTML"; then pass; else fail "缺少时长 ${ms} 毫秒"; fi
+done
+
 TMPDIR_T="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR_T"' EXIT
 JS="$TMPDIR_T/behavior.js"
@@ -149,7 +166,7 @@ class Doc extends El {
       e.id = id[1];
       e.ownerDocument = this;
       e.hidden = /(?:^|\s)hidden(?=[\s>]|$)/.test(m[2]);
-      if (m[1] === 'iframe') e.contentWindow = { __stage: true };
+      if (m[1] === 'iframe') e.contentWindow = { __stage: true, sent: [], postMessage(msg) { this.sent.push(msg); } };
       this.byId[id[1]] = e;
     }
   }
@@ -238,6 +255,12 @@ const loadHtml = (html, media) => {
       srcdoc: $('stage').srcdoc,
       pressed: [api.pressed('schemePick'), api.pressed('pagePick'), api.pressed('statePick')],
     }),
+    send: (data) => {
+      const ev = { source: $('stage').contentWindow, data };
+      try { (L.message || []).forEach((f) => f(ev)); } catch (err) { raise(err); }
+    },
+    sent: () => $('stage').contentWindow.sent,
+    all: () => Object.values(doc.byId),
     activeElement: () => doc.activeElement,
     shellText: () => Object.values(doc.byId).map((e) => e.textContent).join('\n'),
   };
@@ -1050,7 +1073,7 @@ group('填写区说明：terminalCss 与 css 的文字', () => {
 });
 group('填写区说明与示例数据：没有 note、fake、openQuestions', () => {
   const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
-  ['note', 'fake', 'openQuestions'].forEach((w) => ok(!new RegExp('\\b' + w + '\\b').test(fill), `填写区里搜不到 ${w}`));
+  ['note', 'fake', 'openQuestions'].forEach((w) => ok(!new RegExp('(?<![-\\w])' + w + '(?![-\\w])').test(fill), `填写区里搜不到 ${w}`));
   const a = load();
   eq(a.errors.length, 0, '示例原型不报错');
   const keys = (code) => JSON.parse(a.run(code));
@@ -1287,6 +1310,377 @@ group('主题：填写区说明', () => {
   ['themes', 'data-theme', '第一套'].forEach((p) => ok(fill.includes(p), `填写区说明含「${p}」`));
   const a = load();
   eq(JSON.parse(a.run("JSON.stringify('themes' in PROTOTYPE)")), false, '示例数据里没有 themes');
+});
+const walkAll = (a) => {
+  const seen = new Set();
+  const out = [];
+  const rec = (e) => { if (seen.has(e)) return; seen.add(e); out.push(e); e.children.forEach(rec); };
+  a.all().forEach(rec);
+  return out;
+};
+const norm = (e) => e.textContent.replace(/\s+/g, ' ').trim();
+const toggleEl = (a) => walkAll(a).find((e) => (e.listeners.click || []).length && norm(e).includes('标出改动'));
+const flip = (a) => { const t = toggleEl(a); if (t) t.click(); };
+const toggleText = (a) => { const t = toggleEl(a); return t ? norm(t) : '(找不到开关)'; };
+const entryEl = (a, note) => {
+  const hits = walkAll(a).filter((e) => norm(e).includes(note));
+  const deepest = hits.filter((e) => !e.children.some((c) => norm(c).includes(note)));
+  const leaf = deepest[0];
+  if (!leaf) return null;
+  for (let n = leaf; n; n = n.parent) {
+    if (n.tagName === 'BUTTON' || (n.listeners.click || []).length) return n;
+  }
+  return leaf;
+};
+const entryCount = (a, note) => walkAll(a).filter((e) => norm(e).includes(note) && !e.children.some((c) => norm(c).includes(note))).length;
+const isDisabled = (e) => e.disabled === true || e.getAttribute('disabled') !== null || e.getAttribute('aria-disabled') === 'true';
+const canClick = (e) => !!e && !isDisabled(e) && (e.listeners.click || []).length > 0;
+const listText = (a) => walkAll(a).map(norm).join('\n');
+const has = (a, s) => walkAll(a).some((e) => norm(e).includes(s));
+
+const stubEl = (tag, attrs, text) => {
+  const e = elem(tag, attrs);
+  e._text = text || '';
+  e.style = {};
+  e.classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  e.getBoundingClientRect = () => ({ top: 100, left: 10, right: 110, bottom: 130, width: 100, height: 30, x: 10, y: 100 });
+  ['scrollIntoView', 'remove', 'before', 'after', 'prepend', 'append', 'appendChild', 'insertBefore',
+    'insertAdjacentElement', 'insertAdjacentHTML', 'removeAttribute'].forEach((n) => { e[n] = (x) => x; });
+  e.appendChild = (x) => { x.parent = e; return x; };
+  e.append = e.appendChild;
+  e.parentElement = null;
+  e.offsetParent = null;
+  e.contains = () => false;
+  e.querySelector = () => null;
+  e.querySelectorAll = () => [];
+  return e;
+};
+const richFrame = (srcdoc) => {
+  const doc = new Doc('');
+  const L = {};
+  const posts = [];
+  const errors = [];
+  const parent = { postMessage: (m) => posts.push(m) };
+  const bodyHtml = srcdoc.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  const els = [...bodyHtml.matchAll(/<(\w+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*>/g)]
+    .filter((m) => /data-(chg|round)(?=[\s=]|$)/i.test(m[2]))
+    .map((m) => {
+      const attrs = {};
+      [...m[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)].forEach((x) => { attrs[x[1].toLowerCase()] = x[2] === undefined ? '' : x[2]; });
+      const rest = bodyHtml.slice(m.index + m[0].length);
+      const end = rest.indexOf('</' + m[1] + '>');
+      return stubEl(m[1], attrs, (end < 0 ? '' : rest.slice(0, end)).replace(/<[^>]*>/g, ''));
+    });
+  const matchSel = (e, sel) => {
+    const m = /^\[([\w-]+)(?:="([^"]*)")?\]$/.exec(sel);
+    if (m) return m[1] in e.attributes && (m[2] === undefined || e.attributes[m[1]] === m[2]);
+    return sel === '*' || sel.toUpperCase() === e.tagName;
+  };
+  const query = (sel) => els.filter((e) => sel.split(',').some((p) => matchSel(e, p.trim())));
+  doc.querySelectorAll = query;
+  doc.querySelector = (sel) => query(sel)[0] || null;
+  doc.head = stubEl('head');
+  doc.readyState = 'complete';
+  const created = [];
+  doc.createElement = (t) => { const e = stubEl(t); created.push(e); return e; };
+  Object.assign(doc.body, { style: {}, appendChild: (x) => { x.parent = doc.body; return x; }, append: (x) => x, querySelectorAll: query, querySelector: (s) => query(s)[0] || null });
+  const ctx = {
+    document: doc, console, parent, top: parent, innerWidth: 1000, innerHeight: 800, scrollX: 0, scrollY: 0,
+    scrollTo() {}, getComputedStyle: () => ({}), requestAnimationFrame() { return 0; }, cancelAnimationFrame() {},
+    setTimeout() { return 0; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} },
+  };
+  ctx.window = ctx;
+  ctx.addEventListener = (t, f) => { (L[t] = L[t] || []).push(f); };
+  runScripts(ctx, extractScripts(srcdoc), (err) => errors.push(err));
+  const receive = (data) => {
+    const ev = { data, source: parent, origin: 'null', type: 'message' };
+    [].concat(L.message || [], doc.listeners.message || []).forEach((f) => { try { f(ev); } catch (err) { errors.push(err); } });
+  };
+  return { posts, errors, receive, created, root: doc.documentElement };
+};
+const settle = (a) => {
+  const fr = richFrame(a.srcdoc());
+  fr.posts.filter((p) => typeof p?.go !== 'string').forEach((p) => a.send(p));
+  return fr;
+};
+
+const CHG_ALL = '<header><h1>订单</h1><button data-chg="add" data-note="导出按钮">导出</button></header>'
+  + '<main><p data-chg="mod" data-was="蓝色保存" data-note="保存按钮改色">保存</p><div data-chg="del" data-note="打印按钮"></div></main>';
+const CHG_ROUND = '<main><p data-chg="add" data-note="筛选栏">筛</p><p data-chg="mod" data-was="旧标题" data-note="标题文字">标</p>'
+  + '<p data-round="add" data-note="按意见加的提示">示</p></main>';
+const CHG_BOTH = '<main><p data-chg="add" data-note="只带本次的块">甲</p>'
+  + '<p data-chg="add" data-round="mod" data-prev="上一版样子" data-note="同时带两种的块">乙</p></main>';
+const chgData = (over) => Object.assign({
+  title: '标记', version: 1, schemes: [{ id: 'a', label: '方案 A', desc: '甲' }, { id: 'b', label: '方案 B', desc: '乙' }],
+  themes: [{ id: 'dark', label: '暗' }, { id: 'light', label: '亮' }],
+  pages: [
+    { id: 'p1', name: '订单页', states: [
+      { id: 'all', name: '三处', html: CHG_ALL },
+      { id: 'none', name: '无改动', html: '<main><p>平平无奇</p></main>' },
+      { id: 'round', name: '带本轮', html: CHG_ROUND },
+      { id: 'both', name: '两种都有', html: CHG_BOTH },
+      { id: 'delround', name: '删除加本轮', html: '<main><p data-chg="del" data-note="删甲"></p><p data-chg="add" data-note="加乙">乙</p><p data-round="add" data-note="轮丙">丙</p><p data-round="del" data-note="轮删"></p></main>' },
+      { id: 'twodel', name: '两处删除', html: '<main><p data-chg="del" data-note="删一"></p><p data-chg="del" data-note="删二"></p></main>' },
+    ] },
+    { id: 'p2', name: '新页', isNew: true, states: [
+      { id: 'n1', name: '默认', html: '<main><p data-chg="add" data-note="某个块">块</p></main>' },
+    ] },
+    { id: 'p3', name: '终端页', terminal: true, states: [
+      { id: 't1', name: '一步', html: '前缀 <span data-chg="mod" data-was="旧文字" data-note="提示那句话">新文字</span>\n<span data-chg="del" data-note="旧提示行"></span>' },
+    ] },
+  ],
+}, over || {});
+const oneState = (html) => chgData({ pages: [{ id: 'p1', name: '页', states: [{ id: 's', name: '态', html }] }] });
+
+group('改动标记：开关', () => {
+  const a = load(chgData());
+  eq(toggleText(a), '■ 标出改动：开', '打开原型时开关文字');
+  const before = a.srcdoc();
+  const sent0 = a.sent().length;
+  flip(a);
+  eq(toggleText(a), '□ 标出改动：关', '点一下变成关');
+  eq(a.srcdoc(), before, '关标记不重载框（滚动位置才不会丢）');
+  ok(a.sent().length > sent0, '关标记时要通知框');
+  a.pick('statePick', 1);
+  eq(toggleText(a), '□ 标出改动：关', '切状态后仍是关');
+  a.pick('pagePick', 1);
+  eq(toggleText(a), '□ 标出改动：关', '切页面后仍是关');
+  a.pick('schemePick', 1);
+  eq(toggleText(a), '□ 标出改动：关', '切方案后仍是关');
+  a.pick('themePick', 1);
+  eq(toggleText(a), '□ 标出改动：关', '切主题后仍是关');
+  const sent1 = a.sent().length;
+  flip(a);
+  eq(toggleText(a), '■ 标出改动：开', '再点一下变回开');
+  ok(a.sent().length > sent1, '开标记时要通知框');
+  eq(a.errors.length, 0, '开关不报错');
+});
+
+group('改动标记：开关保持开时切换', () => {
+  const a = load(chgData());
+  a.pick('statePick', 2);
+  a.pick('schemePick', 1);
+  eq(toggleText(a), '■ 标出改动：开', '开着时切状态、方案后仍是开');
+});
+
+group('改动列表：只有本次改动不分组', () => {
+  const a = load(chgData());
+  settle(a);
+  ok(!a.broken(), '声明正确时不报填写有误');
+  ok(has(a, '本次改动 3 处'), '标题「本次改动 3 处」');
+  ok(!has(a, '相对现在的产品'), '只有本次改动时没有「相对现在的产品」分组');
+  ok(!has(a, '这一轮按意见改的'), '只有本次改动时没有「这一轮按意见改的」分组');
+  const add = entryEl(a, '导出按钮');
+  const mod = entryEl(a, '保存按钮改色');
+  const del = entryEl(a, '打印按钮');
+  ok(add && norm(add).includes('新增') && norm(add).indexOf('新增') < norm(add).indexOf('导出按钮'), '新增条目：类型角标在前、描述在后');
+  ok(mod && norm(mod).includes('修改') && norm(mod).indexOf('修改') < norm(mod).indexOf('保存按钮改色'), '修改条目：类型角标在前、描述在后');
+  ok(del && norm(del).includes('删除'), '删除条目带「删除」角标');
+});
+
+group('改动列表：切状态后 N 随当前状态变', () => {
+  const a = load(chgData());
+  a.pick('statePick', 1);
+  settle(a);
+  ok(has(a, '本次改动 0 处'), '无改动状态：「本次改动 0 处」');
+  ok(has(a, '这个状态没有改动'), '无改动状态：「这个状态没有改动」');
+  a.pick('statePick', 0);
+  settle(a);
+  ok(has(a, '本次改动 3 处'), '回到三处的状态后 N 变回 3');
+  ok(!has(a, '这个状态没有改动'), '有改动的状态没有「这个状态没有改动」');
+});
+
+group('改动列表：有本轮改动时分两组', () => {
+  const a = load(chgData());
+  a.pick('statePick', 2);
+  settle(a);
+  ok(has(a, '本次改动 3 处'), '标题 N 为两组合计');
+  ok(has(a, '相对现在的产品 · 2 处'), '「相对现在的产品 · 2 处」');
+  ok(has(a, '这一轮按意见改的 · 1 处'), '「这一轮按意见改的 · 1 处」');
+  const r = entryEl(a, '按意见加的提示');
+  ok(r && norm(r).includes('本轮·新增'), '本轮新增条目角标「本轮·新增」');
+  const all = listText(a);
+  ok(all.indexOf('相对现在的产品') < all.indexOf('筛选栏') && all.indexOf('筛选栏') < all.indexOf('这一轮按意见改的')
+    && all.indexOf('这一轮按意见改的') < all.indexOf('按意见加的提示'), '条目落在各自的组里');
+});
+
+group('改动列表：同一元素两种都有只算进本轮组', () => {
+  const a = load(chgData());
+  a.pick('statePick', 3);
+  settle(a);
+  ok(has(a, '本次改动 2 处'), '同时带两种的元素只算一处');
+  ok(has(a, '相对现在的产品 · 1 处'), '本次组 1 处');
+  ok(has(a, '这一轮按意见改的 · 1 处'), '本轮组 1 处');
+  eq(entryCount(a, '同时带两种的块'), 1, '同时带两种的元素只出现一条');
+  const both = entryEl(a, '同时带两种的块');
+  ok(both && norm(both).includes('本轮·修改'), '条目角标按本轮类型「本轮·修改」');
+  const all = listText(a);
+  ok(all.indexOf('这一轮按意见改的') < all.indexOf('同时带两种的块'), '该条在本轮组里');
+});
+
+group('改动列表：点击定位', () => {
+  const a = load(chgData());
+  settle(a);
+  const n0 = a.sent().length;
+  ok(canClick(entryEl(a, '导出按钮')), '新增条目可点');
+  if (entryEl(a, '导出按钮')) entryEl(a, '导出按钮').click();
+  const n1 = a.sent().length;
+  ok(n1 > n0, '点新增条目后外壳通知框定位');
+  const first = JSON.stringify(a.sent()[n1 - 1]);
+  ok(canClick(entryEl(a, '保存按钮改色')), '修改条目可点');
+  if (entryEl(a, '保存按钮改色')) entryEl(a, '保存按钮改色').click();
+  const n2 = a.sent().length;
+  ok(n2 > n1, '点修改条目后外壳通知框定位');
+  ok(JSON.stringify(a.sent()[n2 - 1]) !== first, '不同条目发给框的定位消息不同');
+  ok(canClick(entryEl(a, '打印按钮')), '标记开着时删除条目可点');
+  if (entryEl(a, '打印按钮')) entryEl(a, '打印按钮').click();
+  ok(a.sent().length > n2, '点删除条目也能定位到占位条');
+  ok(!has(a, '标记关着，占位条不显示'), '标记开着时没有关着的提示');
+  const fr = richFrame(a.srcdoc());
+  a.sent().forEach((m) => fr.receive(m));
+  eq(fr.errors.length, 0, '框收到外壳消息不报错');
+});
+
+group('改动列表：标记关着时删除条目', () => {
+  const a = load(chgData());
+  settle(a);
+  flip(a);
+  const del = entryEl(a, '打印按钮');
+  ok(!!del && isDisabled(del), '标记关着时删除条目 disabled');
+  ok(has(a, '标记关着，占位条不显示'), '下面有提示「标记关着，占位条不显示」');
+  ok(canClick(entryEl(a, '导出按钮')), '标记关着时新增条目仍可点');
+  flip(a);
+  ok(canClick(entryEl(a, '打印按钮')), '标记打开后删除条目恢复可点');
+  ok(!has(a, '标记关着，占位条不显示'), '标记打开后提示消失');
+});
+
+group('改动列表：整页新增的页面', () => {
+  const a = load(chgData());
+  ok(norm(a.buttons('pagePick')[1]).includes('新增'), '整页新增页面的按钮带「新增」标签');
+  ok(!norm(a.buttons('pagePick')[0]).includes('新增'), '普通页面的按钮没有「新增」标签');
+  a.pick('pagePick', 1);
+  settle(a);
+  ok(has(a, '本次改动 1 处'), '标题「本次改动 1 处」');
+  const e = entryEl(a, '整页新增');
+  ok(e && norm(e).includes('新增'), '有一条「新增 整页新增」');
+  ok(!canClick(e), '这一条不能点');
+  ok(!has(a, '某个块'), 'html 里写的改动属性不进列表');
+});
+
+group('改动列表：终端页面', () => {
+  const a = load(chgData());
+  a.pick('pagePick', 2);
+  settle(a);
+  ok(!a.broken(), '终端页面声明正确不报错');
+  ok(has(a, '本次改动 2 处'), '终端页面 span 上的改动计入「本次改动 2 处」');
+  ok(entryEl(a, '提示那句话') && norm(entryEl(a, '提示那句话')).includes('修改'), '终端页面的修改条目');
+  ok(entryEl(a, '旧提示行') && norm(entryEl(a, '旧提示行')).includes('删除'), '终端页面的删除条目');
+});
+
+group('改动标记：填写有误', () => {
+  const reason = (a) => String(a.srcdoc().split('<br>')[1] || '');
+  const cases = [
+    ['data-chg 值不是 add/mod/del', '<p data-chg="foo" data-note="n">x</p>', 'data-chg'],
+    ['mod 缺 data-was', '<p data-chg="mod" data-note="n">x</p>', 'data-was'],
+    ['data-round mod 缺 data-prev', '<p data-round="mod" data-note="n">x</p>', 'data-prev'],
+    ['缺 data-note', '<p data-chg="add">x</p>', 'data-note'],
+    ['data-round 值不是 add/mod/del', '<p data-round="bar" data-note="n">x</p>', 'data-round'],
+  ];
+  cases.forEach(([name, html, attr]) => {
+    const a = load(oneState(html));
+    settle(a);
+    eq(a.txt('frameTitle'), '原型填写有误', `${name}：框标题`);
+    ok(a.srcdoc().includes('原型填写有误'), `${name}：框里显示「原型填写有误」`);
+    ok(reason(a).includes(attr), `${name}：出错原因里写明 ${attr}`);
+    ok(a.broken(), `${name}：走统一的出错画面`);
+  });
+});
+const hiddenWhenOff = (srcdoc) => {
+  const css = [...srcdoc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+  const out = new Set();
+  [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => /display:\s*none/.test(m[2])).forEach((m) => {
+    m[1].split(',').forEach((sel) => { const c = /^\s*\.marks-off\s+\.([\w-]+)\s*$/.exec(sel); if (c) out.add(c[1]); });
+  });
+  return out;
+};
+const rootOff = (fr) => String(fr.root.className || '').split(/\s+/).includes('marks-off');
+
+group('改动标记：框根元素随开关变化', () => {
+  const a = load(chgData());
+  const fr = settle(a);
+  ok(!rootOff(fr), '初始标记开，框根元素没有 marks-off');
+  const n0 = a.sent().length;
+  flip(a);
+  a.sent().slice(n0).forEach((m) => fr.receive(m));
+  ok(rootOff(fr), '关标记后把外壳消息转给框，框根元素带 marks-off');
+  const n1 = a.sent().length;
+  flip(a);
+  a.sent().slice(n1).forEach((m) => fr.receive(m));
+  ok(!rootOff(fr), '再开标记后 marks-off 去掉');
+  eq(fr.errors.length, 0, '框处理开关消息不报错');
+});
+
+group('改动列表：标记关着时点新增、修改条目照样闪', () => {
+  ['导出按钮', '保存按钮改色'].forEach((note) => {
+    const a = load(chgData());
+    const fr = settle(a);
+    flip(a);
+    a.sent().forEach((m) => fr.receive(m));
+    ok(rootOff(fr), `${note}：框里标记已关`);
+    const hidden = hiddenWhenOff(a.srcdoc());
+    const sentBefore = a.sent().length;
+    const createdBefore = fr.created.length;
+    const e = entryEl(a, note);
+    ok(canClick(e), `${note}：标记关着时仍可点`);
+    if (e) e.click();
+    a.sent().slice(sentBefore).forEach((m) => fr.receive(m));
+    const fresh = fr.created.slice(createdBefore);
+    ok(fresh.length >= 1, `${note}：框里新增了闪烁色块元素`);
+    ok(fresh.every((x) => {
+      for (let n = x; n; n = n.parent) {
+        if (String(n.className || '').split(/\s+/).some((c) => hidden.has(c))) return false;
+      }
+      return true;
+    }), `${note}：色块及其祖先不在标记关时被隐藏的层里`);
+    eq(fr.errors.length, 0, `${note}：框处理定位消息不报错`);
+  });
+});
+
+group('改动列表：标记关着时提示紧跟删除条目', () => {
+  const HINT = '标记关着，占位条不显示';
+  const hintAfter = (e) => {
+    const sibs = e.parent ? e.parent.children : [];
+    const next = sibs[sibs.indexOf(e) + 1];
+    return !!next && norm(next).includes(HINT) && !next.children.some((c) => norm(c).includes('删'));
+  };
+  const a = load(chgData());
+  a.pick('statePick', 4);
+  settle(a);
+  flip(a);
+  ok(hintAfter(entryEl(a, '删甲')), '本次删除条目的下一个元素是提示');
+  ok(hintAfter(entryEl(a, '轮删')), '本轮删除条目的下一个元素是提示');
+  eq(walkAll(a).filter((e) => norm(e) === HINT).length, 2, '两条删除条目各有一行提示');
+  const b = load(chgData());
+  b.pick('statePick', 5);
+  settle(b);
+  flip(b);
+  ok(hintAfter(entryEl(b, '删一')), '第一条删除条目后面有提示');
+  ok(hintAfter(entryEl(b, '删二')), '第二条删除条目后面有提示');
+  eq(walkAll(b).filter((e) => norm(e) === HINT).length, 2, '两条删除各一行提示，共 2 行');
+});
+
+group('改动标记：属性写法', () => {
+  const noValue = load(oneState('<p data-chg data-note="x">x</p>'));
+  settle(noValue);
+  eq(noValue.txt('frameTitle'), '原型填写有误', '不带值的 data-chg：框标题');
+  ok(noValue.srcdoc().includes('原型填写有误'), '不带值的 data-chg：框里显示「原型填写有误」');
+  const upper = load(oneState('<p DATA-CHG="add" DATA-NOTE="大写属性">x</p>'));
+  settle(upper);
+  ok(!upper.broken(), '大写属性名是合法写法，不报填写有误');
+  ok(has(upper, '本次改动 1 处'), '大写属性名：本次改动 1 处');
+  ok(entryEl(upper, '大写属性') && norm(entryEl(upper, '大写属性')).includes('新增'), '大写属性名：列表里有新增条目');
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF
