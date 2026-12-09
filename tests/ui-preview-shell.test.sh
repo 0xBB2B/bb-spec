@@ -53,16 +53,18 @@ for id in schemeBox schemeHint frameScheme dock noteList fakeList openList theme
 done
 
 echo "[改动标记：固定文案与颜色]"
-for phrase in "新增" "修改" "本轮·新增" "本轮·修改" "已删除：" "本轮已删除：" "原来：" "上一版：" \
-  "■ 标出改动：开" "□ 标出改动：关" "本次改动" "相对现在的产品" "这一轮按意见改的" \
+for phrase in "新增" "修改" "已删除：" "原来：" \
+  "■ 标出改动：开" "□ 标出改动：关" "本次改动" \
   "这个状态没有改动" "标记关着，占位条不显示" "整页新增"; do
   if grep -qF -- "$phrase" "$SHELL_HTML"; then pass; else fail "缺少改动标记文案「${phrase}」"; fi
 done
-for color in '#6366F1' '#C7D2FE' '#1E1B4B' '#0D9488' '#99F6E4' '#042F2E' '#E2E8F0'; do
+for color in '#6366F1' '#C7D2FE' '#1E1B4B' '#E2E8F0'; do
   if grep -qiF -- "$color" "$SHELL_HTML"; then pass; else fail "缺少改动标记颜色 ${color}"; fi
 done
 if grep -qiE '2px[[:space:]]+dashed[[:space:]]+#6366F1' "$SHELL_HTML"; then pass; else fail "本次改动应是 2px #6366F1 虚线框"; fi
-if grep -qiE '2px[[:space:]]+dotted[[:space:]]+#0D9488' "$SHELL_HTML"; then pass; else fail "本轮改动应是 2px #0D9488 点线框"; fi
+for gone in 'data-round' 'data-prev' '#0D9488' '#99F6E4' '#042F2E' '本轮' '上一版' 'chg-group' 'swatch'; do
+  if grep -qiF -- "$gone" "$SHELL_HTML"; then fail "外壳里不应再有「${gone}」"; else pass; fi
+done
 if grep -qF 'line-through' "$SHELL_HTML"; then pass; else fail "占位条文字应带删除线"; fi
 if grep -qF 'prefers-reduced-motion' "$SHELL_HTML"; then pass; else fail "应处理系统的减少动态效果设置"; fi
 for ms in 1200 1300; do
@@ -1513,9 +1515,9 @@ const chgData = (over) => Object.assign({
     { id: 'p1', name: '订单页', states: [
       { id: 'all', name: '三处', html: CHG_ALL },
       { id: 'none', name: '无改动', html: '<main><p>平平无奇</p></main>' },
-      { id: 'round', name: '带本轮', html: CHG_ROUND },
+      { id: 'round', name: '带意见', html: CHG_ROUND },
       { id: 'both', name: '两种都有', html: CHG_BOTH },
-      { id: 'delround', name: '删除加本轮', html: '<main><p data-chg="del" data-note="删甲"></p><p data-chg="add" data-note="加乙">乙</p><p data-round="add" data-note="轮丙">丙</p><p data-round="del" data-note="轮删"></p></main>' },
+      { id: 'delround', name: '删除加意见', html: '<main><p data-chg="del" data-note="删甲"></p><p data-chg="add" data-note="加乙">乙</p><p data-round="add" data-note="轮丙">丙</p><p data-round="del" data-note="轮删"></p></main>' },
       { id: 'twodel', name: '两处删除', html: '<main><p data-chg="del" data-note="删一"></p><p data-chg="del" data-note="删二"></p></main>' },
     ] },
     { id: 'p2', name: '新页', isNew: true, states: [
@@ -1586,32 +1588,50 @@ group('改动列表：切状态后 N 随当前状态变', () => {
   ok(!has(a, '这个状态没有改动'), '有改动的状态没有「这个状态没有改动」');
 });
 
-group('改动列表：有本轮改动时分两组', () => {
+group('改动列表：data-round 按普通属性对待', () => {
   const a = load(chgData());
   a.pick('statePick', 2);
   settle(a);
-  ok(has(a, '本次改动 3 处'), '标题 N 为两组合计');
-  ok(has(a, '相对现在的产品 · 2 处'), '「相对现在的产品 · 2 处」');
-  ok(has(a, '这一轮按意见改的 · 1 处'), '「这一轮按意见改的 · 1 处」');
-  const r = entryEl(a, '按意见加的提示');
-  ok(r && norm(r).includes('本轮·新增'), '本轮新增条目角标「本轮·新增」');
-  const all = listText(a);
-  ok(all.indexOf('相对现在的产品') < all.indexOf('筛选栏') && all.indexOf('筛选栏') < all.indexOf('这一轮按意见改的')
-    && all.indexOf('这一轮按意见改的') < all.indexOf('按意见加的提示'), '条目落在各自的组里');
+  ok(!a.broken(), '带 data-round 的页面不报填写有误');
+  ok(has(a, '本次改动 2 处'), '只算 data-chg 的 2 处');
+  ok(!entryEl(a, '按意见加的提示'), 'data-round 的元素不进列表');
+  ok(!has(a, '相对现在的产品') && !has(a, '这一轮按意见改的'), '没有分组小标题');
+  ok(!/本轮/.test(listText(a)), '列表里没有「本轮」字样');
+  ok(!a.srcdoc().includes('#0D9488'), '框里没有青色样式');
 });
 
-group('改动列表：同一元素两种都有只算进本轮组', () => {
+group('改动列表：同一元素带 data-chg 和 data-round 只按 data-chg', () => {
   const a = load(chgData());
   a.pick('statePick', 3);
   settle(a);
-  ok(has(a, '本次改动 2 处'), '同时带两种的元素只算一处');
-  ok(has(a, '相对现在的产品 · 1 处'), '本次组 1 处');
-  ok(has(a, '这一轮按意见改的 · 1 处'), '本轮组 1 处');
+  ok(!a.broken(), '不报填写有误');
+  ok(has(a, '本次改动 2 处'), '两个 data-chg 元素共 2 处');
   eq(entryCount(a, '同时带两种的块'), 1, '同时带两种的元素只出现一条');
   const both = entryEl(a, '同时带两种的块');
-  ok(both && norm(both).includes('本轮·修改'), '条目角标按本轮类型「本轮·修改」');
-  const all = listText(a);
-  ok(all.indexOf('这一轮按意见改的') < all.indexOf('同时带两种的块'), '该条在本轮组里');
+  ok(both && norm(both).includes('新增') && !norm(both).includes('本轮'), '条目角标是「新增」，不是本轮角标');
+  ok(!has(a, '相对现在的产品') && !has(a, '这一轮按意见改的'), '没有分组小标题');
+});
+
+group('改动列表：data-round 不触发填写有误、不画标记', () => {
+  [
+    '<p data-round="mod" data-note="n">x</p>',
+    '<p data-round="bar" data-note="n">x</p>',
+    '<p data-round="add">x</p>',
+    '<p data-prev="旧" data-note="n">x</p>',
+  ].forEach((html) => {
+    const a = load(oneState(html));
+    settle(a);
+    ok(!a.broken(), `${html}：不报填写有误`);
+    eq(a.txt('frameTitle'), '页 · 态', `${html}：框标题正常`);
+    ok(has(a, '本次改动 0 处'), `${html}：不进改动列表`);
+    ok(!a.srcdoc().includes('#6366F1'), `${html}：不画标记`);
+  });
+});
+
+group('填写区注释：改动标记一段只讲紫色的改动', () => {
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  ['相对现在产品的改动', '紫色', '现在产品里原来的样子', 'data-was', 'data-note', 'data-chg'].forEach((p) => ok(fill.includes(p), `填写区注释含「${p}」`));
+  ['data-round', 'data-prev', '本轮'].forEach((p) => ok(!fill.includes(p), `填写区注释不含「${p}」`));
 });
 
 group('改动列表：点击定位', () => {
@@ -1678,9 +1698,7 @@ group('改动标记：填写有误', () => {
   const cases = [
     ['data-chg 值不是 add/mod/del', '<p data-chg="foo" data-note="n">x</p>', 'data-chg'],
     ['mod 缺 data-was', '<p data-chg="mod" data-note="n">x</p>', 'data-was'],
-    ['data-round mod 缺 data-prev', '<p data-round="mod" data-note="n">x</p>', 'data-prev'],
     ['缺 data-note', '<p data-chg="add">x</p>', 'data-note'],
-    ['data-round 值不是 add/mod/del', '<p data-round="bar" data-note="n">x</p>', 'data-round'],
   ];
   cases.forEach(([name, html, attr]) => {
     const a = load(oneState(html));
@@ -1754,8 +1772,8 @@ group('改动列表：标记关着时提示紧跟删除条目', () => {
   settle(a);
   flip(a);
   ok(hintAfter(entryEl(a, '删甲')), '本次删除条目的下一个元素是提示');
-  ok(hintAfter(entryEl(a, '轮删')), '本轮删除条目的下一个元素是提示');
-  eq(walkAll(a).filter((e) => norm(e) === HINT).length, 2, '两条删除条目各有一行提示');
+  ok(!entryEl(a, '轮删') && !entryEl(a, '轮丙'), 'data-round 的元素不进列表');
+  eq(walkAll(a).filter((e) => norm(e) === HINT).length, 1, '只有一条删除条目，一行提示');
   const b = load(chgData());
   b.pick('statePick', 5);
   settle(b);
@@ -2142,7 +2160,6 @@ group('改动标记：删除占位条是行内小条', () => {
   const a = load(chgData());
   const css = styleOf(a.srcdoc());
   eq(displayOf(css, '[data-chg="del"]'), 'inline-block', '本次删除占位条 display');
-  eq(displayOf(css, '[data-round="del"]'), 'inline-block', '本轮删除占位条 display');
   const t = load(chgData());
   t.pick('pagePick', 2);
   eq(displayOf(styleOf(t.srcdoc()), '[data-chg="del"]'), 'inline-block', '终端页占位条也只和文字一样宽');
@@ -2166,8 +2183,8 @@ group('改动标记：提示折到角标下面时宽度按剩余空间收窄', (
   ok(below.length > 0 && below.every((r) => !/^\d+px$/.test(declOf(r.body, 'width') || '')), '折到下面的提示样式里没有写死的 px 宽度');
   const rectOf = (e) => {
     const text = String(e.textContent);
-    if (/^(原来|上一版)：/.test(text)) return { top: 0, left: 0, right: 220, bottom: 18, width: 220, height: 18 };
-    if (text === '修改' || text === '本轮·修改') return { top: 100, left: 150, right: 250, bottom: 118, width: 100, height: 18 };
+    if (/^原来：/.test(text)) return { top: 0, left: 0, right: 220, bottom: 18, width: 220, height: 18 };
+    if (text === '修改') return { top: 100, left: 150, right: 250, bottom: 118, width: 100, height: 18 };
     return null;
   };
   const fr = richFrame(a.srcdoc(), { innerWidth: 300, rectOf });
@@ -2201,7 +2218,7 @@ group('改动标记：提示盒子含内边距、占位条与原型一致', () =
   const css = styleOf(load(chgData()).srcdoc());
   const tipRules = rulesOf(css).filter((r) => r.parts.includes('.mk-tip'));
   ok(tipRules.some((r) => declOf(r.body, 'box-sizing') === 'border-box'), '.mk-tip 自带 box-sizing: border-box');
-  ['[data-chg="del"]', '[data-round="del"]'].forEach((sel) => {
+  ['[data-chg="del"]'].forEach((sel) => {
     const rs = rulesOf(css).filter((r) => r.parts.includes(sel));
     const last = (prop) => { const v = rs.map((r) => declOf(r.body, prop)).filter(Boolean); return v.length ? v[v.length - 1] : null; };
     eq(last('vertical-align'), 'middle', `${sel} 的 vertical-align`);
@@ -2220,7 +2237,7 @@ group('并排：缩放比例不为 1 时提示折到下面的宽度', () => {
   ok(k > 1.5, `并排的格子里角标按放大倍数反向放大，k=${k}`);
   const rectOf = (e) => {
     const text = String(e.textContent);
-    if (/^(原来|上一版)：/.test(text)) return { top: 0, left: 0, right: 220, bottom: 18, width: 220, height: 18 };
+    if (/^原来：/.test(text)) return { top: 0, left: 0, right: 220, bottom: 18, width: 220, height: 18 };
     if (text === '修改') return { top: 100, left: 150, right: 250, bottom: 118, width: 100, height: 18 };
     return null;
   };
@@ -2273,10 +2290,10 @@ group('改动标记：框根元素原有的 class 保留', () => {
 group('改动标记：标记关着时保留页面自己的描边', () => {
   const a = load(chgData());
   const rules = rulesOf(styleOf(a.srcdoc()));
-  const markedOutline = rules.filter((r) => r.parts.some((x) => /\[data-(chg|round)/.test(x)));
-  ok(!markedOutline.some((r) => declOf(r.body, 'outline') === 'none'), '没有对 [data-chg]/[data-round] 设 outline: none 的规则');
-  const colored = rules.filter((r) => /#6366F1|#0D9488/i.test(declOf(r.body, 'outline') || ''));
-  ok(colored.length >= 2 && colored.every((r) => r.parts.every((x) => x.includes(':not(.marks-off)'))), '标记描边规则只在标记开着时生效');
+  const markedOutline = rules.filter((r) => r.parts.some((x) => /\[data-chg/.test(x)));
+  ok(!markedOutline.some((r) => declOf(r.body, 'outline') === 'none'), '没有对 [data-chg] 设 outline: none 的规则');
+  const colored = rules.filter((r) => /#6366F1/i.test(declOf(r.body, 'outline') || ''));
+  ok(colored.length >= 1 && colored.every((r) => r.parts.every((x) => x.includes(':not(.marks-off)'))), '标记描边规则只在标记开着时生效');
   const side = loadRaw(mkSide(SIDE3));
   side.pick('statePick', 2);
   const zoom = rulesOf(styleOf(side.frames()[0].srcdoc)).filter((r) => declOf(r.body, 'outline-width'));

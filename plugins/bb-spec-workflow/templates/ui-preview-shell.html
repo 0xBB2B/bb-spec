@@ -105,15 +105,11 @@
   .scheme-label { margin-right: 2px; color: var(--shell-muted); }
   .scheme-current { margin: 0 0 10px; color: var(--accent); font-weight: 600; }
   .page-new { margin-left: 8px; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
-  .chg-group { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; color: var(--shell-muted); }
-  .swatch { flex: none; width: 18px; height: 0; border-top: 2px dashed #6366F1; }
-  .swatch.round { border-top: 2px dotted #0D9488; }
   .chg-item { display: flex; align-items: baseline; gap: 6px; width: 100%; margin-bottom: 4px; padding: 4px 8px; border: 1px solid var(--shell-line); background: transparent; color: inherit; font: inherit; text-align: left; }
   button.chg-item { cursor: pointer; }
   button.chg-item:hover { border-color: var(--accent); }
   button.chg-item:disabled { opacity: .5; cursor: not-allowed; }
   .chg-badge { flex: none; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
-  .chg-badge.round { background: #99F6E4; color: #042F2E; }
   .chg-hint { margin: 4px 0 0; font-size: 11px; color: var(--shell-muted); }
   iframe {
     display: block;
@@ -202,17 +198,14 @@
        html 各方案相同时写字符串；不同时写 { 方案id: 内容 }，比如 { a: '...', b: '...' }，每个方案都要写。
 
    改动标记：外壳按下面的声明在框里画标记、在左栏列出改动，标记不属于正式页面。
-     本次改动（这次需求相对现在产品的改动，紫色）：给改了的元素加属性
-       data-chg="add"：新增；data-chg="mod"：修改，再加 data-was="原来的样子"，如 data-was="按钮文字是「提交」"；
+     标的是这次需求相对现在产品的改动（紫色）：给改了的元素加属性
+       data-chg="add"：新增；data-chg="mod"：修改，再加 data-was="现在产品里原来的样子"，如 data-was="按钮文字是「提交」"；
        data-chg="del"：删除，在原来的位置放一个空元素 <div data-chg="del" data-note="打印按钮"></div>，外壳把它画成占位条。
-     本轮改动（这一轮按用户意见改的地方，青色）：data-round="add" / "mod" / "del"，写法同上；
-       data-round="mod" 要再加 data-prev="上一版的样子"。下一版先删掉全部 data-round 和 data-prev。
-       同一元素可以同时有 data-chg 和 data-round，外壳只画青色。
-     每个带 data-chg 或 data-round 的元素都要加 data-note="一句描述"，左栏改动列表显示这句话。
+     每个带 data-chg 的元素都要加 data-note="一句描述"，左栏改动列表显示这句话。
      终端页面写在 <span> 上，如 <span data-chg="mod" data-was="原来写「导出中」" data-note="进度提示改字">…</span>。
-     整页都是新加的页面：在页面上写 isNew: true，页面里不写 data-chg、data-round。
-     填写有误（框里显示「原型填写有误」）：data-chg、data-round 的值不是 add、mod、del；
-       mod 缺 data-was 或 data-prev；带 data-chg 或 data-round 的元素缺 data-note。
+     整页都是新加的页面：在页面上写 isNew: true，页面里不写 data-chg。
+     填写有误（框里显示「原型填写有误」）：data-chg 的值不是 add、mod、del；
+       mod 缺 data-was；带 data-chg 的元素缺 data-note。
 
    框里的跳转：给元素加 data-go="页面id:状态id"，点击后框和左栏一起切换。
    框里的普通链接和表单不会跳走，alert、浏览器本地存储也用不了，这些效果都用 data-go 切换状态来演示。
@@ -364,26 +357,21 @@ const PROTOTYPE = {
     });<\/script>`;
 
     const MARK_CSS = `
-      :root:not(.marks-off) [data-chg="add"]:not([data-round]), :root:not(.marks-off) [data-chg="mod"]:not([data-round]) { outline: 2px dashed #6366F1; }
-      :root:not(.marks-off) [data-round="add"], :root:not(.marks-off) [data-round="mod"] { outline: 2px dotted #0D9488; }
-      [data-chg="del"], [data-round="del"] { display: inline-block; vertical-align: middle; white-space: nowrap; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
+      :root:not(.marks-off) [data-chg="add"], :root:not(.marks-off) [data-chg="mod"] { outline: 2px dashed #6366F1; }
+      [data-chg="del"] { display: inline-block; vertical-align: middle; white-space: nowrap; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
       [data-chg="del"]::before { content: "已删除：" attr(data-note); }
-      [data-round="del"]::before { content: "本轮已删除：" attr(data-note); }
       .mk-layer, .mk-flash-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2147483647; }
       .mk-badge { position: absolute; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font: 12px/18px Menlo, Consolas, monospace; white-space: nowrap; pointer-events: auto; }
-      .mk-badge.mk-round { background: #99F6E4; color: #042F2E; }
       .mk-tip { display: none; position: absolute; top: 0; box-sizing: border-box; padding: 0 6px; background: #1E1B4B; color: #C7D2FE; }
-      .mk-round .mk-tip { background: #042F2E; color: #99F6E4; }
       .mk-show { display: block; }
       .mk-right { left: 100%; margin-left: 6px; white-space: nowrap; }
       .mk-left { right: 100%; margin-right: 6px; white-space: nowrap; }
       .mk-badge:hover, .mk-badge:focus { z-index: 1; }
       .mk-below { top: 100%; left: 0; margin-top: 4px; white-space: normal; }
       .mk-flash { position: absolute; background: rgba(99, 102, 241, .35); opacity: 0; pointer-events: none; animation: mk-flash 1200ms linear both; }
-      .mk-flash.mk-round { background: rgba(13, 148, 136, .35); }
       @keyframes mk-flash { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 16.6%, 50%, 83.3% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { .mk-flash { animation: none; opacity: 1; } }
-      .marks-off [data-chg="del"], .marks-off [data-round="del"], .marks-off .mk-layer { display: none; }
+      .marks-off [data-chg="del"], .marks-off .mk-layer { display: none; }
     `;
     const MARK_BRIDGE = `<script>(() => {
       const init = window.markInit;
@@ -418,24 +406,18 @@ const PROTOTYPE = {
 
       const KINDS = ['add', 'mod', 'del'];
       const NAMES = { add: '新增', mod: '修改' };
-      const ROUND_NAMES = { add: '本轮·新增', mod: '本轮·修改' };
       const read = (node) => {
         const text = (node.textContent || '').trim().slice(0, 20);
-        const info = { node };
-        [['data-chg', false, 'data-was', '原来：'], ['data-round', true, 'data-prev', '上一版：']].forEach(([attr, round, extra, lead]) => {
-          const value = node.getAttribute(attr);
-          if (value === null) return;
-          if (!KINDS.includes(value)) throw new Error(attr + ' 的值要写 add、mod 或 del，现在是「' + value + '」（元素内容：' + text + '）');
-          if (value === 'mod' && !node.getAttribute(extra)) throw new Error(attr + '="mod" 的元素缺少 ' + extra + '（元素内容：' + text + '）');
-          Object.assign(info, { kind: value, round, hint: value === 'mod' ? lead + node.getAttribute(extra) : '' });
-        });
-        info.note = node.getAttribute('data-note');
-        if (!info.note) throw new Error('带 data-chg 或 data-round 的元素缺少 data-note（元素内容：' + text + '）');
-        return info;
+        const kind = node.getAttribute('data-chg');
+        if (!KINDS.includes(kind)) throw new Error('data-chg 的值要写 add、mod 或 del，现在是「' + kind + '」（元素内容：' + text + '）');
+        if (kind === 'mod' && !node.getAttribute('data-was')) throw new Error('data-chg="mod" 的元素缺少 data-was（元素内容：' + text + '）');
+        const note = node.getAttribute('data-note');
+        if (!note) throw new Error('带 data-chg 的元素缺少 data-note（元素内容：' + text + '）');
+        return { node, kind, note, hint: kind === 'mod' ? '原来：' + node.getAttribute('data-was') : '' };
       };
       let found;
       try {
-        found = [...document.querySelectorAll('[data-chg], [data-round]')].map(read);
+        found = [...document.querySelectorAll('[data-chg]')].map(read);
       } catch (err) {
         toShell({ markError: err.message });
         return;
@@ -475,7 +457,7 @@ const PROTOTYPE = {
         const o = flashLayer.getBoundingClientRect();
         const r = item.node.getBoundingClientRect();
         const flash = document.createElement('div');
-        flash.className = 'mk-flash' + (item.round ? ' mk-round' : '');
+        flash.className = 'mk-flash';
         flash.style.left = (r.left - o.left) + 'px';
         flash.style.top = (r.top - o.top) + 'px';
         flash.style.width = r.width + 'px';
@@ -492,13 +474,13 @@ const PROTOTYPE = {
       found.forEach((info) => {
         if (info.kind !== 'del') {
           info.badge = document.createElement('span');
-          info.badge.className = 'mk-badge' + (info.round ? ' mk-round' : '');
+          info.badge.className = 'mk-badge';
           info.badge.setAttribute('tabindex', '0');
           if (k !== 1) {
             info.badge.style.transform = 'scale(' + k + ')';
             info.badge.style.transformOrigin = '0 0';
           }
-          info.badge.textContent = (info.round ? ROUND_NAMES : NAMES)[info.kind];
+          info.badge.textContent = NAMES[info.kind];
           if (info.kind === 'mod') {
             info.tip = document.createElement('span');
             info.tip.className = 'mk-tip';
@@ -513,7 +495,7 @@ const PROTOTYPE = {
       });
       setMarks(init.on);
       new ResizeObserver(place).observe(document.body);
-      toShell({ changes: items.map(({ kind, round, note }, id) => ({ id, kind, round, note })) });
+      toShell({ changes: items.map(({ kind, note }, id) => ({ id, kind, note })) });
     })();<\/script>`;
 
     const { schemes, pages } = PROTOTYPE;
@@ -590,11 +572,11 @@ const PROTOTYPE = {
       return html;
     }
 
-    const hasMarks = (page, html) => !page.isNew && /data-(?:chg|round)/i.test(html);
+    const hasMarks = (page, html) => !page.isNew && /data-chg/i.test(html);
 
     function frameDoc(page, html, theme, marks, scroll, scale, token) {
       const has = hasMarks(page, html);
-      const zoomCss = has && scale !== 1 ? `:root:not(.marks-off) [data-chg], :root:not(.marks-off) [data-round] { outline-width: ${2 / scale}px !important; }` : '';
+      const zoomCss = has && scale !== 1 ? `:root:not(.marks-off) [data-chg] { outline-width: ${2 / scale}px !important; }` : '';
       const css = page.terminal ? (page.terminalCss?.trim() || TERMINAL_COLOR_CSS) + TERMINAL_LAYOUT_CSS : PROTOTYPE.css?.trim() || DEFAULT_PAGE_CSS;
       const body = page.terminal ? `<pre>${html}</pre>` : html;
       return `<!doctype html><html${theme ? ` data-theme="${theme.id}"` : ''}><head><meta charset="utf-8"><style>${css}${has ? MARK_CSS + zoomCss : ''}</style></head><body>${body}<script>window.markInit=${JSON.stringify({ on: marks, has, scroll, scale, token })};<\/script>${MARK_BRIDGE}${FRAME_BRIDGE}</body></html>`;
@@ -617,7 +599,6 @@ const PROTOTYPE = {
     }
 
     const KIND_NAME = { add: '新增', mod: '修改', del: '删除' };
-    const ROUND_KIND_NAME = { add: '本轮·新增', mod: '本轮·修改', del: '本轮·删除' };
 
     function node(tag, className, text) {
       const item = document.createElement(tag);
@@ -694,7 +675,7 @@ const PROTOTYPE = {
     function changeEntry(change, key) {
       const button = node('button', 'chg-item', '');
       button.append(
-        node('span', change.round ? 'chg-badge round' : 'chg-badge', (change.round ? ROUND_KIND_NAME : KIND_NAME)[change.kind]),
+        node('span', 'chg-badge', KIND_NAME[change.kind]),
         node('span', '', change.note),
       );
       button.disabled = !current.marks && change.kind === 'del';
@@ -702,24 +683,10 @@ const PROTOTYPE = {
       return button;
     }
 
-    function groupHead(name, count, round) {
-      const head = node('div', 'chg-group', '');
-      head.append(node('span', round ? 'swatch round' : 'swatch', ''), node('span', '', `${name} · ${count} 处`));
-      return head;
-    }
-
     function changeNodes(list, key) {
-      const own = list.filter((change) => !change.round);
-      const round = list.filter((change) => change.round);
-      const entries = (items) => items.flatMap((change) => (!current.marks && change.kind === 'del'
+      return list.flatMap((change) => (!current.marks && change.kind === 'del'
         ? [changeEntry(change, key), node('p', 'chg-hint', '标记关着，占位条不显示')]
         : [changeEntry(change, key)]));
-      return [
-        ...(round.length ? [groupHead('相对现在的产品', own.length, false)] : []),
-        ...entries(own),
-        ...(round.length ? [groupHead('这一轮按意见改的', round.length, true)] : []),
-        ...entries(round),
-      ];
     }
 
     function renderChangeList() {
