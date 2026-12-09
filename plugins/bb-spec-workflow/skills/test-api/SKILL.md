@@ -123,7 +123,7 @@ ${CACHE_DIR}/test-api-gen/
   cases.json                   # 入选用例的 JSON 流原样拼接 + INDEX 注入的 backends 映射
 ```
 
-依赖拓扑：`cases.json` 里的用例已由渲染阶段按 `dependsOn` 拓扑序排好。runner 在每个用例执行前查 `status` map：任一上游 `fail` / `skipped` → 本用例标 `skipped` 并级联。依赖成环 → 渲染阶段报错点名、不进入执行。
+依赖拓扑：`cases.json` 里的用例已由渲染阶段按 `dependsOn` 拓扑序排好。runner 在每个用例执行前查 `status` map：任一上游不是 `pass`（`fail` / `error` / `skipped`）→ 本用例标 `skipped` 并级联。依赖成环 → 渲染阶段报错点名、不进入执行。
 
 执行：
 ```bash

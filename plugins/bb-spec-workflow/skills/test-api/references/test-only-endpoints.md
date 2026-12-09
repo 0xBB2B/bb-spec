@@ -82,7 +82,7 @@ skill 启动时探测此接口确认应用已启用 testapi 协议。
 
 ### `POST /test/reset-time`
 
-无 body。把应用逻辑时钟重置回真实 wall-clock。每个用例的 teardown 默认带这一步。
+无 body。把应用逻辑时钟重置回真实 wall-clock。推进过时钟的用例应在 teardown 里写这一步。
 
 响应 200：`{ "clock": "<RFC3339>" }`
 
