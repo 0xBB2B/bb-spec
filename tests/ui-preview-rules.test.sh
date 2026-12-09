@@ -66,7 +66,7 @@ for t in '| `/prototype <主题>` |' '| `<主题> --file <路径>` |' '| `--comp
   has prototype "$t"
 done
 for t in '文件已存在时直接改它' '不改产品代码' '写了 `css` 后默认页面样式完全不生效' \
-  '外壳的左栏和框上方一行不参与对比' '不算不一致' '- 不一致：' '- 没跑起来：'; do
+  '外壳的左栏、框上方一行和框下面（并排时每格下面）的改动列表不参与对比' '不算不一致' '- 不一致：' '- 没跑起来：'; do
   has_agent "$t"
 done
 if awk "$MD_CB_AWK"' !cb && /^## /{sec=$0} /bbspec-paths.sh/{print sec}' "$PROTO" 2>/dev/null | grep -F '两种模式都先做' >/dev/null; then pass; else fail "prototype 取缓存目录要放在各模式之前"; fi
@@ -225,7 +225,7 @@ for t in '`themes`' '`data-theme="<id>"`' '「颜色」一节' '声明几套' '�
 done
 
 echo "[prototype 对比一节]"
-for t in '只比布局、文案、每种状态、每个交互操作后的结果' '示例数据' '订单号、人名、金额、数量、日期' '外壳的左栏和框上方一行不参与对比' '多套主题逐套对比'; do
+for t in '只比布局、文案、每种状态、每个交互操作后的结果' '示例数据' '订单号、人名、金额、数量、日期' '外壳的左栏、框上方一行和框下面（并排时每格下面）的改动列表不参与对比' '多套主题逐套对比'; do
   has_agent "$t"
 done
 
