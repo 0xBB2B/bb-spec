@@ -62,13 +62,13 @@ for color in '#6366F1' '#C7D2FE' '#1E1B4B' '#E2E8F0'; do
   if grep -qiF -- "$color" "$SHELL_HTML"; then pass; else fail "缺少改动标记颜色 ${color}"; fi
 done
 if grep -qiE '2px[[:space:]]+dashed[[:space:]]+#6366F1' "$SHELL_HTML"; then pass; else fail "本次改动应是 2px #6366F1 虚线框"; fi
-for gone in 'data-round' 'data-prev' '#0D9488' '#99F6E4' '#042F2E' '本轮' '上一版' 'chg-group' 'swatch'; do
+for gone in 'data-round' 'data-prev' '#0D9488' '#99F6E4' '#042F2E' '本轮' '上一版' 'chg-group' 'swatch' 'mk-flash' 'rgba(99, 102, 241, .35)'; do
   if grep -qiF -- "$gone" "$SHELL_HTML"; then fail "外壳里不应再有「${gone}」"; else pass; fi
 done
 if grep -qF 'line-through' "$SHELL_HTML"; then pass; else fail "占位条文字应带删除线"; fi
 if grep -qF 'prefers-reduced-motion' "$SHELL_HTML"; then pass; else fail "应处理系统的减少动态效果设置"; fi
-for ms in 1200 1300; do
-  if grep -qF "$ms" "$SHELL_HTML"; then pass; else fail "缺少时长 ${ms} 毫秒"; fi
+for phrase in "1300ms" "120ms" "200ms" "rgba(0, 0, 0, .6)"; do
+  if grep -qF -- "$phrase" "$SHELL_HTML"; then pass; else fail "缺少遮罩参数 ${phrase}"; fi
 done
 
 echo "[并排：固定文案]"
@@ -1484,7 +1484,7 @@ const richFrame = (srcdoc, opts = {}) => {
   const ctx = {
     document: doc, console, parent, top: parent, innerWidth: opts.innerWidth ?? 1000, innerHeight: opts.innerHeight ?? 800, scrollX: 0, scrollY: 0,
     scrollTo: (x, y) => moveTo(typeof x === 'object' ? x.top : y), scroll: (x, y) => moveTo(typeof x === 'object' ? x.top : y), getComputedStyle: () => ({}), requestAnimationFrame() { return 0; }, cancelAnimationFrame() {},
-    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; }, setInterval() { return 0; }, clearInterval() {},
     matchMedia: (q) => ({ matches: !!opts.reducedMotion && /prefers-reduced-motion/.test(q), addEventListener() {}, removeEventListener() {} }),
     MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} },
   };
@@ -1500,7 +1500,8 @@ const richFrame = (srcdoc, opts = {}) => {
     fireScroll();
   };
   const lastScroll = () => (scrolls.length ? Math.min(scrolls[scrolls.length - 1], maxScroll()) : 0);
-  return { posts, errors, receive, created, root: doc.documentElement, scrolls, scrollAt, lastScroll, height, els, timers };
+  const fire = (type) => [].concat(L[type] || [], doc.listeners[type] || []).forEach((f) => { try { f({ type }); } catch (err) { errors.push(err); } });
+  return { posts, errors, receive, created, root: doc.documentElement, scrolls, scrollAt, lastScroll, height, els, timers, fire };
 };
 const settle = (a) => {
   const fr = richFrame(a.srcdoc());
@@ -1740,7 +1741,7 @@ group('改动标记：框根元素随开关变化', () => {
   eq(fr.errors.length, 0, '框处理开关消息不报错');
 });
 
-group('改动列表：标记关着时点新增、修改条目照样闪', () => {
+group('改动列表：标记关着时点新增、修改条目照样出遮罩', () => {
   ['导出按钮', '保存按钮改色'].forEach((note) => {
     const a = load(chgData());
     const fr = settle(a);
@@ -1755,13 +1756,13 @@ group('改动列表：标记关着时点新增、修改条目照样闪', () => {
     if (e) e.click();
     a.sent().slice(sentBefore).forEach((m) => fr.receive(m));
     const fresh = fr.created.slice(createdBefore);
-    ok(fresh.length >= 1, `${note}：框里新增了闪烁色块元素`);
+    ok(fresh.length >= 1, `${note}：框里新增了遮罩元素`);
     ok(fresh.every((x) => {
       for (let n = x; n; n = n.parent) {
         if (String(n.className || '').split(/\s+/).some((c) => hidden.has(c))) return false;
       }
       return true;
-    }), `${note}：色块及其祖先不在标记关时被隐藏的层里`);
+    }), `${note}：遮罩元素及其祖先不在标记关时被隐藏的层里`);
     eq(fr.errors.length, 0, `${note}：框处理定位消息不报错`);
   });
 });
@@ -2411,7 +2412,7 @@ group('改动标记：角标带无障碍标签', () => {
   eq(badge('新增') && badge('新增').getAttribute('aria-label'), '新增：导出按钮', '新增角标的 aria-label');
   eq(badge('修改') && badge('修改').getAttribute('aria-label'), '修改：保存按钮改色', '修改角标的 aria-label');
 });
-const layerRect = (e) => (/^mk-(flash-)?layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 } : null);
+const layerRect = (e) => (/^mk-(mask-)?layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 } : null);
 const boxAt = (note, r) => (e) => (e.attributes && e.attributes['data-note'] === note
   ? { top: r.top, left: r.left, right: r.right, bottom: r.bottom, width: r.right - r.left, height: r.bottom - r.top } : null);
 const placeBadge = (box, extra) => {
@@ -2468,7 +2469,7 @@ group('改动标记：新增角标没有提示', () => {
   ok(!add.listeners.focus && !add.listeners.mouseenter, '新增角标不监听悬停和聚焦');
 });
 
-group('改动标记：点条目后框里平滑滚到元素并闪烁', () => {
+group('改动标记：点条目后框里平滑滚到元素并居中', () => {
   const run = (reducedMotion) => {
     const a = load(chgData());
     settle(a);
@@ -2482,18 +2483,8 @@ group('改动标记：点条目后框里平滑滚到元素并闪烁', () => {
     a.sent().slice(n).forEach((m) => fr.receive(m));
     return { fr, calls, a };
   };
-  const { fr, calls } = run(false);
-  eq(calls.map((c) => [c.behavior, c.block]), [['smooth', 'center']], '平滑滚动并居中');
-  const flash = fr.created.find((e) => e.style.width === '200px');
-  ok(!!flash, '元素位置出现闪烁色块');
-  ok(flash && flash.style.left === '50px' && flash.style.top === '300px' && flash.style.height === '40px', '色块盖在元素位置');
-  const t = fr.timers.find((x) => x.ms >= 1200 && x.ms <= 1400);
-  ok(!!t, '约 1300 毫秒后移除色块');
-  if (t) t.fn();
-  ok(flash && flash.removed === true, '到时间色块被移除');
-  const reduced = run(true);
-  eq(reduced.calls.map((c) => c.behavior), ['auto'], '开了减少动态效果时直接跳');
-  ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*\.mk-flash\s*\{[^}]*animation:\s*none/.test(styleOf(load(chgData()).srcdoc())), '减少动态效果的媒体查询下色块没有动画');
+  eq(run(false).calls.map((c) => [c.behavior, c.block]), [['smooth', 'center']], '平滑滚动并居中');
+  eq(run(true).calls.map((c) => c.behavior), ['auto'], '开了减少动态效果时直接跳');
 });
 
 group('并排：角标按缩小比例反向放大', () => {
@@ -3111,6 +3102,177 @@ group('改动列表在框下面：报错页下面不留旧改动列表', () => {
   b.fireError('boom');
   eq(b.txt('frameTitle'), '原型填写有误', '运行时报错：标题');
   eq(norm(b.$('changeList')), '', '运行时报错：#changeList 为空');
+});
+const MASK_RECTS = {
+  导出按钮: { top: 300, left: 50, right: 250, bottom: 340 },
+  保存按钮改色: { top: 600, left: 80, right: 180, bottom: 620 },
+};
+const maskRectOf = (e) => (/^mk-mask-layer$/.test(String(e.className)) ? { top: -500, left: 30, right: 30, bottom: -500, width: 0, height: 0 }
+  : /^mk-layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }
+  : (e.attributes && MASK_RECTS[e.attributes['data-note']] ? boxAt(e.attributes['data-note'], MASK_RECTS[e.attributes['data-note']])(e) : null));
+const masksOf = (fr) => fr.created.filter((e) => /(^|\s)mk-mask(\s|$)/.test(String(e.className)) && !e.removed);
+const clockOf = (fr) => {
+  let now = 0;
+  const due = new Map();
+  const stamp = () => fr.timers.forEach((t) => { if (!due.has(t)) due.set(t, { at: now + t.ms, ran: false }); });
+  const to = (target) => {
+    for (;;) {
+      stamp();
+      const next = [...due.entries()].filter(([t, d]) => !d.ran && !t.cleared && d.at <= target).sort((x, y) => x[1].at - y[1].at)[0];
+      if (!next) break;
+      now = next[1].at;
+      next[1].ran = true;
+      next[0].fn();
+    }
+    now = target;
+    stamp();
+  };
+  const recv = (msg) => { fr.receive(msg); stamp(); };
+  return { to, recv };
+};
+const locateRun = (reducedMotion) => {
+  const a = load(chgData());
+  settle(a);
+  const fr = richFrame(a.srcdoc(), { rectOf: maskRectOf, reducedMotion });
+  const calls = [];
+  fr.els.forEach((e) => { e.scrollIntoView = (o) => calls.push({ note: e.attributes['data-note'], ...o }); });
+  return { a, fr, calls, clock: clockOf(fr) };
+};
+
+group('点改动盖遮罩：固定文案与 CSS', () => {
+  const css = styleOf(load(chgData()).srcdoc());
+  ['rgba(0, 0, 0, .6)', '120ms', '1300ms', '200ms'].forEach((p) => ok(HTML.includes(p), `外壳文本含「${p}」`));
+  ['mk-flash', 'rgba(99, 102, 241, .35)'].forEach((p) => ok(!HTML.includes(p), `外壳文本不含「${p}」`));
+  const maskRules = rulesOf(css).filter((r) => r.parts.some((x) => /\.mk-mask\b/.test(x)));
+  ok(maskRules.some((r) => /pointer-events:\s*none/.test(r.body)), '遮罩或遮罩层写了 pointer-events: none');
+  ok(maskRules.some((r) => /position:\s*fixed/.test(r.body)), '.mk-mask 是 position: fixed');
+  ok(/animation:[^;}]*120ms/.test(css), '遮罩有 120ms 淡入动画');
+  ok(/animation:[^;}]*(1300ms|1\.3s)/.test(css) || /(delay|animation)[^;}]*1300ms/.test(css), '1300ms 起淡出');
+  ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*\.mk-mask\s*\{[^}]*animation:\s*none/.test(css), '减少动态效果时遮罩 animation: none');
+});
+
+group('点改动盖遮罩：位置、不挡鼠标、没有紫色色块', () => {
+  const { fr, calls } = locateRun(false);
+  fr.receive({ locate: 0 });
+  eq(calls.map((c) => [c.note, c.behavior, c.block]), [['导出按钮', 'smooth', 'center']], '平滑滚动并竖直居中');
+  const masks = masksOf(fr);
+  eq(masks.length, 1, '遮罩层里恰好一个遮罩');
+  const m = masks[0];
+  ok(m && m.parent && /mk-mask-layer/.test(String(m.parent.className)), '遮罩在 .mk-mask-layer 里');
+  eq(m && [parseFloat(m.style.left), parseFloat(m.style.top), parseFloat(m.style.width), parseFloat(m.style.height)], [46, 296, 208, 48], '位置是目标矩形四周各外扩 4px');
+  const inlineNone = m && m.style.pointerEvents === 'none';
+  const layer = m && m.parent;
+  const cssNone = rulesOf(styleOf(load(chgData()).srcdoc())).some((r) => r.parts.some((x) => /\.mk-mask(-layer)?$/.test(x)) && /pointer-events:\s*none/.test(r.body));
+  ok(inlineNone || (layer && layer.style.pointerEvents === 'none') || cssNone, '遮罩不挡鼠标');
+  eq(fr.created.filter((e) => /99,\s*102,\s*241/.test(JSON.stringify(e.style)) || /mk-flash/.test(String(e.className))).length, 0, '没有紫色半透明色块和 mk-flash');
+  eq(fr.errors.length, 0, '框内脚本不报错');
+});
+
+group('点改动盖遮罩：时间（不减少动态效果）', () => {
+  const { fr, clock } = locateRun(false);
+  clock.recv({ locate: 0 });
+  eq(masksOf(fr).length, 1, '点击后遮罩存在');
+  clock.to(1499);
+  eq(masksOf(fr).length, 1, '1499ms 时遮罩还在（淡出 200ms 还没结束）');
+  clock.to(1500);
+  eq(masksOf(fr).length, 0, '1500ms 后遮罩元素不存在');
+});
+
+group('点改动盖遮罩：时间（减少动态效果）', () => {
+  const { fr, calls, clock } = locateRun(true);
+  clock.recv({ locate: 0 });
+  eq(calls.map((c) => c.behavior), ['auto'], '直接跳到目标位置');
+  eq(masksOf(fr).length, 1, '遮罩直接出现');
+  clock.to(1299);
+  eq(masksOf(fr).length, 1, '1299ms 时遮罩还在');
+  clock.to(1300);
+  eq(masksOf(fr).length, 0, '1300ms 遮罩直接消失');
+});
+
+group('点改动盖遮罩：遮罩还在时再点另一条', () => {
+  const { fr, calls, clock } = locateRun(false);
+  clock.recv({ locate: 0 });
+  const first = masksOf(fr)[0];
+  clock.to(1000);
+  clock.recv({ locate: 1 });
+  eq(calls.map((c) => c.note), ['导出按钮', '保存按钮改色'], '两次滚动对应两个目标');
+  ok(first && first.removed === true, '旧遮罩立即去掉');
+  const masks = masksOf(fr);
+  eq(masks.length, 1, '遮罩层里仍只有一个遮罩');
+  eq(masks[0] && [parseFloat(masks[0].style.left), parseFloat(masks[0].style.top), parseFloat(masks[0].style.width), parseFloat(masks[0].style.height)], [76, 596, 108, 28], '对应第二个目标');
+  clock.to(1600);
+  eq(masksOf(fr).length, 1, '旧遮罩的计时不会去掉新遮罩（1600ms 时新遮罩还在）');
+  clock.to(2499);
+  eq(masksOf(fr).length, 1, '从第二次点击起算：2499ms 还在');
+  clock.to(2500);
+  eq(masksOf(fr).length, 0, '从第二次点击重新计时：2500ms 消失');
+});
+
+group('点改动盖遮罩：并排只盖所属方案那一格', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  const cells = cellsOf(a);
+  const marks = cells.map((c) => c.win.sent.length);
+  entryEl(a, 'A块二').click();
+  pump(a, cells);
+  const got = cells.map((c, i) => c.win.sent.slice(marks[i]).filter((m) => typeof m.locate === 'number').length);
+  eq(got, [1, 0, 0], '只有方案 A 那格的框收到 locate');
+  eq(cells.map((c) => masksOf(c.fr).length), [1, 0, 0], '只有方案 A 那格出现遮罩');
+  eq(walkAll(a).filter((e) => /mk-mask/.test(String(e.className))).length, 0, '外壳里没有遮罩元素，两格以外和外壳深色底不变暗');
+});
+group('点改动盖遮罩：遮罩按视口坐标摆放，页面内部滚动或窗口变化时重摆', () => {
+  const rects = { 导出按钮: { top: 300, left: 50, right: 250, bottom: 340 } };
+  const a = load(chgData());
+  settle(a);
+  const rectOf = (e) => (e.attributes && rects[e.attributes['data-note']] ? boxAt(e.attributes['data-note'], rects[e.attributes['data-note']])(e) : null) || maskRectOf(e);
+  const fr = richFrame(a.srcdoc(), { rectOf });
+  fr.receive({ locate: 0 });
+  const m = masksOf(fr)[0];
+  const pos = () => m && [parseFloat(m.style.left), parseFloat(m.style.top), parseFloat(m.style.width), parseFloat(m.style.height)];
+  eq(pos(), [46, 296, 208, 48], '遮罩层有偏移时仍按目标在视口里的位置减 4（不减遮罩层 rect）');
+  rects.导出按钮 = { top: 100, left: 60, right: 260, bottom: 150 };
+  fr.fire('scroll');
+  eq(pos(), [56, 96, 208, 58], '页面内部容器滚动后遮罩跟到新位置');
+  rects.导出按钮 = { top: 120, left: 20, right: 120, bottom: 160 };
+  fr.fire('resize');
+  eq(pos(), [16, 116, 108, 48], '窗口大小变化后遮罩重摆');
+  eq(fr.errors.length, 0, '框内脚本不报错');
+});
+
+group('点改动盖遮罩：遮罩去掉后不再响应滚动和窗口变化', () => {
+  const rects = { 导出按钮: { top: 300, left: 50, right: 250, bottom: 340 }, 保存按钮改色: { top: 600, left: 80, right: 180, bottom: 620 } };
+  const rectOf = (e) => (e.attributes && rects[e.attributes['data-note']] ? boxAt(e.attributes['data-note'], rects[e.attributes['data-note']])(e) : null) || maskRectOf(e);
+  const setup = () => {
+    const a = load(chgData());
+    settle(a);
+    const fr = richFrame(a.srcdoc(), { rectOf });
+    return { fr, clock: clockOf(fr) };
+  };
+  const total = (fr) => fr.created.filter((e) => /(^|\s)mk-mask(\s|$)/.test(String(e.className))).length;
+  const A = setup();
+  A.clock.recv({ locate: 0 });
+  const m = masksOf(A.fr)[0];
+  A.clock.to(1500);
+  const n = total(A.fr);
+  rects.导出按钮 = { top: 10, left: 10, right: 110, bottom: 60 };
+  A.fr.fire('scroll');
+  A.fr.fire('resize');
+  eq(masksOf(A.fr).length, 0, '1500ms 后滚动、窗口变化不会再出现遮罩');
+  eq(total(A.fr), n, '没有新建遮罩元素');
+  eq(m && [m.style.left, m.style.top], ['46px', '296px'], '已去掉的遮罩位置不再被改');
+
+  rects.导出按钮 = { top: 300, left: 50, right: 250, bottom: 340 };
+  const B = setup();
+  B.clock.recv({ locate: 0 });
+  const first = masksOf(B.fr)[0];
+  B.clock.recv({ locate: 1 });
+  const second = masksOf(B.fr)[0];
+  rects.导出按钮 = { top: 10, left: 10, right: 110, bottom: 60 };
+  rects.保存按钮改色 = { top: 500, left: 90, right: 190, bottom: 530 };
+  B.fr.fire('scroll');
+  eq(first && [first.style.left, first.style.top], ['46px', '296px'], '再点另一条后旧遮罩不再被重摆');
+  eq(second && [parseFloat(second.style.left), parseFloat(second.style.top)], [86, 496], '新遮罩按新目标重摆');
+  eq(masksOf(B.fr).length, 1, '仍只有一个遮罩');
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF

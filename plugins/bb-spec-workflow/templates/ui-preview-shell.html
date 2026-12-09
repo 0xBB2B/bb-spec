@@ -375,7 +375,7 @@ const PROTOTYPE = {
       :root:not(.marks-off) [data-chg="add"], :root:not(.marks-off) [data-chg="mod"] { outline: 2px dashed #6366F1; }
       [data-chg="del"] { display: inline-block; vertical-align: middle; white-space: nowrap; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
       [data-chg="del"]::before { content: "已删除：" attr(data-note); }
-      .mk-layer, .mk-flash-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2147483647; }
+      .mk-layer, .mk-mask-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2147483647; }
       .mk-badge { position: absolute; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font: 12px/18px Menlo, Consolas, monospace; white-space: nowrap; pointer-events: auto; }
       .mk-tip { display: none; position: absolute; top: 0; box-sizing: border-box; padding: 0 6px; background: #1E1B4B; color: #C7D2FE; }
       .mk-show { display: block; }
@@ -383,16 +383,20 @@ const PROTOTYPE = {
       .mk-left { right: 100%; margin-right: 6px; white-space: nowrap; }
       .mk-badge:hover, .mk-badge:focus { z-index: 1; }
       .mk-below { top: 100%; left: 0; margin-top: 4px; white-space: normal; }
-      .mk-flash { position: absolute; background: rgba(99, 102, 241, .35); opacity: 0; pointer-events: none; animation: mk-flash 1200ms linear both; }
-      @keyframes mk-flash { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 16.6%, 50%, 83.3% { opacity: 1; } }
-      @media (prefers-reduced-motion: reduce) { .mk-flash { animation: none; opacity: 1; } }
+      .mk-mask { position: fixed; box-sizing: border-box; box-shadow: 0 0 0 100000px rgba(0, 0, 0, .6); pointer-events: none; animation: mk-mask-in 120ms ease-out both, mk-mask-out 200ms ease-in 1300ms forwards; }
+      @keyframes mk-mask-in { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes mk-mask-out { from { opacity: 1; } to { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .mk-mask { animation: none; } }
       .marks-off [data-chg="del"], .marks-off .mk-layer { display: none; }
     `;
     const MARK_BRIDGE = `<script>(() => {
       const init = window.markInit;
       const items = [];
       let layer;
-      let flashLayer;
+      let maskLayer;
+      let mask;
+      let maskTarget;
+      let maskTimer;
       const toShell = (msg) => parent.postMessage(Object.assign({ token: init.token }, msg), '*');
       const maxY = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       let expect = null;
@@ -481,28 +485,40 @@ const PROTOTYPE = {
         item.tip.className = 'mk-tip ' + side + ' mk-show';
         item.tip.style.width = side === 'mk-below' ? (window.innerWidth - b.left - 4) / k + 'px' : '';
       }
+      function clearMask() {
+        clearTimeout(maskTimer);
+        if (mask) mask.remove();
+        mask = undefined;
+      }
+      function placeMask() {
+        if (!mask) return;
+        const r = maskTarget.getBoundingClientRect();
+        mask.style.left = (r.left - 4) + 'px';
+        mask.style.top = (r.top - 4) + 'px';
+        mask.style.width = (r.width + 8) + 'px';
+        mask.style.height = (r.height + 8) + 'px';
+      }
       function locate(id) {
         const item = items[id];
         if (!item) return;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         item.node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-        const o = flashLayer.getBoundingClientRect();
-        const r = item.node.getBoundingClientRect();
-        const flash = document.createElement('div');
-        flash.className = 'mk-flash';
-        flash.style.left = (r.left - o.left) + 'px';
-        flash.style.top = (r.top - o.top) + 'px';
-        flash.style.width = r.width + 'px';
-        flash.style.height = r.height + 'px';
-        flashLayer.appendChild(flash);
-        setTimeout(() => flash.remove(), 1300);
+        clearMask();
+        maskTarget = item.node;
+        mask = document.createElement('div');
+        mask.className = 'mk-mask';
+        placeMask();
+        maskLayer.appendChild(mask);
+        maskTimer = setTimeout(clearMask, reduced ? 1300 : 1500);
       }
 
       layer = document.createElement('div');
       layer.className = 'mk-layer';
-      flashLayer = document.createElement('div');
-      flashLayer.className = 'mk-flash-layer';
-      document.body.append(layer, flashLayer);
+      window.addEventListener('scroll', placeMask, true);
+      window.addEventListener('resize', placeMask);
+      maskLayer = document.createElement('div');
+      maskLayer.className = 'mk-mask-layer';
+      document.body.append(layer, maskLayer);
       found.forEach((info) => {
         if (info.kind !== 'del') {
           info.badge = document.createElement('span');

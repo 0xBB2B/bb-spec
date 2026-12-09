@@ -24,13 +24,13 @@ description: 点改动后目标元素以外盖黑色 60% 遮罩约 1.3 秒，替
 `MARK_CSS` 里删掉 `.mk-flash` 规则、`@keyframes mk-flash` 和它的 `prefers-reduced-motion` 规则，换成下面这段（原样写入；`.mk-flash-layer` 改名为 `.mk-mask-layer`，和 `.mk-layer` 共用的定位规则同步改名）：
 
 ```css
-.mk-mask { position: absolute; box-sizing: border-box; box-shadow: 0 0 0 100000px rgba(0, 0, 0, .6); pointer-events: none; animation: mk-mask-in 120ms ease-out both, mk-mask-out 200ms ease-in 1300ms forwards; }
+.mk-mask { position: fixed; box-sizing: border-box; box-shadow: 0 0 0 100000px rgba(0, 0, 0, .6); pointer-events: none; animation: mk-mask-in 120ms ease-out both, mk-mask-out 200ms ease-in 1300ms forwards; }
 @keyframes mk-mask-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mk-mask-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mk-mask { animation: none; } }
 ```
 
-遮罩元素是一个透明矩形，位置和大小等于目标元素外扩 4px，四周靠 `box-shadow` 铺满变暗；它挂在 `.mk-mask-layer`（文档坐标系、绝对定位）里，页面滚动时跟着内容走。
+遮罩元素是一个透明矩形，按目标元素在视口里的位置外扩 4px 摆放（`position: fixed`），四周靠 `box-shadow` 铺满变暗；它挂在 `.mk-mask-layer` 里。遮罩还在时，任何元素滚动（捕获阶段的 scroll）或窗口大小变化都重新摆放，所以整页滚动、内部容器滚动、固定或吸顶的目标都能框住。
 
 ## 函数清单
 ### plugins/bb-spec-workflow/templates/ui-preview-shell.html（`MARK_BRIDGE` 框内脚本）
