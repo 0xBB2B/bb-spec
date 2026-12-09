@@ -102,7 +102,10 @@
   .side-cell-head button:hover { border-color: var(--accent); }
   .side-view { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border: 1px dashed var(--accent); }
   .side-view iframe { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; outline: none; }
-  .chg-seg { margin: 10px 0 4px; color: var(--accent); font-weight: 600; }
+  #single { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #stageBox { flex: 1 1 0; min-height: 0; }
+  #changeList, .chg-list { flex: none; max-height: 25%; margin-top: 10px; overflow-y: auto; }
+  #changeList h3, .chg-list h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--shell-muted); }
   .scheme-label { margin-right: 2px; color: var(--shell-muted); }
   .scheme-current { margin: 0 0 10px; color: var(--accent); font-weight: 600; }
   .page-new { margin-left: 8px; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
@@ -137,7 +140,6 @@
       <div class="pick" id="pagePick"></div>
       <h3 id="stateLabel"></h3>
       <div class="pick" id="statePick"></div>
-      <div id="changeList"></div>
     </div>
   </aside>
 
@@ -155,7 +157,10 @@
       </div>
     </div>
     <div id="sideGrid" hidden></div>
-    <iframe id="stage" title="被设计的页面" sandbox="allow-scripts"></iframe>
+    <div id="single">
+      <div id="stageBox"><iframe id="stage" title="被设计的页面" sandbox="allow-scripts"></iframe></div>
+      <div id="changeList"></div>
+    </div>
   </main>
 
 <script>
@@ -166,6 +171,8 @@
     document.getElementById('sideGrid').hidden = true;
     const stage = document.getElementById('stage');
     stage.hidden = false;
+    document.getElementById('single').hidden = false;
+    document.getElementById('changeList').replaceChildren();
     window.stageLaidOut = false;
     stage.className = '';
     Object.assign(stage.style, { width: '', height: '', transform: '', marginLeft: '' });
@@ -205,11 +212,11 @@
      states：这页的状态或步骤，每项有 id、name、html（框里的内容）。
        html 各方案相同时写字符串；不同时写 { 方案id: 内容 }，比如 { a: '...', b: '...' }，每个方案都要写。
 
-   改动标记：外壳按下面的声明在框里画标记、在左栏列出改动，标记不属于正式页面。
+   改动标记：外壳按下面的声明在框里画标记、在框下面列出改动，标记不属于正式页面。
      标的是这次需求相对现在产品的改动（紫色）：给改了的元素加属性
        data-chg="add"：新增；data-chg="mod"：修改，再加 data-was="现在产品里原来的样子"，如 data-was="按钮文字是「提交」"；
        data-chg="del"：删除，在原来的位置放一个空元素 <div data-chg="del" data-note="打印按钮"></div>，外壳把它画成占位条。
-     每个带 data-chg 的元素都要加 data-note="一句描述"，左栏改动列表显示这句话。
+     每个带 data-chg 的元素都要加 data-note="一句描述"，框下面的改动列表显示这句话。
      终端页面写在 <span> 上，如 <span data-chg="mod" data-was="原来写「导出中」" data-note="进度提示改字">…</span>。
      整页都是新加的页面：在页面上写 isNew: true，页面里不写 data-chg。
      填写有误（框里显示「原型填写有误」）：data-chg 的值不是 add、mod、del；
@@ -730,9 +737,10 @@ const PROTOTYPE = {
         const view = node('div', 'side-view', '');
         view.append(frame);
         const cell = node('div', 'side-cell', '');
-        cell.append(head, view);
+        const list = node('div', 'chg-list', '');
+        cell.append(head, view, list);
         if (!hasMarks(page, htmls[i])) reports[scheme.id] = [];
-        return { scheme, frame, cell, scaleLabel, token: tokens[i], scale };
+        return { scheme, frame, cell, list, scaleLabel, token: tokens[i], scale };
       });
       el('sideGrid').replaceChildren(...sideCells.map((cell) => cell.cell));
     }
@@ -754,26 +762,36 @@ const PROTOTYPE = {
         : [changeEntry(change, key)]));
     }
 
-    function renderChangeList() {
-      const { page } = current;
-      const keys = sideCells.length ? sideCells.map((cell) => cell.scheme.id) : [current.scheme.id];
-      const nodes = [];
-      if (page.isNew) {
+    function changeListNodes(key) {
+      if (current.page.isNew) {
         const entry = node('div', 'chg-item', '');
         entry.append(node('span', 'chg-badge', '新增'), node('span', '', '整页新增'));
-        nodes.push(node('h3', '', '本次改动 1 处'), entry);
-      } else if (keys.every((key) => reports[key])) {
-        const total = keys.reduce((sum, key) => sum + reports[key].length, 0);
-        nodes.push(node('h3', '', sideCells.length ? '本次改动' : `本次改动 ${total} 处`));
-        if (!total) {
-          nodes.push(node('p', 'chg-hint', '这个状态没有改动'));
-        } else if (sideCells.length) {
-          sideCells.forEach(({ scheme }) => nodes.push(node('div', 'chg-seg', `${scheme.label} · ${reports[scheme.id].length} 处`), ...changeNodes(reports[scheme.id], scheme.id)));
-        } else {
-          nodes.push(...changeNodes(reports[keys[0]], keys[0]));
-        }
+        return [node('h3', '', '本次改动 1 处'), entry];
       }
-      el('changeList').replaceChildren(...nodes);
+      const list = reports[key];
+      if (!list) return [];
+      if (!list.length) return [node('p', 'chg-hint', '这个状态没有改动')];
+      return [node('h3', '', `本次改动 ${list.length} 处`), ...changeNodes(list, key)];
+    }
+
+    function equalizeLists() {
+      const lists = sideCells.map((cell) => cell.list);
+      lists.forEach((list) => { list.style.height = ''; });
+      const area = el('sideGrid').clientHeight;
+      const cap = area ? area * 0.25 : Infinity;
+      const content = Math.max(0, ...lists.map((list) => list.scrollHeight || 0));
+      const height = `${Math.min(content, cap)}px`;
+      lists.forEach((list) => { list.style.height = height; });
+    }
+
+    function renderChangeList() {
+      if (sideCells.length) {
+        el('changeList').replaceChildren();
+        sideCells.forEach((cell) => cell.list.replaceChildren(...changeListNodes(cell.scheme.id)));
+        equalizeLists();
+      } else {
+        el('changeList').replaceChildren(...changeListNodes(current.scheme.id));
+      }
     }
 
     function render(carry = 'none') {
@@ -821,6 +839,7 @@ const PROTOTYPE = {
       renderTitle(stageScale);
       el('sideGrid').hidden = !side;
       el('stage').hidden = side;
+      el('single').hidden = side;
       el('stage').srcdoc = doc;
       renderChangeList();
     }
@@ -862,6 +881,7 @@ const PROTOTYPE = {
     window.addEventListener('resize', () => {
       if (sideCells.length) {
         if (layoutSideCells()) sideCells.forEach((cell) => tellFrame(cell.frame, { scale: cell.scale }));
+        equalizeLists();
       } else if (window.stageLaidOut) {
         const before = stageScale;
         stageScale = layoutStage();

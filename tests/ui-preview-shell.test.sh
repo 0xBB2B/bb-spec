@@ -909,7 +909,7 @@ group('结构与样式（按区块）', () => {
   const at = (needle, from = 0) => HTML.indexOf(needle, from);
   ok(at('<aside') >= 0 && at('<aside') < at('<main>'), '<aside 在 <main> 之前');
   ok(at('class="frame-bar"') >= 0 && at('class="frame-bar"') < at('id="stage"'), 'frame-bar 在 stage 之前');
-  ok(/<iframe[^>]*><\/iframe>\s*<\/main>/.test(HTML), 'stage 是 main 的最后一个子元素：框下面没有说明区');
+  ok(at('id="stage"') < at('id="changeList"') && at('id="changeList"') < at('</main>'), '框下面是改动列表：#changeList 在 #stage 之后、main 之内');
   ok(!HTML.includes('class="dock"') && !HTML.includes('id="dock"'), 'HTML 里没有 dock');
   const side = [aside.indexOf('id="sideTitle"'), aside.indexOf('id="schemeCurrent"'), aside.indexOf('id="pagePick"')];
   ok(side.every((i, k) => i >= 0 && (k === 0 || i > side[k - 1])), `左栏里 sideTitle、schemeCurrent、pagePick 依次出现：${side}`);
@@ -1586,7 +1586,7 @@ group('改动列表：切状态后 N 随当前状态变', () => {
   const a = load(chgData());
   a.pick('statePick', 1);
   settle(a);
-  ok(has(a, '本次改动 0 处'), '无改动状态：「本次改动 0 处」');
+  ok(!has(a, '本次改动'), '无改动状态：不显示标题');
   ok(has(a, '这个状态没有改动'), '无改动状态：「这个状态没有改动」');
   a.pick('statePick', 0);
   settle(a);
@@ -1629,7 +1629,7 @@ group('改动列表：data-round 不触发填写有误、不画标记', () => {
     settle(a);
     ok(!a.broken(), `${html}：不报填写有误`);
     eq(a.txt('frameTitle'), '页 · 态', `${html}：框标题正常`);
-    ok(has(a, '本次改动 0 处'), `${html}：不进改动列表`);
+    ok(has(a, '这个状态没有改动') && !has(a, '本次改动'), `${html}：不进改动列表`);
     ok(!a.srcdoc().includes('#6366F1'), `${html}：不画标记`);
   });
 });
@@ -2015,11 +2015,9 @@ group('并排：改动标记与改动列表', () => {
   const cells = cellsOf(a);
   eq(cells.length, 3, '有改动的状态也是 3 格');
   ok(C(cells, 0).f.srcdoc.includes('#6366F1') && C(cells, 1).f.srcdoc.includes('#6366F1'), '有改动的格带标记样式');
-  ok(walkAll(a).some((e) => norm(e) === '本次改动'), '并排时标题只写「本次改动」');
-  ok(!/本次改动 \d/.test(listText(a)), '标题不带总数');
-  ok(has(a, '方案 A · 2 处'), '按方案分段：「方案 A · 2 处」');
-  ok(has(a, '方案 B · 1 处'), '按方案分段：「方案 B · 1 处」');
-  ok(entryEl(a, 'A块二') && norm(entryEl(a, 'A块二')).includes('修改'), '每段列明细');
+  ok(walkAll(a).some((e) => norm(e) === '本次改动 2 处') && walkAll(a).some((e) => norm(e) === '本次改动 1 处'), '并排时每格列表各写自己的标题「本次改动 2 处」「本次改动 1 处」');
+  ok(!/·\s*\d+\s*处/.test(listText(a)), '不按方案分段：没有「<短名> · N 处」');
+  ok(entryEl(a, 'A块二') && norm(entryEl(a, 'A块二')).includes('修改'), '每格列明细');
   const before = cells.map((c) => c.win.sent.length);
   if (entryEl(a, 'A块二')) entryEl(a, 'A块二').click();
   ok(C(cells, 0).win.sent.length > before[0], '点 A 段的条目：A 格收到定位消息');
@@ -2030,7 +2028,6 @@ group('并排：改动标记与改动列表', () => {
   zoomButtons(a)[1]?.click();
   cellsOf(a);
   ok(has(a, '本次改动 1 处'), '单个视图：标题是本方案的改动数');
-  ok(!has(a, '方案 A · '), '单个视图不再分段');
   ok(!!entryEl(a, 'B块一') && !has(a, 'A块一'), '单个视图只列这个方案的条目');
 });
 
@@ -2390,7 +2387,7 @@ group('填写有误之后旧格子晚到的消息不被接受', () => {
   const b = loadRaw(mkSide(SIDE3));
   b.pick('statePick', 2);
   const cb = cellsOf(b);
-  ok(has(b, '方案 A · 2 处'), '出错前左栏有改动列表');
+  ok(has(b, '本次改动 2 处'), '出错前有改动列表');
   b.fireError('boom');
   const snap2 = snapshot(b, cb);
   const mark = C(cb, 0).fr.posts.length;
@@ -2404,7 +2401,7 @@ group('填写有误之后旧格子晚到的消息不被接受', () => {
   b.pick('statePick', 2);
   const again = cellsOf(b);
   eq(again.length, 3, '再点有改动的状态，仍是 3 格');
-  ok(has(b, '方案 A · 2 处') && has(b, '方案 B · 1 处'), '新格子的改动回报正常进左栏');
+  ok(has(b, '本次改动 2 处') && has(b, '本次改动 1 处'), '新格子的改动回报正常进列表');
 });
 
 group('改动标记：角标带无障碍标签', () => {
@@ -2882,6 +2879,238 @@ group('设计宽度：拉伸窗口，滚动位置不变', () => {
       eq([c.fr.lastScroll(), c.fr.scrolls.length], before[i], `${name}：第 ${i + 1} 框滚动位置和滚动次数不变`);
     });
   });
+});
+const inAside = (e) => chainOf(e).some((n) => ['sideTitle', 'schemeCurrent', 'pagePick', 'statePick', 'stateLabel'].includes(n.id));
+const titlesOf = (a, text) => walkAll(a).filter((e) => norm(e) === text && !e.children.some((c) => norm(c) === text));
+const listBoxOf = (a, title, notes) => {
+  const t = titlesOf(a, title)[0];
+  return t && chainOf(t).find((n) => notes.every((s) => norm(n).includes(s)));
+};
+const heightOfList = (box, other) => {
+  const stop = chainOf(box).find((n) => n !== box && other && norm(n).includes(norm(other)));
+  const chain = chainOf(box).slice(0, stop ? chainOf(box).indexOf(stop) : undefined);
+  const h = chain.map((n) => n.style.height || n.style.minHeight).find((v) => pxOf(v) > 0);
+  return h;
+};
+const bulk = (n, tag) => Array.from({ length: n }, (_, i) => `<p data-chg="add" data-note="${tag}块${i + 1}">x</p>`).join('');
+const mk2Chg = (extra) => {
+  const d = mkSide(SIDE3.slice(0, 2));
+  d.pages[0].states[2].html = { a: '<p>SIDE_A</p>' + bulk(2, 'A'), b: '<p>SIDE_B</p>' + bulk(5, 'B') };
+  if (extra) d.pages[0].states.push(extra);
+  return d;
+};
+
+group('改动列表在框下面：左栏没有改动列表', () => {
+  const aside = (/<aside[\s\S]*?<\/aside>/.exec(HTML) || [''])[0];
+  ok(!aside.includes('id="changeList"'), '<aside> 里没有 id="changeList"');
+  ok(!aside.includes('本次改动'), '<aside> 里没有「本次改动」');
+  const at = (s) => HTML.indexOf(s);
+  ok(at('id="changeList"') > at('id="stage"') && at('id="changeList"') < at('</main>'), '#changeList 在 #stage 后面、<main> 里面');
+  const a = load(chgData());
+  settle(a);
+  eq(walkAll(a).filter((e) => inAside(e) && /本次改动|chg-/.test(norm(e) + String(e.className || ''))).length, 0, '运行时左栏里没有改动标题和条目');
+  ok(titlesOf(a, '本次改动 3 处').length === 1 && !inAside(titlesOf(a, '本次改动 3 处')[0]), '标题「本次改动 3 处」只有一个，不在左栏');
+  ok(chainOf(titlesOf(a, '本次改动 3 处')[0] || a.$('stage')).includes(a.$('changeList')), '标题在 #changeList 里');
+});
+
+group('改动列表在框下面：填写区说明', () => {
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  ['在框下面列出改动', '框下面的改动列表显示这句话'].forEach((p) => ok(fill.includes(p), `含「${p}」`));
+  ['在左栏列出改动', '左栏改动列表'].forEach((p) => ok(!fill.includes(p), `不含「${p}」`));
+});
+
+group('改动列表在框下面：单个视图无改动只占一行、整页新增', () => {
+  const a = load(chgData());
+  a.pick('statePick', 1);
+  settle(a);
+  eq(norm(a.$('changeList')), '这个状态没有改动', '列表只有一行「这个状态没有改动」');
+  eq(titlesOf(a, '本次改动 0 处').length, 0, '没有标题');
+  a.pick('pagePick', 1);
+  settle(a);
+  eq(norm(a.$('changeList')).replace(/\s+/g, ''), '本次改动1处新增整页新增', '整页新增：标题加一条「新增 整页新增」');
+  ok(!canClick(entryEl(a, '整页新增')), '这一条不可点');
+});
+
+group('改动列表在框下面：单个视图只列当前方案、页面、状态', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  a.pick('schemePick', 0);
+  pump(a, cellsOf(a));
+  const list = () => norm(a.$('changeList'));
+  ok(list().includes('本次改动 2 处') && list().includes('A块一') && list().includes('A块二') && !list().includes('B块一'), `方案 A：只列自己的 2 条，实际 ${list()}`);
+  a.pick('schemePick', 1);
+  pump(a, cellsOf(a));
+  ok(list().includes('本次改动 1 处') && list().includes('B块一') && !list().includes('A块'), `切到方案 B 后跟着换，实际 ${list()}`);
+  a.pick('statePick', 0);
+  pump(a, cellsOf(a));
+  eq(list(), '这个状态没有改动', '切到无改动的状态后跟着换');
+});
+
+const contentHeight = (root) => {
+  let h = 0;
+  const rec = (n) => n.children.forEach((c) => {
+    if (c.tagName === 'H3' || c.tagName === 'P') h += 22;
+    else if (c.tagName === 'BUTTON' || /(^|\s)chg-item(\s|$)/.test(String(c.className))) h += 28;
+    if (c.tagName !== 'BUTTON') rec(c);
+  });
+  rec(root);
+  return h;
+};
+const withContentHeights = (fn) => {
+  Object.defineProperty(El.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return contentHeight(this); },
+    set(v) { Object.defineProperty(this, 'scrollHeight', { value: v, writable: true, configurable: true }); },
+  });
+  try { fn(); } finally { delete El.prototype.scrollHeight; }
+};
+group('改动列表在框下面：并排每格下面各一条列表', () => {
+  withContentHeights(() => {
+    const a = loadRaw(mk2Chg());
+    a.pick('statePick', 2);
+    const cells = cellsOf(a);
+    eq(cells.length, 2, '2 格');
+    const A = listBoxOf(a, '本次改动 2 处', ['A块1', 'A块2']);
+    const B = listBoxOf(a, '本次改动 5 处', ['B块1', 'B块5']);
+    ok(!!A && !!B, '两格各有自己的标题「本次改动 2 处」「本次改动 5 处」');
+    ok(A && !/B块/.test(norm(A)), 'A 格列表不含方案 B 的条目');
+    ok(B && !/A块/.test(norm(B)), 'B 格列表不含方案 A 的条目');
+    ok(!/·\s*\d+\s*处/.test(listText(a)), '不出现「<短名> · N 处」分段行');
+    [[A, 0], [B, 1]].forEach(([box, i]) => {
+      const col = chainOf(cells[i].f).find((n) => box && norm(n).includes(norm(box)));
+      ok(!!col && !(i === 0 ? /B块/ : /A块/).test(norm(col)), `第 ${i + 1} 格的页面和它的列表在同一列里，不含另一格的列表`);
+    });
+    const hA = A && heightOfList(A, B);
+    const hB = B && heightOfList(B, A);
+    ok(hA !== undefined && hA === hB, `两条列表被设成同一个高度值，实际 ${hA} / ${hB}`);
+    if (A) entryEl(a, 'A块2')?.click();
+    ok(cells[0].win.sent.length > 0 && cells[0].win.sent.some((m) => typeof m.locate === 'number'), '点 A 格的条目：A 格收到定位消息');
+  });
+});
+
+group('改动列表在框下面：并排各方案相同只显示一份时只有一条列表', () => {
+  const a = loadRaw(mk2Chg({ id: 'sc', name: '共用', html: '<p data-chg="add" data-note="共用块">x</p>' }));
+  a.pick('statePick', 3);
+  pump(a, cellsOf(a));
+  eq(a.frames().length, 1, '只显示一份页面');
+  eq(titlesOf(a, '本次改动 1 处').length, 1, '只有一个标题');
+  eq(entryCount(a, '共用块'), 1, '条目只出现一次');
+  const b = loadRaw(mk2Chg());
+  b.pick('statePick', 1);
+  pump(b, cellsOf(b));
+  eq(entryCount(b, '这个状态没有改动'), 1, '没有改动时也只有一行说明');
+});
+
+group('改动列表在框下面：标记关着', () => {
+  const d = mk2Chg();
+  d.pages[0].states[2].html = {
+    a: '<p>SIDE_A</p><p data-chg="add" data-note="A新增">x</p><div data-chg="del" data-note="A删除"></div>',
+    b: '<p>SIDE_B</p><p data-chg="add" data-note="B新增一">x</p><p data-chg="mod" data-was="旧" data-note="B修改">y</p>',
+  };
+  const a = loadRaw(d);
+  a.pick('statePick', 2);
+  pump(a, cellsOf(a));
+  flip(a);
+  ok(isDisabled(entryEl(a, 'A删除')), '删除条目 disabled');
+  ok(canClick(entryEl(a, 'A新增')) && canClick(entryEl(a, 'B修改')), '新增、修改条目照常可点');
+  eq(entryCount(a, '标记关着，占位条不显示'), 1, '提示只出现一次');
+  const A = listBoxOf(a, '本次改动 2 处', ['A新增', 'A删除']);
+  ok(A && norm(A).includes('标记关着，占位条不显示'), '提示在含删除条目的那一格列表里');
+});
+
+group('改动列表在框下面：30 处改动时限高并在列表内滚动', () => {
+  const html = bulk(30, 'N');
+  const a = load(oneState(html));
+  settle(a);
+  const first = entryEl(a, 'N块1');
+  ok(!!first, '30 条都列出');
+  eq(walkAll(a).filter((e) => /^新增N块\d+$/.test(norm(e)) && canClick(e)).length, 30, '30 条都可点');
+  const chain = chainOf(first || a.$('stage'));
+  const upto = chain.slice(0, chain.indexOf(a.$('changeList')) + 1);
+  const decls = upto.map(declsOf).join(';');
+  ok(upto.length > 1 && /overflow(-y)?\s*:\s*(auto|scroll)/.test(decls), '列表可在内部上下滚动（overflow-y: auto）');
+  ok(/max-height\s*:[^;]*(25%|25vh|0?\.25)/.test(decls), '最高为区域高度的 25%（max-height）');
+});
+
+group('改动列表在框下面：有改动列表时设计宽度排版和缩放仍成立', () => {
+  const d = wData([wPage('d', '电脑页', { width: 1280, states: [{ id: 'x', name: '态', html: bulk(3, 'W') }] })]);
+  const a = openSingle(1440, null, d);
+  settle(a);
+  eq(a.$('stage').style.width, '1280px', '按设计宽度排版');
+  approx(scaleOf(a.$('stage')), boxOf(1440) / 1280, 0.001, '缩放');
+  a.resize(2560);
+  eq(scaleOf(a.$('stage')), 1, '拉伸后重算缩放');
+  eq(titlesOf(a, '本次改动 3 处').length, 1, '列表仍在');
+});
+const sideLists = (a) => {
+  const hints = titlesOf(a, '这个状态没有改动').map((h) => h.parent);
+  const A = listBoxOf(a, '本次改动 2 处', ['A块1']);
+  const B = listBoxOf(a, '本次改动 5 处', ['B块1']);
+  return { hints, A, B };
+};
+
+group('改动列表在框下面：并排同高等于条数最多那格的内容高度', () => {
+  withContentHeights(() => {
+    const a = loadRaw(mk2Chg(), null, 1440);
+    a.$('sideGrid').clientHeight = 2000;
+    a.pick('statePick', 2);
+    pump(a, cellsOf(a));
+    const { A, B } = sideLists(a);
+    ok(!!A && !!B, '两格列表都在');
+    eq([contentHeight(A), contentHeight(B)], [78, 162], '假内容高度：2 条 78、5 条 162');
+    eq([A && A.style.height, B && B.style.height], ['162px', '162px'], '两格列表高度都等于内容最多那格的 162px，没超上限');
+
+    const b = loadRaw(mk2Chg(), null, 1440);
+    b.$('sideGrid').clientHeight = 2000;
+    b.pick('statePick', 0);
+    pump(b, cellsOf(b));
+    const hints = titlesOf(b, '这个状态没有改动').map((h) => h.parent);
+    eq(hints.length, 2, '两格都没有改动：各一行说明');
+    eq(hints.map((l) => l.style.height), ['22px', '22px'], '两格都没有改动时高度就是内容高度 22px，不是更大的固定值');
+  });
+});
+
+group('改动列表在框下面：窗口高度变小后并排列表重新对齐到上限', () => {
+  withContentHeights(() => {
+    const a = loadRaw(mk2Chg(), null, 1440);
+    a.$('sideGrid').clientHeight = 2000;
+    a.pick('statePick', 2);
+    pump(a, cellsOf(a));
+    const before = sideLists(a);
+    eq([before.A.style.height, before.B.style.height], ['162px', '162px'], '区域高时都是 162px');
+    a.$('sideGrid').clientHeight = 400;
+    a.resize(1440);
+    const after = sideLists(a);
+    eq([after.A.style.height, after.B.style.height], ['100px', '100px'], '区域高度 400 → 上限 100px，两格都等于新的上限');
+    a.$('sideGrid').clientHeight = 2000;
+    a.resize(1440);
+    const back = sideLists(a);
+    eq([back.A.style.height, back.B.style.height], ['162px', '162px'], '区域变高后回到内容高度');
+  });
+});
+
+group('改动列表在框下面：报错页下面不留旧改动列表', () => {
+  const bad = { id: 'bad', name: '缺方案', html: { a: '<p>only a</p>' } };
+  const a = loadRaw(mk2Chg(bad));
+  a.pick('schemePick', 0);
+  a.pick('statePick', 2);
+  pump(a, cellsOf(a));
+  ok(norm(a.$('changeList')).includes('本次改动 2 处'), '出错前单个视图列表显示「本次改动 2 处」');
+  a.pick('statePick', 3);
+  sideToggleEl(a)?.click();
+  eq(a.txt('frameTitle'), '原型填写有误', '开并排后并排渲染出错：标题');
+  eq(norm(a.$('changeList')), '', '#changeList 为空');
+  ok(!has(a, '本次改动'), '没有「本次改动」');
+  eq(walkAll(a).filter((e) => canClick(e) && /^(新增|修改|删除)/.test(norm(e))).length, 0, '没有可点的改动条目');
+
+  const b = loadRaw(mk2Chg());
+  b.pick('schemePick', 0);
+  b.pick('statePick', 2);
+  pump(b, cellsOf(b));
+  ok(norm(b.$('changeList')).includes('本次改动 2 处'), '运行时报错前列表显示');
+  b.fireError('boom');
+  eq(b.txt('frameTitle'), '原型填写有误', '运行时报错：标题');
+  eq(norm(b.$('changeList')), '', '运行时报错：#changeList 为空');
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF
