@@ -8,7 +8,7 @@ description: 新增共用脚本 gh-account.sh：按记录或写权限选 gh 账�
 提供一个 /git-push 和 /git-clone 共用的脚本：给出远程地址就能选出该用哪个 gh 账号，能把选中的账号记进仓库本地 git 配置，并能以指定账号执行任意 gh / git 命令，全程不改 gh 的全局当前账号。
 
 ## 业务规则（来源：PRD 01-push-account、02-clone-account）
-- 只处理 github.com：远程地址的主机不是 `github.com`（GitLab、自建站点等）→ 输出 `skip`，调用方照原流程走
+- 只处理 github.com：取 token、查权限都显式指定主机 github.com，不受环境变量 `GH_HOST` 影响；远程地址的主机不是 `github.com`（GitLab、自建站点等）→ 输出 `skip`，调用方照原流程走
 - 有记录时：仓库本地 git 配置 `bb-spec.gh-account` 有值，且这个账号仍在 gh 已登录的 github.com 账号里、对该仓库 `permissions.push` 为 true → 直接选它，不查其他账号
 - 没有记录或记录失效：按 `gh auth status` 列出的顺序逐个查每个账号对该仓库的权限
   - 恰好 1 个能写 → 选它；给了仓库目录时写进记录（覆盖旧值）
@@ -74,14 +74,14 @@ run：以 <账号> 身份执行 -- 后面的命令，退出码、stdout、stderr
 # 在已有 GIT_CONFIG_COUNT 的基础上追加两条（没有则从 0 开始），只对本次进程生效：
 credential.https://github.com.helper =                       # 先清空已有的 github.com 凭据助手
 credential.https://github.com.helper = !f(){ test "$1" = get && echo username=x-access-token && echo "password=$GH_TOKEN"; }; f
-# 同时导出 GH_TOKEN=<gh auth token -u <账号> 的输出>
+# 同时导出 GH_TOKEN=<gh auth token --hostname github.com -u <账号> 的输出>
 ```
 
 ### 脚本依赖的 gh 调用（测试桩按这几种参数模拟）
 ```text
 gh auth status --json hosts --jq '.hosts["github.com"][]?.login'   # 已登录账号，每行一个；命令退出码非 0 时仍读 stdout
-gh auth token -u <账号>                                             # 取 token
-gh api repos/<owner>/<repo> --jq .permissions.push                  # 环境变量 GH_TOKEN 已设为该账号 token；输出 true/false，失败时 stderr 含 "HTTP 401" / "HTTP 403" / "HTTP 404"
+gh auth token --hostname github.com -u <账号>                       # 取 token
+gh api repos/<owner>/<repo> --hostname github.com --jq .permissions.push   # 环境变量 GH_TOKEN 已设为该账号 token；输出 true/false，失败时 stderr 含 "HTTP 401" / "HTTP 403" / "HTTP 404"
 ```
 
 ## 函数清单
