@@ -94,6 +94,15 @@ for pair in "git@github-work:own/rep.git|own/rep" "git@work:own/rep.git|own/rep"
   if [[ "$(cat "$STUB_ARGS")" == "pr view 5 --repo ${pair##*|} "* ]]; then pass; else fail "gh 参数不对 ${pair%%|*}：$(cat "$STUB_ARGS")"; fi
 done
 
+echo "=== 推送地址优先 ==="
+PUSH_REPO="$FIXROOT/push-repo"
+git init -q "$PUSH_REPO" && git -C "$PUSH_REPO" remote add origin https://github.com/fetch/rep.git
+git -C "$PUSH_REPO" remote set-url --push origin https://github.com/push/rep.git
+: > "$STUB_ARGS"
+out=$(run "$PUSH_REPO" "$GH_JSON" 5 2>/dev/null || true)
+if [[ "$out" == "$(lines merged abc none)" ]]; then pass; else fail "推送地址用例输出：[$out]"; fi
+if [[ "$(cat "$STUB_ARGS")" == "pr view 5 --repo github.com/push/rep "* ]]; then pass; else fail "应按推送地址取 push/rep：$(cat "$STUB_ARGS")"; fi
+
 echo "=== 指定 remote ==="
 case_of "upstream 是 GitHub" "$GL_REPO" '{"state":"MERGED","mergeCommit":{"oid":"u1"},"mergeable":"UNKNOWN","mergeStateStatus":"UNKNOWN","statusCheckRollup":[]}' "$(lines merged u1 none)" 3 upstream
 if [[ "$(cat "$STUB_ARGS")" == "pr view 3 --repo github.com/up/r "* ]]; then pass; else fail "gh 参数不对：$(cat "$STUB_ARGS")"; fi

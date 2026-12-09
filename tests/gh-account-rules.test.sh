@@ -138,7 +138,12 @@ has "$CLONE_SKILL" '| `readonly=<账号>` | HTTPS 地址用这个账号 clone；
 has "$CLONE_SKILL" '| `denied` | SSH 地址照原样 `git clone`，不 record、不报告；HTTPS 地址不 clone、不建目录；'
 has "$CLONE_SKILL" '多 repo 工作区模式先对所有地址跑完 select，没有 HTTPS 地址的 `denied` 和报错才建父目录'
 lacks "$CLONE_SKILL" '没有 `denied` 和报错才建父目录'
-has "$PUSH_CREATE_PR" '步骤 1.5 输出了账号时就是 GitHub，包括 `git@github-work:o/r` 这类 SSH 主机别名地址；`<owner/repo>` 用 `${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh slug "$(git remote get-url origin)"` 的输出'
+has "$PUSH_CREATE_PR" '步骤 1.5 输出了账号时就是 GitHub，包括 `git@github-work:o/r` 这类 SSH 主机别名地址；`<owner/repo>` 用 `${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh slug "$(git remote get-url --push origin)"` 的输出'
+has "$PUSH_CREATE_PR" '根据 `git remote get-url --push origin` 判断平台'
+has "$PUSH_CREATE_PR" 'gh-account.sh slug "$(git remote get-url --push origin)"'
+lacks "$PUSH_DIR" 'git remote get-url origin'
+lacks "$PUSH_DIR" 'git remote get-url "$REMOTE"'
+
 echo
 echo "通过 ${PASS}，失败 ${FAIL}"
 [ "$FAIL" -eq 0 ] || exit 1

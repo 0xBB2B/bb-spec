@@ -8,7 +8,7 @@ set -euo pipefail
 
 NUM="${1:?用法：pr-status.sh <编号> [remote]}"
 REMOTE="${2:-origin}"
-URL=$(git remote get-url "$REMOTE")
+URL=$(git remote get-url --push "$REMOTE")
 
 GH_JQ='
 (.state | ascii_downcase) as $s
