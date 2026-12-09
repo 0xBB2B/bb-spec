@@ -8,6 +8,8 @@ PUSH_SKILL="$PUSH_DIR/SKILL.md"
 PUSH_REF="$PUSH_DIR/references/gh-account.md"
 PUSH_CREATE_PR="$PUSH_DIR/references/create-pr.md"
 PUSH_HANDLE_PR="$PUSH_DIR/references/handle-pr.md"
+CLONE_DIR="$ROOT/plugins/bb-spec-workflow/skills/git-clone"
+CLONE_SKILL="$CLONE_DIR/SKILL.md"
 PASS=0
 FAIL=0
 
@@ -96,6 +98,37 @@ done
 lacks "$PUSH_DIR" 'gh-account.sh run'
 lacks "$PUSH_DIR" 'gh auth switch -u'
 lacks "$PUSH_DIR" '-u <账号>) '
+
+echo
+echo "[git-clone 选账号规则]"
+has "$CLONE_SKILL" 'allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)'
+has "$CLONE_SKILL" 'clone 前按写权限选定 gh 账号并记进新仓库（不切全局账号）'
+has "$CLONE_SKILL" '### 选 GitHub 账号'
+before "$CLONE_SKILL" '## 3. 执行 clone' '### 选 GitHub 账号'
+before "$CLONE_SKILL" '### 选 GitHub 账号' '### 单 repo 模式'
+has "$CLONE_SKILL" 'gh-account.sh select <url>'
+has "$CLONE_SKILL" 'gh-account.sh record <clone 出来的目录> <账号>'
+has "$CLONE_SKILL" '| `readonly=<账号>` | 用这个账号 clone，不 record |'
+has "$CLONE_SKILL" '这个地址不 clone、不建目录'
+has "$CLONE_SKILL" '选项只列这几个账号'
+has "$CLONE_SKILL" '用 `gh auth login` 登录对这个仓库有权限的账号后，重跑 /git-clone'
+has "$CLONE_SKILL" '自动选中时不输出额外文字'
+has "$CLONE_SKILL" 'GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) gh repo clone --no-upstream <url> <目标目录>'
+has "$CLONE_SKILL" 'SSH 地址照原样 `git clone`'
+has "$CLONE_SKILL" '不得把 clone 命令写成以插件 `scripts/` 下的脚本开头的包装形式'
+has "$CLONE_SKILL" '全程不执行 `gh auth switch`、`gh auth login`、`gh auth logout`'
+has "$CLONE_SKILL" '没有 `denied` 和报错才建父目录'
+has "$CLONE_SKILL" '每个成员仓库各自 record'
+has "$CLONE_SKILL" '单 repo 模式是 `<target>`'
+has "$CLONE_SKILL" '没给就取 URL 最后一段去掉 `.git`'
+has "$CLONE_SKILL" 'record 的目录就是这个目标目录'
+has "$CLONE_SKILL" '| `skip` | 地址不在 github.com 上，照下面的命令原样 clone |'
+has "$CLONE_SKILL" '按下面「任一失败停下报告」处理'
+has "$CLONE_SKILL" '| 退出码非 0 | 停下，把 stderr 原文报告给用户 |'
+has "$CLONE_SKILL" '用选中的账号 clone，成功后同样 record'
+lacks "$CLONE_DIR" 'gh repo clone <url>'
+lacks "$CLONE_DIR" 'gh-account.sh run'
+lacks "$CLONE_DIR" '-u <账号>) '
 
 echo
 echo "通过 ${PASS}，失败 ${FAIL}"
