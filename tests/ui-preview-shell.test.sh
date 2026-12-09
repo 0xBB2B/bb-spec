@@ -1429,7 +1429,13 @@ const richFrame = (srcdoc, opts = {}) => {
   doc.head = stubEl('head');
   doc.readyState = 'complete';
   const created = [];
-  doc.createElement = (t) => { const e = stubEl(t); created.push(e); return e; };
+  doc.createElement = (t) => {
+    const e = stubEl(t);
+    const plain = e.getBoundingClientRect;
+    e.getBoundingClientRect = () => (opts.rectOf && opts.rectOf(e)) || plain();
+    created.push(e);
+    return e;
+  };
   const height = opts.height ?? 3000;
   const scrolls = [];
   const maxScroll = () => Math.max(0, height - ctx.innerHeight);
@@ -1450,7 +1456,7 @@ const richFrame = (srcdoc, opts = {}) => {
   doc.scrollingElement = doc.documentElement;
   Object.assign(doc.body, { style: {}, appendChild: (x) => { x.parent = doc.body; return x; }, append: (x) => x, querySelectorAll: query, querySelector: (s) => query(s)[0] || null });
   const ctx = {
-    document: doc, console, parent, top: parent, innerWidth: 1000, innerHeight: opts.innerHeight ?? 800, scrollX: 0, scrollY: 0,
+    document: doc, console, parent, top: parent, innerWidth: opts.innerWidth ?? 1000, innerHeight: opts.innerHeight ?? 800, scrollX: 0, scrollY: 0,
     scrollTo: (x, y) => moveTo(typeof x === 'object' ? x.top : y), scroll: (x, y) => moveTo(typeof x === 'object' ? x.top : y), getComputedStyle: () => ({}), requestAnimationFrame() { return 0; }, cancelAnimationFrame() {},
     setTimeout() { return 0; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
@@ -2102,6 +2108,122 @@ group('单个视图：旧框迟到的滚动上报不改新框位置', () => {
   a.pick('schemePick', 1);
   const next = cellsOf(a);
   eq(C(next, 0).fr.lastScroll(), 0, '切状态后旧上报迟到，新框初始位置仍是 0');
+});
+const styleOf = (srcdoc) => [...srcdoc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const rulesOf = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ parts: m[1].split(',').map((x) => x.trim()), body: m[2] }));
+const declOf = (body, prop) => {
+  const all = [...body.matchAll(new RegExp('(?:^|[;\\s])' + prop + ':\\s*([^;]+)', 'g'))];
+  return all.length ? all[all.length - 1][1].trim() : null;
+};
+const displayOf = (css, selector) => {
+  const hits = rulesOf(css).filter((r) => r.parts.includes(selector)).map((r) => declOf(r.body, 'display')).filter(Boolean);
+  return hits.length ? hits[hits.length - 1] : null;
+};
+
+group('改动标记：删除占位条是行内小条', () => {
+  const a = load(chgData());
+  const css = styleOf(a.srcdoc());
+  eq(displayOf(css, '[data-chg="del"]'), 'inline-block', '本次删除占位条 display');
+  eq(displayOf(css, '[data-round="del"]'), 'inline-block', '本轮删除占位条 display');
+  const t = load(chgData());
+  t.pick('pagePick', 2);
+  eq(displayOf(styleOf(t.srcdoc()), '[data-chg="del"]'), 'inline-block', '终端页占位条也只和文字一样宽');
+});
+
+group('改动标记：悬停或聚焦的角标提到最上层', () => {
+  const a = load(chgData());
+  const css = styleOf(a.srcdoc());
+  const raised = rulesOf(css).some((r) => r.parts.some((x) => /:(hover|focus|focus-within)/.test(x) && /mk-|badge/.test(x)) && Number(declOf(r.body, 'z-index')) > 0);
+  const fr = richFrame(a.srcdoc());
+  const badges = fr.created.filter((e) => ['新增', '修改'].includes(String(e.textContent)));
+  const [first, second] = badges;
+  if (second) (second.listeners.focus || []).forEach((f) => f({ type: 'focus', target: second }));
+  const byScript = !!second && Number(second.style.zIndex) > Number(first.style.zIndex || 0);
+  ok(raised || byScript, '悬停或聚焦的角标有提层规则（样式里 z-index 或聚焦后 style.zIndex 高于其他角标）');
+});
+
+group('改动标记：提示折到角标下面时宽度按剩余空间收窄', () => {
+  const a = load(chgData());
+  const below = rulesOf(styleOf(a.srcdoc())).filter((r) => r.parts.some((x) => x.includes('mk-below')));
+  ok(below.length > 0 && below.every((r) => !/^\d+px$/.test(declOf(r.body, 'width') || '')), '折到下面的提示样式里没有写死的 px 宽度');
+  const rectOf = (e) => {
+    const text = String(e.textContent);
+    if (/^(原来|上一版)：/.test(text)) return { top: 0, left: 0, right: 220, bottom: 18, width: 220, height: 18 };
+    if (text === '修改' || text === '本轮·修改') return { top: 100, left: 150, right: 250, bottom: 118, width: 100, height: 18 };
+    return null;
+  };
+  const fr = richFrame(a.srcdoc(), { innerWidth: 300, rectOf });
+  const badge = fr.created.find((e) => String(e.textContent) === '修改');
+  const tip = fr.created.find((e) => /^原来：/.test(String(e.textContent)));
+  ok(!!badge && !!tip, '框里有「修改」角标和提示');
+  if (badge) (badge.listeners.focus || []).forEach((f) => f({ type: 'focus', target: badge }));
+  const limit = tip ? parseFloat(tip.style.width || tip.style.maxWidth) : NaN;
+  ok(limit > 0 && limit <= 300 - 150, `提示宽度不超过页面宽度减角标左边（150），实际 ${tip && (tip.style.width || tip.style.maxWidth)}`);
+});
+
+group('并排：每一格外面有 1px 虚线框', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  const rules = rulesOf((/<style>([\s\S]*?)<\/style>/.exec(HTML) || ['', ''])[1]);
+  const framed = (e) => {
+    const own = ['border', 'outline'].some((k) => /1px\s+dashed/.test(String(e.style[k] || '')));
+    const tokens = String(e.className || '').split(/\s+/).filter(Boolean).map((t) => '.' + t);
+    const byCss = rules.some((r) => r.parts.some((x) => tokens.includes(x) || (e.id && x === '#' + e.id))
+      && ['border', 'outline'].some((k) => /1px\s+dashed/.test(declOf(r.body, k) || '')));
+    return own || byCss;
+  };
+  const cells = a.frames();
+  eq(cells.length, 3, '3 格');
+  cells.forEach((f, i) => {
+    const chain = [];
+    for (let n = f.parent; n; n = n.parent) chain.push(n);
+    ok(chain.some(framed), `第 ${i + 1} 格有不被缩小的外层容器带 1px 虚线框`);
+  });
+});
+group('改动标记：提示盒子含内边距、占位条与原型一致', () => {
+  const css = styleOf(load(chgData()).srcdoc());
+  const tipRules = rulesOf(css).filter((r) => r.parts.includes('.mk-tip'));
+  ok(tipRules.some((r) => declOf(r.body, 'box-sizing') === 'border-box'), '.mk-tip 自带 box-sizing: border-box');
+  ['[data-chg="del"]', '[data-round="del"]'].forEach((sel) => {
+    const rs = rulesOf(css).filter((r) => r.parts.includes(sel));
+    const last = (prop) => { const v = rs.map((r) => declOf(r.body, prop)).filter(Boolean); return v.length ? v[v.length - 1] : null; };
+    eq(last('vertical-align'), 'middle', `${sel} 的 vertical-align`);
+    eq(last('white-space'), 'nowrap', `${sel} 的 white-space`);
+    const zero = (v) => v === undefined || /^0(px)?$/.test(v);
+    const margin = (last('margin') || '0').split(/\s+/);
+    ok(zero(margin[0]) && zero(margin[2] ?? margin[0]) && zero(last('margin-top') || '0') && zero(last('margin-bottom') || '0'), `${sel} 没有上下外边距`);
+  });
+});
+
+group('并排：缩放比例不为 1 时提示折到下面的宽度', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  const srcdoc = a.frames()[0].srcdoc;
+  const k = 1 / Number((/"scale":([\d.]+)/.exec(srcdoc) || [])[1]);
+  ok(k > 1.5, `并排的格子里角标按放大倍数反向放大，k=${k}`);
+  const rectOf = (e) => {
+    const text = String(e.textContent);
+    if (/^(原来|上一版)：/.test(text)) return { top: 0, left: 0, right: 220, bottom: 18, width: 220, height: 18 };
+    if (text === '修改') return { top: 100, left: 150, right: 250, bottom: 118, width: 100, height: 18 };
+    return null;
+  };
+  const fr = richFrame(srcdoc, { innerWidth: 300, rectOf });
+  const badge = fr.created.find((e) => String(e.textContent) === '修改');
+  const tip = fr.created.find((e) => /^原来：/.test(String(e.textContent)));
+  if (badge) (badge.listeners.focus || []).forEach((f) => f({ type: 'focus', target: badge }));
+  const width = tip ? parseFloat(tip.style.width || tip.style.maxWidth) : NaN;
+  ok(width > 0 && width * k <= 300 - 150 + 0.5, `提示宽度 × k 不超过页面宽度减角标左边，实际 ${width} × ${k}`);
+});
+
+group('并排：缩小后的页面不被格子边框裁掉', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.frames().forEach((f, i) => {
+    const iw = parseFloat(f.style.width);
+    const scale = Number((/scale\(([\d.]+)\)/.exec(String(f.style.transform)) || [])[1]);
+    let cell = f.parent;
+    while (cell && !cell.style.width) cell = cell.parent;
+    const cw = cell ? parseFloat(cell.style.width) : NaN;
+    ok(iw * scale <= cw - 2 + 0.01, `第 ${i + 1} 格：缩小后宽度 ${iw * scale} 不超过格子内容宽度 ${cw - 2}`);
+  });
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF

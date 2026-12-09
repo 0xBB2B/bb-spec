@@ -99,8 +99,8 @@
   .side-cell-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0 4px; }
   .side-cell-head button { padding: 0 8px; border: 1px solid var(--shell-line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
   .side-cell-head button:hover { border-color: var(--accent); }
-  .side-view { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
-  .side-view iframe { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; outline-offset: 0; }
+  .side-view { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border: 1px dashed var(--accent); }
+  .side-view iframe { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; outline: none; }
   .chg-seg { margin: 10px 0 4px; color: var(--accent); font-weight: 600; }
   .scheme-label { margin-right: 2px; color: var(--shell-muted); }
   .scheme-current { margin: 0 0 10px; color: var(--accent); font-weight: 600; }
@@ -366,18 +366,19 @@ const PROTOTYPE = {
     const MARK_CSS = `
       [data-chg="add"]:not([data-round]), [data-chg="mod"]:not([data-round]) { outline: 2px dashed #6366F1; }
       [data-round="add"], [data-round="mod"] { outline: 2px dotted #0D9488; }
-      [data-chg="del"], [data-round="del"] { display: block; margin: 4px 0; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
+      [data-chg="del"], [data-round="del"] { display: inline-block; vertical-align: middle; white-space: nowrap; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
       [data-chg="del"]::before { content: "已删除：" attr(data-note); }
       [data-round="del"]::before { content: "本轮已删除：" attr(data-note); }
       .mk-layer, .mk-flash-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2147483647; }
       .mk-badge { position: absolute; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font: 12px/18px Menlo, Consolas, monospace; white-space: nowrap; pointer-events: auto; }
       .mk-badge.mk-round { background: #99F6E4; color: #042F2E; }
-      .mk-tip { display: none; position: absolute; top: 0; padding: 0 6px; background: #1E1B4B; color: #C7D2FE; }
+      .mk-tip { display: none; position: absolute; top: 0; box-sizing: border-box; padding: 0 6px; background: #1E1B4B; color: #C7D2FE; }
       .mk-round .mk-tip { background: #042F2E; color: #99F6E4; }
       .mk-show { display: block; }
       .mk-right { left: 100%; margin-left: 6px; white-space: nowrap; }
       .mk-left { right: 100%; margin-right: 6px; white-space: nowrap; }
-      .mk-below { top: 100%; left: 0; width: 220px; margin-top: 4px; white-space: normal; }
+      .mk-badge:hover, .mk-badge:focus { z-index: 1; }
+      .mk-below { top: 100%; left: 0; margin-top: 4px; white-space: normal; }
       .mk-flash { position: absolute; background: rgba(99, 102, 241, .35); opacity: 0; pointer-events: none; animation: mk-flash 1200ms linear both; }
       .mk-flash.mk-round { background: rgba(13, 148, 136, .35); }
       @keyframes mk-flash { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 16.6%, 50%, 83.3% { opacity: 1; } }
@@ -460,10 +461,12 @@ const PROTOTYPE = {
       }
       function showTip(item) {
         item.tip.className = 'mk-tip mk-right mk-show';
+        item.tip.style.width = '';
         const b = item.badge.getBoundingClientRect();
         const w = item.tip.getBoundingClientRect().width;
         const side = b.right + 6 * k + w <= window.innerWidth ? 'mk-right' : b.left - 6 * k - w >= 0 ? 'mk-left' : 'mk-below';
         item.tip.className = 'mk-tip ' + side + ' mk-show';
+        item.tip.style.width = side === 'mk-below' ? (window.innerWidth - b.left - 4) / k + 'px' : '';
       }
       function locate(id) {
         const item = items[id];
@@ -658,7 +661,7 @@ const PROTOTYPE = {
     function renderSideBySide(page, state, theme, scroll) {
       const full = frameWidth();
       sideFull = full;
-      const scale = (full - SIDE_GAP * (schemes.length - 1)) / (schemes.length * full);
+      const scale = (full - 2 * schemes.length - SIDE_GAP * (schemes.length - 1)) / (schemes.length * full);
       const htmls = schemes.map((scheme) => stateHtml(page, state, scheme));
       const tokens = schemes.map((scheme) => tokenOf(page, state, scheme));
       const docs = htmls.map((html, i) => frameDoc(page, html, theme, current.marks, scroll, scale, tokens[i]));
@@ -677,7 +680,7 @@ const PROTOTYPE = {
         const view = node('div', 'side-view', '');
         view.append(frame);
         const cell = node('div', 'side-cell', '');
-        cell.style.width = `${full * scale}px`;
+        cell.style.width = `${full * scale + 2}px`;
         cell.append(head, view);
         if (!hasMarks(page, htmls[i])) reports[scheme.id] = [];
         return { scheme, frame, cell, token: tokens[i] };
