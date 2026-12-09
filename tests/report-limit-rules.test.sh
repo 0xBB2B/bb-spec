@@ -152,7 +152,7 @@ echo "[webview-test-runner：报告字段不新增]"
 lacks "$AG/webview-test-runner.md" '- steps:'
 
 echo "[流程收尾步骤里删细节文件]"
-has_after "$SK/test-webview/SKILL.md" '### 步骤 6' '细节文件'
+has_after "$SK/test-webview/SKILL.md" '### 步骤 6' '删掉 `${CACHE_DIR}/reports/` 下本次产生的细节文件'
 has_after "$SK/revise/SKILL.md" '### 步骤 5' '删掉 `${CACHE_DIR}/reports/` 下本次产生的细节文件'
 lacks_after "$SK/revise/SKILL.md" '### 步骤 4' '删掉 `${CACHE_DIR}/reports/` 下本次产生的细节文件'
 has_after "$SK/git-push/SKILL.md" '## 4.5' '删掉 `${CACHE_DIR}/reports/` 下本次产生的细节文件'
