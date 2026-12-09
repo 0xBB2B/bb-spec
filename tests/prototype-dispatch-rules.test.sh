@@ -137,6 +137,11 @@ lacks '提醒用户刷新' '提醒刷新' '已经对这个原型文件执行过 
   '原型文件第一次生成后' '写了原型文件）' 'show-prototype.sh' '刷新'
 if sed -n '2,/^---$/p' "$PROTO" | grep -Fxq 'allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(stat -f %m *), Bash(stat -c %Y *), Bash(open *), Bash(xdg-open *)'; then pass; else fail "prototype frontmatter allowed-tools 缺少 stat（macOS、Linux）、open、xdg-open 放行"; fi
 
+echo "[description：并排对比]"
+PDESC="$(sed -n '2,/^---$/p' "$PROTO" | grep -E '^description:' || true)"
+if printf '%s\n' "$PDESC" | grep -F -- '默认并排对比' >/dev/null; then pass; else fail "prototype description 缺少：默认并排对比"; fi
+if printf '%s\n' "$PDESC" | grep -F -- '多方案放同一份原型切换' >/dev/null; then fail "prototype description 不应含：多方案放同一份原型切换"; else pass; fi
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

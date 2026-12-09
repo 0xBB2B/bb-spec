@@ -3,9 +3,9 @@
 |---|---|---|---|
 | 01 | 01-shell-change-marks | done | 2026-12-09 |
 | 02 | 02-shell-side-by-side | pending | — |
-| 03 | 03-designer-rules | pending | — |
+| 03 | 03-designer-rules | done | 2026-12-09 |
 ## 当前
-并行组：`02-shell-side-by-side.md`（Test）、`03-designer-rules.md`（Test）。
+并行组：`02-shell-side-by-side.md`（Test）；`03-designer-rules.md` 已完成。
 ## 阻塞
 （无）
 
