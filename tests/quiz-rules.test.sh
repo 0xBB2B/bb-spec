@@ -22,6 +22,18 @@ has() {
   esac
 }
 
+has_in() {
+  local file="$1"
+  local text="$2"
+  local rc=0
+  grep -qF -- "$text" "$file" 2>/dev/null || rc=$?
+  case "$rc" in
+    0) pass ;;
+    1) fail "${file##*/} 缺少：${text}" ;;
+    *) fail "读不到 ${file}" ;;
+  esac
+}
+
 lacks() {
   local text="$1"
   local rc=0
@@ -308,18 +320,18 @@ for t in '下面两行「你选的：<选项简称——说明>」「标准答�
   '「你选的」写用户写的内容，对比段推演用户写的做法' \
   '「我理解错了，现在明白了」' \
   '「这不是我要的」'; do
-  has "$t"
+  has_in "$ASKING" "$t"
 done
 lacks '「解析：<一两句>」'
+has_in "$QUIZ_DIR/references/question-list.md" '标准答案按代码写，答错讲解的依据段写明 PRD 怎么写的。'
+has_in "$QUIZ_DIR/references/question-list.md" '按现在的代码重新写主题目、标准答案和出处。'
 for t in '标准答案按现在的代码写：PRD 写的是<…>，代码做的是<…>。' \
-  '标准答案按代码写，答错讲解的依据段写明 PRD 怎么写的。' \
-  '按现在的代码重新写主题目、标准答案和出处。' \
   '有 PRD 时引 PRD 约束或决策记录的原句' \
   '没有 PRD 时引 commit 正文的原句' \
   '全部列完后，有答错的题' \
   '用题里的<数字或输入>算一下：' \
   '照常列出答错的反馈'; do
-  has "$t"
+  has_in "$ASKING" "$t"
 done
 for t in 'explanation' '解析里写明 PRD 怎么写的' '标准答案、解析和出处' \
   '「出处：<文件:行号>」「解析」'; do
