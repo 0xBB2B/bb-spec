@@ -1,5 +1,17 @@
 # Changelog
 
+## [16.2.0](https://github.com/0xBB2B/bb-spec/compare/v16.1.0...v16.2.0) (2026-12-09)
+
+
+### Features
+
+* **exec:** exec skill 改成条文式写法，压到 21,000 字节以内且行为不变 ([#347](https://github.com/0xBB2B/bb-spec/issues/347)) ([1e120ea](https://github.com/0xBB2B/bb-spec/commit/1e120ea3c67cc893baae0def2a3e30d6063b4ed9))
+* **git-push,git-clone:** 按仓库自动选有写权限的 gh 账号，不切全局账号 ([#350](https://github.com/0xBB2B/bb-spec/issues/350)) ([a3923f1](https://github.com/0xBB2B/bb-spec/commit/a3923f1d91fda527730f2b5e376439a3c7848b9c))
+* **prototype:** 原型标出相对现在产品的改动，多方案默认并排对比 ([#352](https://github.com/0xBB2B/bb-spec/issues/352)) ([8338727](https://github.com/0xBB2B/bb-spec/commit/83387275ef8dbf6028d034e3be499f74d2ab4f15))
+* **quiz:** 答错后先讲透为什么错，再问是理解错了还是不是我要的 ([#351](https://github.com/0xBB2B/bb-spec/issues/351)) ([6781f18](https://github.com/0xBB2B/bb-spec/commit/6781f18d73f76231901fe7678c7a1f458b93c64c))
+* **skills:** 15 个约束 skill 删掉模型已会的通用做法，改成条文式写法 ([#349](https://github.com/0xBB2B/bb-spec/issues/349)) ([886024c](https://github.com/0xBB2B/bb-spec/commit/886024c53baae8dc108eff944a41b3be4ec5a332))
+* **workflow:** prd、plan、revise、doc-update、git-push、quiz 共 26 个文件改成条文式写法 ([#353](https://github.com/0xBB2B/bb-spec/issues/353)) ([936796c](https://github.com/0xBB2B/bb-spec/commit/936796c6bfdb5363e643ed9662c1652e8d38c1a1))
+
 ## [16.1.0](https://github.com/0xBB2B/bb-spec/compare/v16.0.0...v16.1.0) (2026-12-05)
 
 
