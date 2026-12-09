@@ -232,11 +232,12 @@ const makeMedia = (initial) => {
   return mql;
 };
 
-const loadHtml = (html, media) => {
+const loadHtml = (html, media, innerWidth) => {
   const doc = new Doc(html);
   const L = {};
   const errors = [];
   const ctx = { document: doc, console };
+  if (innerWidth) ctx.innerWidth = innerWidth;
   ctx.window = ctx;
   if (media) ctx.matchMedia = () => media;
   ctx.addEventListener = (t, f) => { (L[t] = L[t] || []).push(f); };
@@ -359,7 +360,7 @@ const enterSingleA = (a) => {
   else if (a.buttons('schemePick').length) a.pick('schemePick', 0);
   return a;
 };
-const loadRaw = (data, media) => loadHtml(data ? withData(data) : HTML, media);
+const loadRaw = (data, media, innerWidth) => loadHtml(data ? withData(data) : HTML, media, innerWidth);
 const THEME_TXT = (n) => THEMES.slice(0, n).map((t) => t.label);
 const mkT = (n, themes, over) => mk(n, Object.assign({ themes: themes.map((t) => ({ ...t })) }, over || {}));
 const SCH4 = [
@@ -2274,11 +2275,6 @@ group('并排：各方案相同的状态下窗口变宽不重载框', () => {
   Object.defineProperty(stage, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
   a.resize(1500);
   eq(writes, 0, '只显示一份时窗口宽度变化，#stage 的 srcdoc 不被重新赋值');
-  const b = loadRaw(mkSide(SIDE3));
-  const before = b.frames();
-  b.resize(1500);
-  const after = b.frames();
-  ok(after.length === 3 && after.every((f, i) => f !== before[i]), '真正画着并排格子时宽度变化照常重画');
 });
 
 group('改动标记：框根元素原有的 class 保留', () => {
@@ -2515,6 +2511,377 @@ group('并排：角标按缩小比例反向放大', () => {
   ok(badges.every((b) => b.style.transformOrigin === '0 0'), '角标 transform-origin 为 0 0');
   const single = richFrame(load(chgData()).srcdoc());
   ok(single.created.filter((e) => String(e.textContent) === '新增').every((b) => !b.style.transform), '单个视图的角标不缩放');
+});
+const SHELL_CSS = (/<style>([\s\S]*?)<\/style>/.exec(HTML) || ['', ''])[1];
+const WSCHEMES = [{ id: 'a', label: '方案 A', desc: '表格' }, { id: 'b', label: '方案 B', desc: '卡片' }];
+const wPage = (id, name, extra) => Object.assign({
+  id, name,
+  states: [
+    { id: 'diff', name: '有差异', html: { a: `<p>${id}_A</p>`, b: `<p>${id}_B</p>` } },
+    { id: 'same', name: '相同', html: `<p>${id}_SAME</p>` },
+  ],
+}, extra || {});
+const wData = (pages) => ({
+  title: '设计宽度', version: 1, schemes: WSCHEMES.map((s) => ({ ...s })),
+  pages: pages || [wPage('m', '手机页', { width: 390 }), wPage('d', '电脑页', { width: 1280 }), wPage('n', '无宽页'), wPage('t', '终端页', { terminal: true, width: 600 })],
+});
+const PG = { m: 0, d: 1, n: 2, t: 3 };
+const boxOf = (w) => Math.max(w, 960) - 252;
+const openSingle = (w, page, data) => {
+  const a = enterSingleA(loadHtml(withData(data || wData()), null, w));
+  if (page) a.pick('pagePick', PG[page]);
+  return a;
+};
+const openSide = (w, page, data) => {
+  const a = loadHtml(withData(data || wData()), null, w);
+  if (page) a.pick('pagePick', PG[page]);
+  return a;
+};
+const pxOf = (v) => (v === undefined || v === null || v === '' ? NaN : parseFloat(v));
+const scaleOf = (e) => { const m = /scale\(([\d.]+)\)/.exec(String(e.style.transform || '')); return m ? Number(m[1]) : 1; };
+const isFill = (e) => [undefined, '', '100%'].includes(e.style.width) && scaleOf(e) === 1;
+const chainOf = (e) => { const out = []; for (let n = e; n; n = n.parent) out.push(n); return out; };
+const styleText = (e) => Object.entries(e.style).map(([k, v]) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()) + ':' + v).join(';');
+const declsOf = (e) => {
+  const tokens = String(e.className || '').split(/\s+/).filter(Boolean).map((t) => '.' + t).concat(e.id ? ['#' + e.id] : []);
+  return rulesOf(SHELL_CSS).filter((r) => r.parts.some((p) => tokens.includes(p))).map((r) => r.body).concat([styleText(e)]).join(';');
+};
+const isCentered = (e, boxW, visW) => {
+  const want = (boxW - visW) / 2;
+  const chain = chainOf(e);
+  const auto = chain.some((n) => /auto/.test(declsOf(n).match(/margin(-left)?:[^;]*/g)?.join(';') || ''));
+  const flex = chain.some((n) => /(justify-content|text-align|place-items)\s*:\s*center/.test(declsOf(n)));
+  const tx = /translate(?:X)?\((-?[\d.]+)px/.exec(String(e.style.transform || ''));
+  const offs = [pxOf(e.style.left), pxOf(e.style.marginLeft), tx ? Number(tx[1]) : NaN];
+  return auto || flex || offs.some((v) => Math.abs(v - want) <= 1);
+};
+const dashedBoxes = (a) => walkAll(a).filter((e) => !hiddenUpEl(e)).filter((e) => {
+  const d = declsOf(e);
+  return /(border|outline)\s*:[^;]*1px\s+dashed\s+var\(--accent\)/.test(d) && /(outline-offset|padding|margin)\s*:\s*2px/.test(d);
+});
+const scaleMsgs = (win, from = 0) => win.sent.slice(from).filter((m) => m && typeof m.scale === 'number');
+const cellOf = (f) => chainOf(f.parent).find((n) => /放大/.test(norm(n)));
+const approx = (got, want, tol, label) => ok(Math.abs(got - want) <= tol, `${label}：预期约 ${want}，实际 ${got}`);
+
+group('填写区说明：width 一行', () => {
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  const pagesAt = fill.indexOf('pages：');
+  ok(pagesAt >= 0 && /width/.test(fill.slice(pagesAt)), 'pages 说明里有 width');
+  ['width：', '设计宽度', '正整数', '布局与断点', 'DESIGN.md', '手机页 390、电脑页 1280', '终端页面不写', '缩放由外壳负责'].forEach((p) => ok(fill.includes(p), `填写区说明含「${p}」`));
+});
+
+group('设计宽度：单个视图，宽度不超过框宽原尺寸居中', () => {
+  const a = openSingle(1440, 'm');
+  const s = a.$('stage');
+  eq(s.style.width, '390px', '#stage 宽 390px');
+  eq(scaleOf(s), 1, '缩放 1');
+  ok(isCentered(s, boxOf(1440), 390), '水平居中');
+  eq(a.txt('frameTitle'), '手机页 · 有差异', '标题只写页面名和状态名');
+  ok(s.srcdoc.includes('m_A'), '框里是方案 A 的内容');
+  ok(dashedBoxes(a).length >= 1, '页面四周有 1px 虚线框（var(--accent)），离页面 2px');
+  ok([undefined, '', '100%'].includes(s.style.height), `不缩小时高度占满区域，实际 ${s.style.height}`);
+});
+
+group('设计宽度：单个视图，宽度超过框宽等比缩小', () => {
+  const a = openSingle(1440, 'd');
+  const s = a.$('stage');
+  const box = boxOf(1440);
+  eq(s.style.width, '1280px', '#stage 按设计宽度排版');
+  approx(scaleOf(s), box / 1280, 0.001, '缩放比例');
+  approx(1280 * scaleOf(s), box, 0.5, '缩小后宽度正好等于框宽');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 93%', '标题带缩到 93%');
+  ok(dashedBoxes(a).length >= 1, '虚线框存在');
+  const h = String(s.style.height || '');
+  ok(h.endsWith('%') ? Math.abs(parseFloat(h) - 100 / scaleOf(s)) < 0.5 : false, `排版高度 = 区域高度 ÷ 缩放比例（百分比写法），实际 ${h}`);
+});
+
+group('设计宽度：单个视图的取整与边界', () => {
+  const at = (width, w) => { const d = wData([wPage('m', '页', { width })]); return openSingle(w, null, d); };
+  const eqBox = at(1188, 1440);
+  eq(scaleOf(eqBox.$('stage')), 1, '设计宽度等于框宽按原尺寸');
+  eq(eqBox.txt('frameTitle'), '页 · 有差异', '等于框宽标题不带缩到');
+  eq(at(1300, 1440).txt('frameTitle'), '页 · 有差异 · 缩到 91%', '1300 放进 1188 取整 91%');
+  eq(at(1189, 1440).txt('frameTitle'), '页 · 有差异 · 缩到 100%', '1189 放进 1188 四舍五入 100%');
+  eq(at(2400, 2560).txt('frameTitle'), '页 · 有差异 · 缩到 96%', '2400 放进 2308 取整 96%');
+});
+
+group('设计宽度：没写宽度和终端页面按没写处理', () => {
+  ['n', 't'].forEach((k) => {
+    const a = openSingle(1440, k);
+    const s = a.$('stage');
+    ok(isFill(s), `${k} 页面铺满整个框，实际 width=${s.style.width} transform=${s.style.transform}`);
+    ok(!/缩到/.test(a.txt('frameTitle')), `${k} 标题无缩放文字`);
+    eq(dashedBoxes(a).length, 0, `${k} 没有居中虚线框`);
+  });
+  eq(openSingle(1440, 'n').txt('frameTitle'), '无宽页 · 有差异', '没写宽度标题');
+  eq(openSingle(1440, 't').txt('frameTitle'), '终端页 · 有差异', '终端页标题（width 被忽略）');
+});
+
+group('设计宽度：并排，宽度不超过格宽原尺寸居中', () => {
+  const a = openSide(2560, 'm');
+  const frames = a.frames();
+  eq(frames.length, 2, '2 格');
+  frames.forEach((f, i) => {
+    const cell = cellOf(f);
+    eq(f.style.width, '390px', `第 ${i + 1} 格 iframe 宽 390px`);
+    eq(scaleOf(f), 1, `第 ${i + 1} 格缩放 1`);
+    ok(isCentered(f, 1145, 390), `第 ${i + 1} 格页面水平居中`);
+    ok(cell && /100%/.test(norm(cell)) && !/缩到/.test(norm(cell)), `第 ${i + 1} 格格子头写「100%」`);
+    ok(cell && norm(cell).includes(WSCHEMES[i].label + '：' + WSCHEMES[i].desc), `第 ${i + 1} 格格子头左边是「${WSCHEMES[i].label}：${WSCHEMES[i].desc}」`);
+  });
+  eq(a.txt('frameTitle'), '手机页 · 有差异', '并排标题');
+});
+
+group('设计宽度：并排，宽度超过格宽等比缩小', () => {
+  const a = openSide(2560, 'd');
+  const want = 1145 / 1280;
+  a.frames().forEach((f, i) => {
+    const cell = cellOf(f);
+    eq(f.style.width, '1280px', `第 ${i + 1} 格按设计宽度排版`);
+    approx(scaleOf(f), want, 0.001, `第 ${i + 1} 格缩放`);
+    approx(1280 * scaleOf(f), 1145, 0.5, `第 ${i + 1} 格缩小后正好放下`);
+    ok(cell && /缩到 89%/.test(norm(cell)) && !/100%/.test(norm(cell)), `第 ${i + 1} 格格子头写「缩到 89%」`);
+  });
+});
+
+group('设计宽度：并排，没写宽度和终端页面按格宽排版', () => {
+  ['n', 't'].forEach((k) => {
+    const a = openSide(2560, k);
+    const scale = (2308 - 4 - 14) / (2 * 2308);
+    a.frames().forEach((f, i) => {
+      eq(f.style.width, '2308px', `${k} 第 ${i + 1} 格按整个框的宽度排版`);
+      approx(scaleOf(f), scale, 0.001, `${k} 第 ${i + 1} 格缩放`);
+      const cell = cellOf(f);
+      ok(cell && /缩到 50%/.test(norm(cell)), `${k} 第 ${i + 1} 格格子头写「缩到 50%」`);
+    });
+  });
+});
+
+group('设计宽度：并排放大和选顶栏方案进入单个视图排版一致', () => {
+  const direct = openSingle(1440, 'd');
+  const viaZoom = openSide(1440, 'd');
+  zoomButtons(viaZoom)[1]?.click();
+  const viaPick = openSide(1440, 'd');
+  viaPick.pick('schemePick', 1);
+  [['放大', viaZoom], ['顶栏方案', viaPick]].forEach(([name, a]) => {
+    const s = a.$('stage');
+    eq(s.style.width, direct.$('stage').style.width, `${name}：设计宽度不变`);
+    approx(scaleOf(s), scaleOf(direct.$('stage')), 0.001, `${name}：缩放一致`);
+    eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 93%', `${name}：标题一致`);
+    ok(s.srcdoc.includes('d_B'), `${name}：是方案 B 的内容`);
+  });
+});
+
+group('设计宽度：各方案相同的状态按单个视图规则显示', () => {
+  const m = openSide(1440, 'm');
+  m.pick('statePick', 1);
+  eq(m.frames().length, 1, '只显示一份');
+  eq(m.$('stage').style.width, '390px', '手机页宽 390px');
+  eq(scaleOf(m.$('stage')), 1, '缩放 1');
+  ok(isCentered(m.$('stage'), boxOf(1440), 390), '居中');
+  const d = openSide(1440, 'd');
+  d.pick('statePick', 1);
+  eq(d.$('stage').style.width, '1280px', '电脑页宽 1280px');
+  approx(scaleOf(d.$('stage')), boxOf(1440) / 1280, 0.001, '缩放按框宽');
+  ok(/缩到 93%/.test(d.txt('frameTitle')), `标题含缩到 93%，实际 ${d.txt('frameTitle')}`);
+});
+
+group('设计宽度：拉伸窗口，单个视图只重算缩放和位置', () => {
+  const a = openSingle(1440, 'd');
+  const s = a.$('stage');
+  let writes = 0;
+  let held = s.srcdoc;
+  Object.defineProperty(s, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
+  const mark = a.sent().length;
+  a.resize(2560);
+  eq(writes, 0, '拉宽后 srcdoc 不被重新赋值');
+  ok(a.$('stage') === s, '#stage 未被替换');
+  eq(s.style.width, '1280px', '设计宽度不变');
+  eq(scaleOf(s), 1, '拉到放得下后缩放 1');
+  ok(isCentered(s, boxOf(2560), 1280), '重新居中');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异', '标题缩放文字去掉');
+  const up = scaleMsgs(a.$('stage').contentWindow, mark);
+  eq(up.length, 1, '缩放变了给 iframe 发一条 { scale }');
+  eq(up[0] && up[0].scale, 1, '消息里是新缩放 1');
+  const mark2 = a.sent().length;
+  a.resize(1440);
+  eq(writes, 0, '缩窄后 srcdoc 仍未被重新赋值');
+  const down = scaleMsgs(s.contentWindow, mark2);
+  eq(down.length, 1, '缩窄后再发一条 { scale }');
+  ok(down[0] && down[0].scale > 0 && down[0].scale <= 1, '0 < scale ≤ 1');
+  approx(down[0] ? down[0].scale : NaN, boxOf(1440) / 1280, 0.001, '消息里是新缩放');
+  approx(scaleOf(s), boxOf(1440) / 1280, 0.001, '#stage 缩放同步');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 93%', '标题缩放文字回来');
+});
+
+group('设计宽度：拉伸窗口，缩放没变的框不收消息，没写宽度的框铺满', () => {
+  const m = openSingle(1440, 'm');
+  const mm = m.sent().length;
+  m.resize(2560);
+  eq(scaleMsgs(m.$('stage').contentWindow, mm).length, 0, '手机页缩放仍是 1，不发 { scale }');
+  ok(isCentered(m.$('stage'), boxOf(2560), 390), '手机页重新居中');
+  const n = openSingle(1440, 'n');
+  const s = n.$('stage');
+  let writes = 0;
+  let held = s.srcdoc;
+  Object.defineProperty(s, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
+  n.resize(2560);
+  eq(writes, 0, '没写宽度的页面拉伸后 srcdoc 不被重新赋值');
+  ok(isFill(s), '仍铺满');
+});
+
+group('设计宽度：拉伸窗口，并排不重建格子', () => {
+  const a = openSide(2560, 'd');
+  const framesBefore = a.frames();
+  const cellsBefore = framesBefore.map(cellOf);
+  const gridBefore = a.$('sideGrid').children.slice();
+  const counters = framesBefore.map((f) => {
+    const c = { writes: 0, held: f.srcdoc };
+    Object.defineProperty(f, 'srcdoc', { get: () => c.held, set: (v) => { c.writes++; c.held = v; } });
+    return c;
+  });
+  const marks = framesBefore.map((f) => f.contentWindow.sent.length);
+  a.resize(1800);
+  const framesAfter = a.frames();
+  ok(framesAfter.length === 2 && framesAfter.every((f, i) => f === framesBefore[i]), 'iframe 还是原来那两个');
+  ok(framesAfter.every((f, i) => cellOf(f) === cellsBefore[i]), '格子元素没被替换');
+  ok(a.$('sideGrid').children.length === gridBefore.length && a.$('sideGrid').children.every((c, i) => c === gridBefore[i]), '#sideGrid 的子元素没被替换');
+  eq(counters.map((c) => c.writes), [0, 0], 'srcdoc 没被重新赋值');
+  const want = (1548 - 4 - 14) / 2 / 1280;
+  framesAfter.forEach((f, i) => {
+    approx(scaleOf(f), want, 0.001, `第 ${i + 1} 格新缩放`);
+    const msgs = scaleMsgs(f.contentWindow, marks[i]);
+    eq(msgs.length, 1, `第 ${i + 1} 格收到一条 { scale }`);
+    approx(msgs[0] ? msgs[0].scale : NaN, want, 0.001, `第 ${i + 1} 格消息里的缩放`);
+    ok(/缩到 60%/.test(norm(cellOf(f))), `第 ${i + 1} 格格子头写「缩到 60%」`);
+  });
+});
+
+group('设计宽度：拉伸窗口，并排里放得下的格和没写宽度的格', () => {
+  const m = openSide(2560, 'm');
+  const fm = m.frames();
+  const marks = fm.map((f) => f.contentWindow.sent.length);
+  m.resize(1800);
+  fm.forEach((f, i) => {
+    eq(scaleMsgs(f.contentWindow, marks[i]).length, 0, `手机页第 ${i + 1} 格缩放仍是 1，不发 { scale }`);
+    ok(isCentered(f, 765, 390), `手机页第 ${i + 1} 格在新格宽里居中`);
+    ok(/100%/.test(norm(cellOf(f))), `手机页第 ${i + 1} 格格子头仍写「100%」`);
+  });
+  const n = openSide(2560, 'n');
+  const fn = n.frames();
+  const marksN = fn.map((f) => f.contentWindow.sent.length);
+  n.resize(1800);
+  fn.forEach((f, i) => {
+    eq(f.style.width, '1548px', `无宽页第 ${i + 1} 格按新框宽排版`);
+    eq(scaleMsgs(f.contentWindow, marksN[i]).length, 1, `无宽页第 ${i + 1} 格收到 { scale }`);
+    ok(/缩到 49%/.test(norm(cellOf(f))), `无宽页第 ${i + 1} 格格子头写「缩到 49%」`);
+  });
+});
+
+group('设计宽度：框内脚本收到 { scale } 调整角标和标记框线宽', () => {
+  const html = '<p data-chg="add" data-note="NA">甲</p><p data-chg="mod" data-was="旧" data-note="NB">乙</p>';
+  const data = wData([wPage('d', '电脑页', { width: 1280, states: [{ id: 'x', name: '态', html }] })]);
+  const a = openSingle(1440, null, data);
+  const fr = richFrame(a.srcdoc());
+  const badges = () => fr.created.filter((e) => ['新增', '修改'].includes(String(e.textContent)));
+  ok(badges().length === 2, '框里有两个角标');
+  fr.receive({ scale: 0.5 });
+  ok(badges().every((b) => scaleOf(b) === 2 && b.style.transformOrigin === '0 0'), '收到 scale 0.5 后角标缩放为 2');
+  const dump = JSON.stringify([fr.root.style, ...fr.created.map((e) => [e.style, e.textContent]), ...fr.els.map((e) => e.style)]);
+  ok(/(^|[^\d.])4(\.0+)?px/.test(dump), '标记框线宽调成 4px（2px ÷ 0.5）');
+  eq(fr.errors.length, 0, '框内脚本不报错');
+  fr.receive({ scale: 1 });
+  ok(badges().every((b) => scaleOf(b) === 1), '收到 scale 1 后角标回到原尺寸');
+  fr.receive({ scale: 0.25 });
+  ok(badges().every((b) => scaleOf(b) === 4), '收到 scale 0.25 后角标缩放为 4');
+});
+const errData = () => wData([
+  wPage('b', '坏页', { width: 1280, states: [{ id: 'x', name: '态', html: '<p data-chg="change" data-note="n">x</p>' }] }),
+  wPage('d', '电脑页', { width: 1280 }),
+]);
+const isErrPage = (a, label) => {
+  const s = a.$('stage');
+  eq(a.txt('frameTitle'), '原型填写有误', `${label}：标题`);
+  ok(s.srcdoc.includes('原型填写有误，这不是正式页面'), `${label}：#stage 显示红字报错页`);
+  ok(isFill(s), `${label}：报错页铺满框，实际 width=${s.style.width} transform=${s.style.transform}`);
+  eq(dashedBoxes(a).length, 0, `${label}：没有居中虚线框样式`);
+};
+
+group('填写有误：写了 width 的页面报错后铺满框，拉伸不带缩放', () => {
+  const a = openSingle(1440, null, errData());
+  settle(a);
+  isErrPage(a, '报错');
+  const mark = a.sent().length;
+  a.resize(1800);
+  isErrPage(a, '拉伸后');
+  eq(scaleMsgs(a.$('stage').contentWindow, mark).length, 0, '不给 #stage 发 { scale }');
+});
+
+group('填写有误：从写了 width 的单个视图切到并排渲染出错的状态', () => {
+  const d = wData([wPage('d', '电脑页', { width: 1280, states: [
+    { id: 'ok', name: '正常', html: { a: '<p>OK_A</p>', b: '<p>OK_B</p>' } },
+    { id: 'bad', name: '缺方案', html: { a: '<p>only a</p>' } },
+  ] })]);
+  const a = openSingle(1440, null, d);
+  approx(scaleOf(a.$('stage')), boxOf(1440) / 1280, 0.001, '出错前按设计宽度缩小');
+  a.pick('statePick', 1);
+  eq(a.errors.length, 0, '单个视图只看当前方案，不报错');
+  sideToggleEl(a)?.click();
+  isErrPage(a, '并排渲染出错');
+  const mark = a.sent().length;
+  a.resize(1800);
+  isErrPage(a, '并排出错后拉伸');
+  eq(scaleMsgs(a.$('stage').contentWindow, mark).length, 0, '拉伸时不给 #stage 发 { scale }');
+});
+
+group('填写有误：报错后切到正常的页面恢复，拉伸照常重算', () => {
+  const a = openSingle(1440, null, errData());
+  settle(a);
+  a.resize(1500);
+  a.pick('pagePick', 1);
+  const s = a.$('stage');
+  eq(s.style.width, '1280px', '恢复后按设计宽度排版');
+  approx(scaleOf(s), boxOf(1500) / 1280, 0.001, '恢复后缩放');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 98%', '恢复后标题');
+  const mark = a.sent().length;
+  a.resize(2560);
+  eq(scaleOf(s), 1, '拉伸后缩放重算为 1');
+  ok(isCentered(s, boxOf(2560), 1280), '拉伸后重新居中');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异', '拉伸后标题更新');
+  eq(scaleMsgs(s.contentWindow, mark).length, 1, '拉伸后给 #stage 发 { scale }');
+
+  const d = wData([wPage('d', '电脑页', { width: 1280, states: [
+    { id: 'bad', name: '缺方案', html: { a: '<p>only a</p>' } },
+    { id: 'ok', name: '正常', html: { a: '<p>OK_A</p>', b: '<p>OK_B</p>' } },
+  ] })]);
+  const b = openSide(2560, null, d);
+  isErrPage(b, '并排缺方案');
+  b.pick('statePick', 1);
+  const frames = b.frames();
+  eq(frames.length, 2, '切到正常状态后恢复 2 格');
+  const marks = frames.map((f) => f.contentWindow.sent.length);
+  b.resize(1800);
+  ok(b.frames().length === 2 && b.frames().every((f, i) => f === frames[i]), '恢复后拉伸不重建格子');
+  frames.forEach((f, i) => eq(scaleMsgs(f.contentWindow, marks[i]).length, 1, `恢复后拉伸第 ${i + 1} 格收到 { scale }`));
+});
+
+group('设计宽度：拉伸窗口，滚动位置不变', () => {
+  [['单个视图', (w) => openSingle(w, 'd')], ['并排', (w) => openSide(w, 'd')]].forEach(([name, open]) => {
+    const a = open(2560);
+    const cells = cellsOf(a);
+    C(cells, 0).fr.scrollAt(1500);
+    pump(a, cells);
+    const before = cells.map((c) => [c.fr.lastScroll(), c.fr.scrolls.length]);
+    const marks = cells.map((c) => c.win.sent.length);
+    a.resize(1800);
+    pump(a, cells);
+    ok(a.frames().length === cells.length && a.frames().every((f, i) => f === cells[i].f), `${name}：拉伸后还是原来的 iframe`);
+    cells.forEach((c, i) => {
+      const extra = c.win.sent.slice(marks[i]);
+      ok(extra.every((m) => typeof m.scale === 'number' && !('scrollRatio' in m)), `${name}：第 ${i + 1} 框拉伸时只收到 { scale }，没有 scrollRatio`);
+      eq([c.fr.lastScroll(), c.fr.scrolls.length], before[i], `${name}：第 ${i + 1} 框滚动位置和滚动次数不变`);
+    });
+  });
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF

@@ -70,6 +70,7 @@
 
   main {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
     min-width: 0;
@@ -111,6 +112,7 @@
   button.chg-item:disabled { opacity: .5; cursor: not-allowed; }
   .chg-badge { flex: none; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
   .chg-hint { margin: 4px 0 0; font-size: 11px; color: var(--shell-muted); }
+  .fitted { max-width: none; transform-origin: 0 0; outline: 1px dashed var(--accent); outline-offset: 2px; }
   iframe {
     display: block;
     width: 100%;
@@ -164,6 +166,9 @@
     document.getElementById('sideGrid').hidden = true;
     const stage = document.getElementById('stage');
     stage.hidden = false;
+    window.stageLaidOut = false;
+    stage.className = '';
+    Object.assign(stage.style, { width: '', height: '', transform: '', marginLeft: '' });
     stage.srcdoc = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;font:14px/1.6 Menlo,Consolas,monospace;color:#b42318;background:#fff"><strong>原型填写有误，这不是正式页面。</strong><br>${reason}</body></html>`;
   }
   window.addEventListener('error', (e) => showPrototypeError(e.message));
@@ -184,6 +189,9 @@
      只有 0 或 1 套时不显示主题切换。
    pages：要设计的页面，每页一项。
      id、name：页面标识和名字。
+     width：设计宽度，页面在真实设备上按多宽排版，写像素数（正整数），按 DESIGN.md「布局与断点」和项目实际取值，
+       比如手机页 390、电脑页 1280。外壳按它排版：比框窄时原尺寸居中，比框宽时等比缩小，并排时每格同样处理。
+       不写时页面按框的宽度排版。终端页面不写。缩放由外壳负责，页面里不要写按窗口宽度放大或缩小页面的脚本。
      stateLabel：第二组按钮的名字，多步交互写"步骤"，其他情况不写。
      terminal：终端界面写 true。这时 html 写终端里的文字，<pre> 外面包好了，不用再写。
        终端文字里的 < 和 & 要写成 &lt; 和 &amp;，否则会被当成标签吞掉。
@@ -396,6 +404,7 @@ const PROTOTYPE = {
         if (e.source !== parent || !d) return;
         if (typeof d.scrollRatio === 'number') moveTo(d.scrollRatio * maxY());
         if (!init.has) return;
+        if (typeof d.scale === 'number' && d.scale > 0) applyScale(d.scale);
         if (typeof d.marks === 'boolean') setMarks(d.marks);
         if (typeof d.locate === 'number') locate(d.locate);
       });
@@ -424,7 +433,22 @@ const PROTOTYPE = {
         return;
       }
 
-      const k = 1 / (init.scale || 1);
+      let k = 1 / (init.scale || 1);
+      let zoomStyle;
+      function applyScale(scale) {
+        k = 1 / scale;
+        if (!zoomStyle) {
+          zoomStyle = document.createElement('style');
+          document.head.append(zoomStyle);
+        }
+        zoomStyle.textContent = ':root:not(.marks-off) [data-chg] { outline-width: ' + 2 * k + 'px !important; }';
+        items.forEach((item) => {
+          if (!item.badge) return;
+          item.badge.style.transform = 'scale(' + k + ')';
+          item.badge.style.transformOrigin = '0 0';
+        });
+        place();
+      }
       function place() {
         const o = layer.getBoundingClientRect();
         items.forEach((item) => {
@@ -523,10 +547,52 @@ const PROTOTYPE = {
     const SIDE_GAP = 14;
     let reports = {};
     let sideCells = [];
-    let sideFull = 0;
+    let stageScale = 1;
     let stageToken = '';
     const tokenOf = (page, state, scheme) => `${page.id}:${state.id}:${scheme.id}`;
     const frameWidth = () => Math.max(window.innerWidth || 0, 960) - 252;
+    const designWidth = (page) => (!page.terminal && Number.isInteger(page.width) && page.width > 0 ? page.width : undefined);
+    const fitScale = (width, avail) => Math.min(1, avail / width);
+    const scaleText = (scale) => (scale >= 1 ? '100%' : `缩到 ${Math.round(scale * 100)}%`);
+
+    function layoutStage() {
+      const stage = el('stage');
+      const width = designWidth(current.page);
+      const box = frameWidth();
+      const scale = width ? fitScale(width, box) : 1;
+      stage.className = width ? 'fitted' : '';
+      Object.assign(stage.style, width
+        ? { width: `${width}px`, height: `${100 / scale}%`, transform: `scale(${scale})`, marginLeft: `${(box - width * scale) / 2}px` }
+        : { width: '', height: '', transform: '', marginLeft: '' });
+      return scale;
+    }
+
+    function sideFit(page) {
+      const full = frameWidth();
+      const count = schemes.length;
+      const avail = (full - 2 * count - SIDE_GAP * (count - 1)) / count;
+      const width = designWidth(page) || full;
+      return { width, avail, scale: fitScale(width, avail) };
+    }
+
+    function layoutSideCells() {
+      const { width, avail, scale } = sideFit(current.page);
+      const changed = sideCells.some((cell) => cell.scale !== scale);
+      sideCells.forEach((cell) => {
+        Object.assign(cell.frame.style, { width: `${width}px`, height: `${100 / scale}%`, transform: `scale(${scale})`, left: `${(avail - width * scale) / 2}px` });
+        cell.cell.style.width = `${avail + 2}px`;
+        cell.scaleLabel.textContent = `${scaleText(scale)} `;
+        cell.scale = scale;
+      });
+      return changed;
+    }
+
+    function renderTitle(scale) {
+      const { page, state, view } = current;
+      const same = view === 'side' && !differsByScheme(state) ? ' · 各方案相同，只显示一份' : '';
+      const fit = scale < 1 ? ` · ${scaleText(scale)}` : '';
+      el('frameTitle').textContent = `${page.name} · ${state.name}${same}${fit}`;
+    }
 
     function pickButtons(box, items, selected, nameOf, onPick) {
       const focused = [...box.children].indexOf(document.activeElement);
@@ -645,9 +711,7 @@ const PROTOTYPE = {
     }
 
     function renderSideBySide(page, state, theme, scroll) {
-      const full = frameWidth();
-      sideFull = full;
-      const scale = (full - 2 * schemes.length - SIDE_GAP * (schemes.length - 1)) / (schemes.length * full);
+      const { scale } = sideFit(page);
       const htmls = schemes.map((scheme) => stateHtml(page, state, scheme));
       const tokens = schemes.map((scheme) => tokenOf(page, state, scheme));
       const docs = htmls.map((html, i) => frameDoc(page, html, theme, current.marks, scroll, scale, tokens[i]));
@@ -655,21 +719,20 @@ const PROTOTYPE = {
         const frame = document.createElement('iframe');
         frame.setAttribute('sandbox', 'allow-scripts');
         frame.setAttribute('title', `被设计的页面：${scheme.label}`);
-        Object.assign(frame.style, { width: `${full}px`, height: `${100 / scale}%`, transform: `scale(${scale})` });
         frame.srcdoc = docs[i];
         const zoom = node('button', '', '放大');
         zoom.addEventListener('click', () => enterSingle(scheme));
+        const scaleLabel = node('span', '', '');
         const controls = node('span', '', '');
-        controls.append(node('span', '', `缩到 ${Math.round(scale * 100)}% `), zoom);
+        controls.append(scaleLabel, zoom);
         const head = node('div', 'side-cell-head', '');
         head.append(node('span', '', schemeName(scheme)), controls);
         const view = node('div', 'side-view', '');
         view.append(frame);
         const cell = node('div', 'side-cell', '');
-        cell.style.width = `${full * scale + 2}px`;
         cell.append(head, view);
         if (!hasMarks(page, htmls[i])) reports[scheme.id] = [];
-        return { scheme, frame, cell, token: tokens[i] };
+        return { scheme, frame, cell, scaleLabel, token: tokens[i], scale };
       });
       el('sideGrid').replaceChildren(...sideCells.map((cell) => cell.cell));
     }
@@ -720,7 +783,9 @@ const PROTOTYPE = {
       if (carry === 'none') current.pos = { y: 0, ratio: 0 };
       const scroll = carry !== 'none' && current.pos[carry] ? { [carry]: current.pos[carry] } : null;
       stageToken = tokenOf(page, state, scheme);
-      const doc = side ? '' : frameDoc(page, html, theme, current.marks, scroll, 1, stageToken);
+      stageScale = side ? 1 : layoutStage();
+      window.stageLaidOut = !side;
+      const doc = side ? '' : frameDoc(page, html, theme, current.marks, scroll, stageScale, stageToken);
       el('schemeBar').hidden = !hasChoice;
       el('schemeCurrent').hidden = !hasChoice;
       el('schemeCurrent').textContent = view === 'side' ? `当前：${schemes.length} 个方案并排` : `当前：${schemeName(scheme)}`;
@@ -745,6 +810,7 @@ const PROTOTYPE = {
       if (side) {
         try {
           renderSideBySide(page, state, theme, scroll);
+          layoutSideCells();
         } catch (err) {
           showPrototypeError(err.message);
           return;
@@ -752,7 +818,7 @@ const PROTOTYPE = {
       } else if (!hasMarks(page, html)) {
         reports[scheme.id] = [];
       }
-      el('frameTitle').textContent = `${page.name} · ${state.name}${view === 'side' && !differsByScheme(state) ? ' · 各方案相同，只显示一份' : ''}`;
+      renderTitle(stageScale);
       el('sideGrid').hidden = !side;
       el('stage').hidden = side;
       el('stage').srcdoc = doc;
@@ -794,7 +860,14 @@ const PROTOTYPE = {
     window.addEventListener('error', () => { sideCells = []; });
 
     window.addEventListener('resize', () => {
-      if (sideCells.length && frameWidth() !== sideFull) render('ratio');
+      if (sideCells.length) {
+        if (layoutSideCells()) sideCells.forEach((cell) => tellFrame(cell.frame, { scale: cell.scale }));
+      } else if (window.stageLaidOut) {
+        const before = stageScale;
+        stageScale = layoutStage();
+        renderTitle(stageScale);
+        if (stageScale !== before) tellFrame(el('stage'), { scale: stageScale });
+      }
     });
 
     el('markToggle').addEventListener('click', () => {
