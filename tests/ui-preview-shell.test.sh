@@ -1401,6 +1401,7 @@ const stubEl = (tag, attrs, text) => {
     'insertAdjacentElement', 'insertAdjacentHTML', 'removeAttribute'].forEach((n) => { e[n] = (x) => x; });
   e.appendChild = (x) => { x.parent = e; return x; };
   e.append = e.appendChild;
+  e.remove = () => { e.removed = true; };
   e.parentElement = null;
   e.offsetParent = null;
   e.contains = () => false;
@@ -1422,7 +1423,10 @@ const richFrame = (srcdoc, opts = {}) => {
       [...m[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)].forEach((x) => { attrs[x[1].toLowerCase()] = x[2] === undefined ? '' : x[2]; });
       const rest = bodyHtml.slice(m.index + m[0].length);
       const end = rest.indexOf('</' + m[1] + '>');
-      return stubEl(m[1], attrs, (end < 0 ? '' : rest.slice(0, end)).replace(/<[^>]*>/g, ''));
+      const e = stubEl(m[1], attrs, (end < 0 ? '' : rest.slice(0, end)).replace(/<[^>]*>/g, ''));
+      const plain = e.getBoundingClientRect;
+      e.getBoundingClientRect = () => (opts.rectOf && opts.rectOf(e)) || plain();
+      return e;
     });
   const matchSel = (e, sel) => {
     const m = /^\[([\w-]+)(?:="([^"]*)")?\]$/.exec(sel);
@@ -1435,6 +1439,7 @@ const richFrame = (srcdoc, opts = {}) => {
   doc.head = stubEl('head');
   doc.readyState = 'complete';
   const created = [];
+  const timers = [];
   doc.createElement = (t) => {
     const e = stubEl(t);
     const plain = e.getBoundingClientRect;
@@ -1478,8 +1483,8 @@ const richFrame = (srcdoc, opts = {}) => {
   const ctx = {
     document: doc, console, parent, top: parent, innerWidth: opts.innerWidth ?? 1000, innerHeight: opts.innerHeight ?? 800, scrollX: 0, scrollY: 0,
     scrollTo: (x, y) => moveTo(typeof x === 'object' ? x.top : y), scroll: (x, y) => moveTo(typeof x === 'object' ? x.top : y), getComputedStyle: () => ({}), requestAnimationFrame() { return 0; }, cancelAnimationFrame() {},
-    setTimeout() { return 0; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
-    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+    matchMedia: (q) => ({ matches: !!opts.reducedMotion && /prefers-reduced-motion/.test(q), addEventListener() {}, removeEventListener() {} }),
     MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} },
   };
   ctx.window = ctx;
@@ -1494,7 +1499,7 @@ const richFrame = (srcdoc, opts = {}) => {
     fireScroll();
   };
   const lastScroll = () => (scrolls.length ? Math.min(scrolls[scrolls.length - 1], maxScroll()) : 0);
-  return { posts, errors, receive, created, root: doc.documentElement, scrolls, scrollAt, lastScroll, height };
+  return { posts, errors, receive, created, root: doc.documentElement, scrolls, scrollAt, lastScroll, height, els, timers };
 };
 const settle = (a) => {
   const fr = richFrame(a.srcdoc());
@@ -2412,6 +2417,104 @@ group('改动标记：角标带无障碍标签', () => {
   const badge = (t) => fr.created.find((e) => String(e.textContent) === t);
   eq(badge('新增') && badge('新增').getAttribute('aria-label'), '新增：导出按钮', '新增角标的 aria-label');
   eq(badge('修改') && badge('修改').getAttribute('aria-label'), '修改：保存按钮改色', '修改角标的 aria-label');
+});
+const layerRect = (e) => (/^mk-(flash-)?layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 } : null);
+const boxAt = (note, r) => (e) => (e.attributes && e.attributes['data-note'] === note
+  ? { top: r.top, left: r.left, right: r.right, bottom: r.bottom, width: r.right - r.left, height: r.bottom - r.top } : null);
+const placeBadge = (box, extra) => {
+  const a = load(oneState('<p data-chg="add" data-note="NA">x</p>'));
+  const rectOf = (e) => layerRect(e) || boxAt('NA', box)(e) || (String(e.textContent) === '新增' ? { top: 0, left: 0, right: 40, bottom: 18, width: 40, height: 18 } : null);
+  const fr = richFrame(a.srcdoc(), Object.assign({ innerWidth: 1000, rectOf }, extra));
+  const badge = fr.created.find((e) => String(e.textContent) === '新增');
+  return { left: parseFloat(badge.style.left), top: parseFloat(badge.style.top), w: 40, h: 18 };
+};
+
+group('改动标记：角标位置', () => {
+  const normal = placeBadge({ top: 200, left: 100, right: 300, bottom: 240 });
+  ok(near(normal.left, 98), `默认和标记框左边对齐（含 2px 描边偏移），实际 ${normal.left}`);
+  ok(normal.top + normal.h <= 200, `默认在标记框上方外面，实际底边 ${normal.top + normal.h}`);
+  const nearTop = placeBadge({ top: 10, left: 100, right: 300, bottom: 50 });
+  ok(nearTop.top >= 50, `元素顶离页面顶不足 24px 时放到左下角外面，实际顶边 ${nearTop.top}`);
+  ok(near(nearTop.left, 98), '放在下方时左边仍对齐');
+  const edge = placeBadge({ top: 200, left: 980, right: 1000, bottom: 240 });
+  ok(near(edge.left + edge.w, 1002), `会伸出页面右边时角标右边和标记框右边对齐（含 2px），实际右边 ${edge.left + edge.w}`);
+});
+
+group('改动标记：修改角标提示放在右边或左边', () => {
+  const css = styleOf(load(chgData()).srcdoc());
+  ok(rulesOf(css).some((r) => r.parts.includes('.mk-right') && /left:\s*100%/.test(r.body)), '.mk-right 在角标右边');
+  ok(rulesOf(css).some((r) => r.parts.includes('.mk-left') && /right:\s*100%/.test(r.body)), '.mk-left 在角标左边');
+  const run = (badgeRect, event) => {
+    const a = load(chgData());
+    const rectOf = (e) => {
+      const text = String(e.textContent);
+      if (/^原来：/.test(text)) return { top: 0, left: 0, right: 60, bottom: 18, width: 60, height: 18 };
+      if (text === '修改') return badgeRect;
+      return null;
+    };
+    const fr = richFrame(a.srcdoc(), { innerWidth: 800, rectOf });
+    const badge = fr.created.find((e) => String(e.textContent) === '修改');
+    const tip = fr.created.find((e) => /^原来：/.test(String(e.textContent)));
+    (badge.listeners[event] || []).forEach((f) => f({ type: event, target: badge }));
+    return String(tip.className).split(/\s+/);
+  };
+  ['focus', 'mouseenter'].forEach((ev) => {
+    ok(run({ top: 100, left: 100, right: 140, bottom: 118, width: 40, height: 18 }, ev).includes('mk-right'), `${ev}：右边放得下时提示在角标右边`);
+    const left = run({ top: 100, left: 700, right: 740, bottom: 118, width: 40, height: 18 }, ev);
+    ok(left.includes('mk-left') && !left.includes('mk-right'), `${ev}：右边放不下、左边放得下时提示在角标左边`);
+  });
+});
+
+group('改动标记：新增角标没有提示', () => {
+  const a = load(chgData());
+  const fr = richFrame(a.srcdoc());
+  const add = fr.created.find((e) => String(e.textContent) === '新增');
+  ['focus', 'mouseenter'].forEach((ev) => (add.listeners[ev] || []).forEach((f) => f({ type: ev, target: add })));
+  eq(fr.created.filter((e) => /^原来：/.test(String(e.textContent))).map((e) => e.textContent).length, 1, '只有「修改」角标有提示元素');
+  eq(add.children.length, 0, '新增角标里没有提示元素');
+  ok(!add.listeners.focus && !add.listeners.mouseenter, '新增角标不监听悬停和聚焦');
+});
+
+group('改动标记：点条目后框里平滑滚到元素并闪烁', () => {
+  const run = (reducedMotion) => {
+    const a = load(chgData());
+    settle(a);
+    const rectOf = (e) => layerRect(e) || boxAt('保存按钮改色', { top: 300, left: 50, right: 250, bottom: 340 })(e);
+    const fr = richFrame(a.srcdoc(), { rectOf, reducedMotion });
+    const target = fr.els.find((e) => e.attributes['data-note'] === '保存按钮改色');
+    const calls = [];
+    target.scrollIntoView = (o) => calls.push(o);
+    const n = a.sent().length;
+    entryEl(a, '保存按钮改色').click();
+    a.sent().slice(n).forEach((m) => fr.receive(m));
+    return { fr, calls, a };
+  };
+  const { fr, calls } = run(false);
+  eq(calls.map((c) => [c.behavior, c.block]), [['smooth', 'center']], '平滑滚动并居中');
+  const flash = fr.created.find((e) => e.style.width === '200px');
+  ok(!!flash, '元素位置出现闪烁色块');
+  ok(flash && flash.style.left === '50px' && flash.style.top === '300px' && flash.style.height === '40px', '色块盖在元素位置');
+  const t = fr.timers.find((x) => x.ms >= 1200 && x.ms <= 1400);
+  ok(!!t, '约 1300 毫秒后移除色块');
+  if (t) t.fn();
+  ok(flash && flash.removed === true, '到时间色块被移除');
+  const reduced = run(true);
+  eq(reduced.calls.map((c) => c.behavior), ['auto'], '开了减少动态效果时直接跳');
+  ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*\.mk-flash\s*\{[^}]*animation:\s*none/.test(styleOf(load(chgData()).srcdoc())), '减少动态效果的媒体查询下色块没有动画');
+});
+
+group('并排：角标按缩小比例反向放大', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  const srcdoc = a.frames()[0].srcdoc;
+  const k = 1 / Number((/"scale":([\d.]+)/.exec(srcdoc) || [])[1]);
+  ok(k > 1.5, `k=${k}`);
+  const fr = richFrame(srcdoc);
+  const badges = fr.created.filter((e) => ['新增', '修改'].includes(String(e.textContent)));
+  ok(badges.length === 2 && badges.every((b) => Math.abs(parseFloat((/scale\(([\d.]+)\)/.exec(b.style.transform) || [])[1]) - k) < 0.01), '角标带 scale(k)');
+  ok(badges.every((b) => b.style.transformOrigin === '0 0'), '角标 transform-origin 为 0 0');
+  const single = richFrame(load(chgData()).srcdoc());
+  ok(single.created.filter((e) => String(e.textContent) === '新增').every((b) => !b.style.transform), '单个视图的角标不缩放');
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF
