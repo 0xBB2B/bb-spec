@@ -323,6 +323,10 @@ has "$GT" '## Table-driven 测试'
 has "$GT" '新写的 Go 测试应优先写成 table-driven：用例列成表，每行用 `t.Run(tt.name, ...)` 跑成子测试。项目里已有的测试是平铺写法时，新加的用例同样应写成 table-driven。'
 has "$GT" '原因：真实项目里模型倾向照抄已有测试的写法，不写这条就很少用 table-driven。'
 lacks "$GT" 't.Parallel'
+has "$GT" 'func TestParseConfig(t *testing.T) {'
+has "$GT" '{"invalid JSON", `{bad}`, nil, true},'
+has "$GT" 't.Run(tt.name, func(t *testing.T) {'
+has "$GT" 'if !reflect.DeepEqual(got, tt.want) {'
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

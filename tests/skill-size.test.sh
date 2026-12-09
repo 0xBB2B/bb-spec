@@ -176,7 +176,7 @@ LIMITS=(
   "bb-spec-backend/skills/config-constraints|5100"
   "bb-spec-backend/skills/database-constraints|3100"
   "bb-spec-backend/skills/golang-constraints|7400"
-  "bb-spec-backend/skills/golang-testing|4100"
+  "bb-spec-backend/skills/golang-testing|4900"
   "bb-spec-backend/skills/observability-constraints|6900"
   "bb-spec-backend/skills/service-constraints|3000"
 )

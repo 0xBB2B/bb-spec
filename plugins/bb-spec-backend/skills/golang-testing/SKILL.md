@@ -34,6 +34,34 @@ Go 语言测试的组织方式，配合 `tdd-workflow` skill 的通用纪律使�
 
 新写的 Go 测试应优先写成 table-driven：用例列成表，每行用 `t.Run(tt.name, ...)` 跑成子测试。项目里已有的测试是平铺写法时，新加的用例同样应写成 table-driven。
 
+```go
+func TestParseConfig(t *testing.T) {
+    tests := []struct {
+        name    string
+        input   string
+        want    *Config
+        wantErr bool
+    }{
+        {"valid", `{"host":"localhost"}`, &Config{Host: "localhost"}, false},
+        {"invalid JSON", `{bad}`, nil, true},
+        {"empty", "", nil, true},
+    }
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            got, err := ParseConfig(tt.input)
+            if tt.wantErr {
+                if err == nil { t.Error("expected error") }
+                return
+            }
+            if err != nil { t.Fatalf("unexpected error: %v", err) }
+            if !reflect.DeepEqual(got, tt.want) {
+                t.Errorf("got %+v; want %+v", got, tt.want)
+            }
+        })
+    }
+}
+```
+
 原因：真实项目里模型倾向照抄已有测试的写法，不写这条就很少用 table-driven。
 
 ## Mock 写法
