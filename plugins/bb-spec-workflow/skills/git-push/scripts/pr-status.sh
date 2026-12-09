@@ -39,9 +39,16 @@ GL_JQ='
    else "other:" + $d end) as $b
 | "state=\($s)", "merge_commit=\(if (.squash_commit_sha // "") != "" then .squash_commit_sha else (.merge_commit_sha // "") end)", "blocker=\($b)"'
 
-case "$URL" in
+PLATFORM="$URL"
+if [[ $URL != *github.com* ]] && SLUG=$("$(dirname "${BASH_SOURCE[0]}")/../../../scripts/gh-account.sh" slug "$URL" 2>/dev/null); then
+  PLATFORM=github
+else
+  SLUG=""
+fi
+
+case "$PLATFORM" in
   *github*)
-    SLUG=$(sed -E -e '/^[a-z+]+:\/\//{' -e 's#^[a-z+]+://([^@/]+@)?##' -e 's#^([^/:]+):[0-9]+/#\1/#' -e 'b' -e '}' -e 's#^[^@/]+@##; s#:#/#' <<<"$URL" | sed -E 's#\.git$##')
+    [[ -n $SLUG ]] || SLUG=$(sed -E -e '/^[a-z+]+:\/\//{' -e 's#^[a-z+]+://([^@/]+@)?##' -e 's#^([^/:]+):[0-9]+/#\1/#' -e 'b' -e '}' -e 's#^[^@/]+@##; s#:#/#' <<<"$URL" | sed -E 's#\.git$##')
     gh pr view "$NUM" --repo "$SLUG" --json state,mergeCommit,mergeable,mergeStateStatus,statusCheckRollup --jq "$GH_JQ"
     ;;
   *gitlab*)

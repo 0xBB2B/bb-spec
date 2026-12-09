@@ -2,22 +2,46 @@
 # 用法：
 #   gh-account.sh select <远程地址> [<仓库目录>]
 #   gh-account.sh record <仓库目录> <账号>
+#   gh-account.sh slug <远程地址>
 # select 输出 skip / account=<账号> / ask=<a,b> / readonly=<账号> / denied，
 # readonly、denied 后附 checked=<账号>:<push|read|none|bad-token>；退出码 2 表示用法错误或查权限失败。
 set -euo pipefail
 
 usage() {
-  echo "用法：gh-account.sh select <远程地址> [<仓库目录>] | record <仓库目录> <账号>" >&2
+  echo "用法：gh-account.sh select <远程地址> [<仓库目录>] | record <仓库目录> <账号> | slug <远程地址>" >&2
   exit 2
 }
 
+is_github_host() {
+  local host="$1" real
+  host=$(printf '%s' "$host" | tr 'A-Z' 'a-z')
+  [[ $host == github.com ]] && return 0
+  [[ $host =~ ^[A-Za-z0-9._][A-Za-z0-9._-]*$ ]] || return 1
+  real=$(ssh -G "$host" 2>/dev/null | awk '$1 == "hostname" { print tolower($2); exit }') || return 1
+  [[ $real == github.com ]]
+}
+
 parse_slug() {
-  local re='^(https://([^/@]+@)?github\.com(:[0-9]+)?/|git@github\.com:|ssh://git@github\.com(:[0-9]+)?/)([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)$'
-  local u="${1%/}"
+  local name='[A-Za-z0-9._-]+'
+  local re_https="^https://([^/@:]+@)?([^/:@]+)(:[0-9]+)?/($name)/($name)\$"
+  local re_scp="^git@($name):($name)/($name)\$"
+  local re_ssh="^ssh://git@($name)(:[0-9]+)?/($name)/($name)\$"
+  local u="${1%/}" host owner repo
   u="${u%.git}"
-  [[ $u =~ $re ]] || return 1
-  [[ ${BASH_REMATCH[5]} == . || ${BASH_REMATCH[5]} == .. || ${BASH_REMATCH[6]} == . || ${BASH_REMATCH[6]} == .. ]] && return 1
-  echo "${BASH_REMATCH[5]}/${BASH_REMATCH[6]}"
+  if [[ $u =~ $re_https ]]; then
+    host=${BASH_REMATCH[2]} owner=${BASH_REMATCH[4]} repo=${BASH_REMATCH[5]}
+    [[ $(printf '%s' "$host" | tr 'A-Z' 'a-z') == github.com ]] || return 1
+  elif [[ $u =~ $re_scp ]]; then
+    host=${BASH_REMATCH[1]} owner=${BASH_REMATCH[2]} repo=${BASH_REMATCH[3]}
+    is_github_host "$host" || return 1
+  elif [[ $u =~ $re_ssh ]]; then
+    host=${BASH_REMATCH[1]} owner=${BASH_REMATCH[3]} repo=${BASH_REMATCH[4]}
+    is_github_host "$host" || return 1
+  else
+    return 1
+  fi
+  [[ $owner == . || $owner == .. || $repo == . || $repo == .. ]] && return 1
+  echo "$owner/$repo"
 }
 
 list_accounts() {
@@ -36,6 +60,10 @@ probe() {
     return 0
   fi
   case $out in
+    *[Rr][Aa][Tt][Ee]\ [Ll][Ii][Mm][Ii][Tt]*)
+      echo "$out" >&2
+      return 2
+      ;;
     *"HTTP 401"*) echo bad-token ;;
     *"HTTP 403"* | *"HTTP 404"*) echo none ;;
     *)
@@ -65,15 +93,15 @@ cmd_record() {
 }
 
 cmd_select() {
-  local url="$1" dir="${2:-}" slug accounts account res recorded
+  local url="$1" dir="${2:-}" slug accounts account res recorded recorded_res=""
   slug=$(parse_slug "$url") || { echo skip; return 0; }
   accounts=$(list_accounts)
 
   if [[ -n $dir ]]; then
     recorded=$(git -C "$dir" config --local --get bb-spec.gh-account 2>/dev/null || true)
     if [[ -n $recorded ]] && grep -Fxq -- "$recorded" <<<"$accounts"; then
-      res=$(probe "$recorded" "$slug") || exit 2
-      if [[ $res == push ]]; then
+      recorded_res=$(probe "$recorded" "$slug") || exit 2
+      if [[ $recorded_res == push ]]; then
         cmd_record "$dir" "$recorded"
         echo "account=$recorded"
         return 0
@@ -84,7 +112,11 @@ cmd_select() {
   local writers="" first_read="" checked=""
   while IFS= read -r account; do
     [[ -n $account ]] || continue
-    res=$(probe "$account" "$slug") || exit 2
+    if [[ $account == "${recorded:-}" && -n ${recorded_res:-} ]]; then
+      res=$recorded_res
+    else
+      res=$(probe "$account" "$slug") || exit 2
+    fi
     checked+="checked=$account:$res"$'\n'
     case $res in
       push) writers+="$account"$'\n' ;;
@@ -112,6 +144,7 @@ main() {
   case $sub in
     select) [[ $# -ge 1 ]] || usage; cmd_select "$@" ;;
     record) [[ $# -ge 2 ]] || usage; cmd_record "$@" ;;
+    slug) [[ $# -eq 1 ]] || usage; parse_slug "$1" ;;
     *) usage ;;
   esac
 }

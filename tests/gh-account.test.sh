@@ -68,6 +68,7 @@ case "$1" in
       true | false) cat "$d/perm.$acct" ;;
       401) echo "gh: Bad credentials (HTTP 401)" >&2; exit 1 ;;
       403) echo "gh: Forbidden (HTTP 403)" >&2; exit 1 ;;
+      ratelimit) echo "gh: API rate limit exceeded for user ID 1. (HTTP 403)" >&2; exit 1 ;;
       404) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
       *) echo "dial tcp: lookup api.github.com: connection refused" >&2; exit 1 ;;
     esac
@@ -76,6 +77,22 @@ case "$1" in
 esac
 STUB
 chmod +x "$FIX/bin/gh"
+cat > "$FIX/bin/ssh" <<'STUB'
+#!/usr/bin/env bash
+[[ "$(cat "$FAKE_SSH_RC" 2>/dev/null || echo 0)" == 0 ]] || exit 255
+host="${*: -1}"
+echo "$*" >> "$FAKE_SSH_LOG"
+printf 'user git\n'
+case "$host" in
+  github-work) printf 'hostname github.com\n' ;;
+  gl-work) printf 'hostname gitlab.com\n' ;;
+  *) printf 'hostname %s\n' "$host" ;;
+esac
+printf 'port 22\n'
+STUB
+chmod +x "$FIX/bin/ssh"
+export FAKE_SSH_RC="$FIX/ssh_rc"
+export FAKE_SSH_LOG="$FIX/ssh.log"
 export PATH="$FIX/bin:$PATH"
 
 ALLOUT="$FIX/all.out"
@@ -266,6 +283,75 @@ select_ "$URL" "$R"
 expect "$RC" "2" "记录账号网络错误退出码"
 if [[ -n "$ERR" ]]; then pass; else fail "记录账号网络错误时 stderr 为空"; fi
 expect "$(rec "$R")" "a" "网络错误不改记录"
+
+echo "[SSH 主机别名按 ssh -G 解析]"
+for u in "git@github-work:own/rep.git" "ssh://git@github-work/own/rep"; do
+  gh_setup a:true
+  select_ "$u"
+  expect "$OUT" "account=a" "别名指向 github.com $u"
+  paths=$(grep -o 'api repos/[^ ]*' "$FAKE_GH_DIR/log" | sort -u || true)
+  expect "$paths" "api repos/own/rep" "别名仓库路径 $u"
+done
+gh_setup a:true
+select_ "git@gl-work:own/rep"
+expect "$OUT" "skip" "别名指向 gitlab.com"
+if grep -q '^api' "$FAKE_GH_DIR/log"; then fail "别名指向其他主机时仍查了账号"; else pass; fi
+echo 1 > "$FAKE_SSH_RC"
+select_ "git@github-work:own/rep"
+expect "$OUT" "skip" "ssh -G 失败输出 skip"
+rm -f "$FAKE_SSH_RC"
+
+echo "[slug：认得出 GitHub 仓库就输出 owner/repo]"
+call_quiet slug "https://github.com/own/rep.git"
+expect "$OUT" "own/rep" "slug https 输出"
+expect "$RC" "0" "slug https 退出码"
+call_quiet slug "git@github-work:own/rep"
+expect "$OUT" "own/rep" "slug 别名输出"
+expect "$RC" "0" "slug 别名退出码"
+call_quiet slug "https://gitlab.com/o/r"
+expect "$OUT" "" "slug 非 GitHub 无输出"
+expect "$RC" "1" "slug 非 GitHub 退出码"
+
+echo "[以 - 开头的主机不交给 ssh]"
+for u in "git@-oProxyCommand=x:own/rep" "ssh://git@-x/own/rep"; do
+  gh_setup a:true
+  : > "$FAKE_SSH_LOG"
+  select_ "$u"
+  expect "$OUT" "skip" "危险主机输出 $u"
+  expect "$(cat "$FAKE_SSH_LOG")" "" "ssh 没被调用 $u"
+done
+
+echo "[主机名大小写不敏感]"
+for u in "https://GitHub.com/own/rep" "git@GITHUB.COM:own/rep"; do
+  gh_setup a:true
+  select_ "$u"
+  expect "$OUT" "account=a" "大小写主机名 $u"
+  paths=$(grep -o 'api repos/[^ ]*' "$FAKE_GH_DIR/log" | sort -u || true)
+  expect "$paths" "api repos/own/rep" "大小写仓库路径 $u"
+done
+
+echo "[地址自带密码 → skip；只有用户名照常]"
+gh_setup a:true
+select_ "https://u:p@github.com/own/rep"
+expect "$OUT" "skip" "带密码输出"
+if grep -q '^api' "$FAKE_GH_DIR/log"; then fail "带密码地址仍查了账号"; else pass; fi
+gh_setup a:true
+select_ "https://u@github.com/own/rep"
+expect "$OUT" "account=a" "只有用户名照常解析"
+
+echo "[限流 → 退出码 2，stderr 提示 rate limit]"
+gh_setup a:ratelimit
+select_ "$URL"
+expect "$RC" "2" "限流退出码"
+if [[ "$ERR" == *"rate limit"* ]]; then pass; else fail "限流时 stderr 不含 rate limit：[$ERR]"; fi
+
+echo "[记录账号已不能写 → 对该仓库只查 1 次]"
+gh_setup a:false b:true
+R=$(mkrepo rec-once)
+git -C "$R" config --local bb-spec.gh-account a
+select_ "$URL" "$R"
+expect "$OUT" "account=b" "改选 b"
+expect "$(grep -c "^api repos/own/rep .*GH_TOKEN=$(tok a)\$" "$FAKE_GH_DIR/log" || true)" "1" "记录账号 a 的查询次数"
 
 echo "[GH_HOST 不影响：始终指定 github.com]"
 gh_setup a:false b:true

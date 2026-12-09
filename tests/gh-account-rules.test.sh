@@ -74,7 +74,6 @@ if [ -f "$PUSH_REF" ]; then
 else
   fail "读不到 ${PUSH_REF}"
 fi
-has "$PUSH_REF" 'gh-account.sh select "$(git remote get-url origin)" .'
 has "$PUSH_REF" 'gh-account.sh record . <账号>'
 has "$PUSH_REF" '选项只列这几个账号'
 has "$PUSH_REF" '不做步骤 2 及之后的任何事'
@@ -108,8 +107,6 @@ before "$CLONE_SKILL" '## 3. 执行 clone' '### 选 GitHub 账号'
 before "$CLONE_SKILL" '### 选 GitHub 账号' '### 单 repo 模式'
 has "$CLONE_SKILL" 'gh-account.sh select <url>'
 has "$CLONE_SKILL" 'gh-account.sh record <clone 出来的目录> <账号>'
-has "$CLONE_SKILL" '| `readonly=<账号>` | 用这个账号 clone，不 record |'
-has "$CLONE_SKILL" '这个地址不 clone、不建目录'
 has "$CLONE_SKILL" '选项只列这几个账号'
 has "$CLONE_SKILL" '用 `gh auth login` 登录对这个仓库有权限的账号后，重跑 /git-clone'
 has "$CLONE_SKILL" '自动选中时不输出额外文字'
@@ -117,7 +114,6 @@ has "$CLONE_SKILL" 'GH_TOKEN=$(gh auth token --hostname github.com -u <账号> |
 has "$CLONE_SKILL" 'SSH 地址照原样 `git clone`'
 has "$CLONE_SKILL" '不得把 clone 命令写成以插件 `scripts/` 下的脚本开头的包装形式'
 has "$CLONE_SKILL" '全程不执行 `gh auth switch`、`gh auth login`、`gh auth logout`'
-has "$CLONE_SKILL" '没有 `denied` 和报错才建父目录'
 has "$CLONE_SKILL" '每个成员仓库各自 record'
 has "$CLONE_SKILL" '单 repo 模式是 `<target>`'
 has "$CLONE_SKILL" '没给就取 URL 最后一段去掉 `.git`'
@@ -130,6 +126,19 @@ lacks "$CLONE_DIR" 'gh repo clone <url>'
 lacks "$CLONE_DIR" 'gh-account.sh run'
 lacks "$CLONE_DIR" '-u <账号>) '
 
+echo "[凭据助手与别名补充规则文本]"
+has "$PUSH_REF" 'gh-account.sh select "$(git remote get-url --push origin)" .'
+lacks "$PUSH_REF" '"$(git remote get-url origin)"'
+has "$PUSH_REF" '| 退出码非 0 | 停下，把 stderr 原文报告给用户 |'
+has "$PUSH_REF" '推送报 403 而这个账号有写权限时，告诉用户它可能是用只读的细粒度 token 登录的，用 `gh auth login` 重新登录后重跑 /git-push'
+has "$PUSH_CREATE_PR" '步骤 1.5 输出 `skip` 时照原样执行'
+has "$PUSH_HANDLE_PR" '步骤 1.5 输出 `skip` 时照原样执行'
+
+has "$CLONE_SKILL" '| `readonly=<账号>` | HTTPS 地址用这个账号 clone；SSH 地址照原样 `git clone`；都不 record |'
+has "$CLONE_SKILL" '| `denied` | SSH 地址照原样 `git clone`，不 record、不报告；HTTPS 地址不 clone、不建目录；'
+has "$CLONE_SKILL" '多 repo 工作区模式先对所有地址跑完 select，没有 HTTPS 地址的 `denied` 和报错才建父目录'
+lacks "$CLONE_SKILL" '没有 `denied` 和报错才建父目录'
+has "$PUSH_CREATE_PR" '步骤 1.5 输出了账号时就是 GitHub，包括 `git@github-work:o/r` 这类 SSH 主机别名地址；`<owner/repo>` 用 `${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh slug "$(git remote get-url origin)"` 的输出'
 echo
 echo "通过 ${PASS}，失败 ${FAIL}"
 [ "$FAIL" -eq 0 ] || exit 1

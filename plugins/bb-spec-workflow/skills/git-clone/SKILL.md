@@ -57,11 +57,11 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh select <url>
 | `skip` | 地址不在 github.com 上，照下面的命令原样 clone |
 | `account=<账号>` | 用这个账号 clone；clone 成功后运行 `${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh record <clone 出来的目录> <账号>` |
 | `ask=<账号1>,<账号2>…` | 用 AskUserQuestion 问一次用哪个账号，选项只列这几个账号；用选中的账号 clone，成功后同样 record |
-| `readonly=<账号>` | 用这个账号 clone，不 record |
-| `denied` | 这个地址不 clone、不建目录；把每行 `checked=<账号>:<结果>` 写成「<账号>：<结果说明>」逐行报告，结果说明：`read` 只能读、没有写权限，`none` 看不到这个仓库，`bad-token` 登录已失效；最后写「用 `gh auth login` 登录对这个仓库有权限的账号后，重跑 /git-clone」；按下面「任一失败停下报告」处理 |
+| `readonly=<账号>` | HTTPS 地址用这个账号 clone；SSH 地址照原样 `git clone`；都不 record |
+| `denied` | SSH 地址照原样 `git clone`，不 record、不报告；HTTPS 地址不 clone、不建目录；把每行 `checked=<账号>:<结果>` 写成「<账号>：<结果说明>」逐行报告，结果说明：`read` 只能读、没有写权限，`none` 看不到这个仓库，`bad-token` 登录已失效；最后写「用 `gh auth login` 登录对这个仓库有权限的账号后，重跑 /git-clone」；按下面「任一失败停下报告」处理 |
 | 退出码非 0 | 停下，把 stderr 原文报告给用户 |
 
-目标目录：单 repo 模式是 `<target>`；多 repo 模式是 `<project-parent>/<成员目录名>`，成员目录名取用户在 URL 后给的 `<dirname>`，没给就取 URL 最后一段去掉 `.git`。record 的目录就是这个目标目录。选了账号、地址是 HTTPS 时，下面两种模式的 clone 命令都换成 `GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) gh repo clone --no-upstream <url> <目标目录>`（`--no-upstream`：clone 的是 fork 时不额外加 upstream 远程，结果和 `git clone` 一致）；SSH 地址照原样 `git clone`。不得把 clone 命令写成以插件 `scripts/` 下的脚本开头的包装形式。全程不执行 `gh auth switch`、`gh auth login`、`gh auth logout`。自动选中时不输出额外文字。多 repo 工作区模式先对所有地址跑完 select，没有 `denied` 和报错才建父目录；每个成员仓库各自 record。
+目标目录：单 repo 模式是 `<target>`；多 repo 模式是 `<project-parent>/<成员目录名>`，成员目录名取用户在 URL 后给的 `<dirname>`，没给就取 URL 最后一段去掉 `.git`。record 的目录就是这个目标目录。选了账号、地址是 HTTPS 时，下面两种模式的 clone 命令都换成 `GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) gh repo clone --no-upstream <url> <目标目录>`（`--no-upstream`：clone 的是 fork 时不额外加 upstream 远程，结果和 `git clone` 一致）；SSH 地址照原样 `git clone`。不得把 clone 命令写成以插件 `scripts/` 下的脚本开头的包装形式。全程不执行 `gh auth switch`、`gh auth login`、`gh auth logout`。自动选中时不输出额外文字。多 repo 工作区模式先对所有地址跑完 select，没有 HTTPS 地址的 `denied` 和报错才建父目录；每个成员仓库各自 record。
 
 ### 单 repo 模式
 

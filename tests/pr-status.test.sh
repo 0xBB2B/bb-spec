@@ -29,6 +29,14 @@ jq -r "$expr" <<<"$STUB_JSON"
 EOF
   chmod +x "$STUBS/$tool"
 done
+cat > "$STUBS/ssh" <<'SSHSTUB'
+#!/usr/bin/env bash
+case "${*: -1}" in
+  github-work | work) echo "hostname github.com" ;;
+  *) echo "hostname ${*: -1}" ;;
+esac
+SSHSTUB
+chmod +x "$STUBS/ssh"
 export STUB_ARGS="$FIXROOT/args"
 
 GH_REPO="$FIXROOT/gh-repo"
@@ -72,6 +80,19 @@ case_of "CI 进行中" "$GL_REPO" '{"state":"opened","squash_commit_sha":"","mer
 case_of "CI 失败" "$GL_REPO" '{"state":"opened","squash_commit_sha":"","merge_commit_sha":"","detailed_merge_status":"ci_must_pass","head_pipeline":{"status":"failed"}}' "$(lines open "" ci_failed)" 7
 case_of "其他原因" "$GL_REPO" '{"state":"opened","squash_commit_sha":"","merge_commit_sha":"","detailed_merge_status":"not_approved","head_pipeline":null}' "$(lines open "" other:not_approved)" 7
 case_of "已关闭" "$GL_REPO" '{"state":"closed","squash_commit_sha":"","merge_commit_sha":"","detailed_merge_status":"not_open","head_pipeline":null}' "$(lines closed "" none)" 7
+
+echo "=== GitHub 地址写法 ==="
+GH_JSON='{"state":"MERGED","mergeCommit":{"oid":"abc"},"mergeable":"UNKNOWN","mergeStateStatus":"UNKNOWN","statusCheckRollup":[]}'
+n=0
+for pair in "git@github-work:own/rep.git|own/rep" "git@work:own/rep.git|own/rep" "https://u:p@github.com/own/rep.git|github.com/own/rep"; do
+  n=$((n + 1))
+  A_REPO="$FIXROOT/alias-$n"
+  git init -q "$A_REPO" && git -C "$A_REPO" remote add origin "${pair%%|*}"
+  : > "$STUB_ARGS"
+  out=$(run "$A_REPO" "$GH_JSON" 5 2>/dev/null || true)
+  if [[ "$out" == "$(lines merged abc none)" ]]; then pass; else fail "地址 ${pair%%|*} 输出：[$out]"; fi
+  if [[ "$(cat "$STUB_ARGS")" == "pr view 5 --repo ${pair##*|} "* ]]; then pass; else fail "gh 参数不对 ${pair%%|*}：$(cat "$STUB_ARGS")"; fi
+done
 
 echo "=== 指定 remote ==="
 case_of "upstream 是 GitHub" "$GL_REPO" '{"state":"MERGED","mergeCommit":{"oid":"u1"},"mergeable":"UNKNOWN","mergeStateStatus":"UNKNOWN","statusCheckRollup":[]}' "$(lines merged u1 none)" 3 upstream
