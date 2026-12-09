@@ -1,6 +1,8 @@
 > 用在 /git-push 第 6 步：按平台和合并对象创建 PR，并提醒核对仓库合并设置。
 
-根据 `git remote get-url origin` 判断平台（github → `gh`，gitlab → `glab`）。合并对象沿用步骤 4 选定的 base repo：
+本节的 gh 命令（包括 `pr-status.sh`）按步骤 1.5 写成 `GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) <原命令>`；步骤 1.5 输出 `skip` 时照原样执行。
+
+根据 `git remote get-url --push origin` 判断平台（github → `gh`，gitlab → `glab`）。步骤 1.5 输出了账号时就是 GitHub，包括 `git@github-work:o/r` 这类 SSH 主机别名地址；`<owner/repo>` 用 `${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh slug "$(git remote get-url --push origin)"` 的输出。合并对象沿用步骤 4 选定的 base repo：
 
 - **base 为 origin** → `gh pr create` 显式带 `--repo <origin 的 owner/repo>`。fork 的 clone 里 gh 默认把 PR 开到 parent 仓库（upstream），不显式指定会开错地方。
 - **base 为 upstream** → `--repo <upstream 的 owner/repo>`；且步骤 7 所有 `gh pr view/merge/close` 同样显式带该 `--repo`，步骤 8 的 `git pull` 源换成 `upstream main`（拉完可再 `git push origin main` 同步 fork）。GitLab 对应 `glab mr create --target-project`。

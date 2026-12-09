@@ -29,6 +29,14 @@ jq -r "$expr" <<<"$STUB_JSON"
 EOF
   chmod +x "$STUBS/$tool"
 done
+cat > "$STUBS/ssh" <<'SSHSTUB'
+#!/usr/bin/env bash
+case "${*: -1}" in
+  github-work | work) echo "hostname github.com" ;;
+  *) echo "hostname ${*: -1}" ;;
+esac
+SSHSTUB
+chmod +x "$STUBS/ssh"
 export STUB_ARGS="$FIXROOT/args"
 
 GH_REPO="$FIXROOT/gh-repo"
@@ -72,6 +80,40 @@ case_of "CI 进行中" "$GL_REPO" '{"state":"opened","squash_commit_sha":"","mer
 case_of "CI 失败" "$GL_REPO" '{"state":"opened","squash_commit_sha":"","merge_commit_sha":"","detailed_merge_status":"ci_must_pass","head_pipeline":{"status":"failed"}}' "$(lines open "" ci_failed)" 7
 case_of "其他原因" "$GL_REPO" '{"state":"opened","squash_commit_sha":"","merge_commit_sha":"","detailed_merge_status":"not_approved","head_pipeline":null}' "$(lines open "" other:not_approved)" 7
 case_of "已关闭" "$GL_REPO" '{"state":"closed","squash_commit_sha":"","merge_commit_sha":"","detailed_merge_status":"not_open","head_pipeline":null}' "$(lines closed "" none)" 7
+
+echo "=== GitHub 地址写法 ==="
+GH_JSON='{"state":"MERGED","mergeCommit":{"oid":"abc"},"mergeable":"UNKNOWN","mergeStateStatus":"UNKNOWN","statusCheckRollup":[]}'
+n=0
+for pair in "git@github-work:own/rep.git|own/rep" "git@work:own/rep.git|own/rep" "https://u:p@github.com/own/rep.git|github.com/own/rep"; do
+  n=$((n + 1))
+  A_REPO="$FIXROOT/alias-$n"
+  git init -q "$A_REPO" && git -C "$A_REPO" remote add origin "${pair%%|*}"
+  : > "$STUB_ARGS"
+  out=$(run "$A_REPO" "$GH_JSON" 5 2>/dev/null || true)
+  if [[ "$out" == "$(lines merged abc none)" ]]; then pass; else fail "地址 ${pair%%|*} 输出：[$out]"; fi
+  if [[ "$(cat "$STUB_ARGS")" == "pr view 5 --repo ${pair##*|} "* ]]; then pass; else fail "gh 参数不对 ${pair%%|*}：$(cat "$STUB_ARGS")"; fi
+done
+
+echo "=== 推送地址优先 ==="
+PUSH_REPO="$FIXROOT/push-repo"
+git init -q "$PUSH_REPO" && git -C "$PUSH_REPO" remote add origin https://github.com/fetch/rep.git
+git -C "$PUSH_REPO" remote set-url --push origin https://github.com/push/rep.git
+: > "$STUB_ARGS"
+out=$(run "$PUSH_REPO" "$GH_JSON" 5 2>/dev/null || true)
+if [[ "$out" == "$(lines merged abc none)" ]]; then pass; else fail "推送地址用例输出：[$out]"; fi
+if [[ "$(cat "$STUB_ARGS")" == "pr view 5 --repo github.com/push/rep "* ]]; then pass; else fail "应按推送地址取 push/rep：$(cat "$STUB_ARGS")"; fi
+
+echo "=== 非 origin 的 remote 按 fetch 地址 ==="
+UP_REPO="$FIXROOT/up-repo"
+git init -q "$UP_REPO" && git -C "$UP_REPO" remote add origin https://github.com/own/rep.git
+git -C "$UP_REPO" remote add upstream https://github.com/up/rep.git
+git -C "$UP_REPO" remote set-url --push upstream DISABLE
+: > "$STUB_ARGS"
+rc=0
+out=$(run "$UP_REPO" "$GH_JSON" 5 upstream 2>/dev/null) || rc=$?
+expect_eq() { if [[ "$1" == "$2" ]]; then pass; else fail "$3：预期 [$2]，实际 [$1]"; fi; }
+expect_eq "$rc" "0" "upstream 推送地址 DISABLE 时退出码"
+if [[ "$(cat "$STUB_ARGS")" == "pr view 5 --repo github.com/up/rep "* ]]; then pass; else fail "应按 fetch 地址取 up/rep：$(cat "$STUB_ARGS")"; fi
 
 echo "=== 指定 remote ==="
 case_of "upstream 是 GitHub" "$GL_REPO" '{"state":"MERGED","mergeCommit":{"oid":"u1"},"mergeable":"UNKNOWN","mergeStateStatus":"UNKNOWN","statusCheckRollup":[]}' "$(lines merged u1 none)" 3 upstream

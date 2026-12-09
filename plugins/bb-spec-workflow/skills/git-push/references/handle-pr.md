@@ -1,5 +1,7 @@
 > 用在 /git-push 第 7 步：选合并方式、合并结果核验、未合并排查、核对 squash 说明。
 
+本节的 gh 命令（包括 `pr-status.sh`）按步骤 1.5 写成 `GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) <原命令>`；步骤 1.5 输出 `skip` 时照原样执行。
+
 **worktree 模式铁律**：步骤 2 标记为 worktree 模式时，本步所有 `gh pr merge` / `gh pr close` **一律去掉 `--delete-branch`**（GitLab：`--remove-source-branch`）。原因：gh 在合并/关闭成功后会立即试图删本地分支，但分支被 worktree 占用必失败（gh 报非零退出码——而服务端合并实际已完成）。本地与远程分支删除统一交给步骤 8 在 `worktree remove` 之后做。
 
 合并时把 4.5.3 的标题和描述显式传给平台：不传时平台用仓库默认的 squash 说明，可能只有标题，`Requirement:` 行就丢了。选自动合并时，先把描述写进 `<cache_dir>/pr/<branch>.md`（`<cache_dir>` 与 `<branch>` 的取法、`.gitignore` 的检查同 4.2），GitLab 另写一份 `<branch>.squash.md`，内容为标题、空一行、描述。

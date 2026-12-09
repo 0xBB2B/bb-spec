@@ -18,7 +18,7 @@ bb-spec 是一套 Claude Code 插件：用 PRD 驱动"需求 → 计划 → 实�
 | bb-spec-workflow | 流水线 skill、子代理、脚本、原型模板 | `plugins/bb-spec-workflow/` | `skills/*/SKILL.md`、`agents/*.md`、`scripts/`、`templates/` |
 | bb-spec-backend | Go / API / 数据库 / 认证授权 / 可观测性 / 服务治理 / 配置约束 | `plugins/bb-spec-backend/skills/` | 各 `SKILL.md` |
 | bb-spec-frontend | Vue 技术栈与前端工程约定 | `plugins/bb-spec-frontend/skills/` | 各 `SKILL.md` |
-| 共用脚本 | 算出 bb-spec 各目录路径、列出本分支 PRD、按进程组启动等待和停止长脚本 | `plugins/bb-spec-workflow/scripts/` | `bbspec-paths.sh`、`branch-prds.sh`、`run-in-group.sh` |
+| 共用脚本 | 算出 bb-spec 各目录路径、列出本分支 PRD、按进程组启动等待和停止长脚本、按仓库选 gh 账号并装仓库级凭据助手 | `plugins/bb-spec-workflow/scripts/` | `bbspec-paths.sh`、`branch-prds.sh`、`run-in-group.sh`、`gh-account.sh` |
 | 测试 | 插件结构校验 + 规程规则测试 + 脚本行为测试 | `tests/` | `validate.sh`、`*.test.sh`、`lib/md.sh` |
 | 介绍主页 | GitHub Pages 静态站点 | `site/` | `index.html`、`style.css`、`app.js` |
 | CI 与发版 | 跑测试、部署主页、按 commit 类型自动发版 | `.github/workflows/`、`release-please-config.json` | `ci.yml`、`pages.yml`、`release-please.yml` |
@@ -26,7 +26,7 @@ bb-spec 是一套 Claude Code 插件：用 PRD 驱动"需求 → 计划 → 实�
 
 ## 关键流程
 ### 新需求交付
-`/prd`（`skills/prd`：澄清后写 PRD）→ `/plan`（`skills/plan`：写函数级 plan）→ `/exec`（`skills/exec`：派 `test-engineer` → `impl-engineer` → `prd-reviewer`）→ `/doc-update --tail`（`skills/doc-update`）→ 用户手动 `/git-push`（`skills/git-push`：测试后调 `/quiz` 做推送前理解检查，自查用 `pre-reviewer`，合并状态用 `skills/git-push/scripts/pr-status.sh`）
+`/prd`（`skills/prd`：澄清后写 PRD）→ `/plan`（`skills/plan`：写函数级 plan）→ `/exec`（`skills/exec`：派 `test-engineer` → `impl-engineer` → `prd-reviewer`）→ `/doc-update --tail`（`skills/doc-update`）→ 用户手动 `/git-push`（`skills/git-push`：先用 `scripts/gh-account.sh` 选定 GitHub 账号，测试后调 `/quiz` 做推送前理解检查，自查用 `pre-reviewer`，合并状态用 `skills/git-push/scripts/pr-status.sh`）
 
 ### 理解检查
 `/quiz`（`skills/quiz`：按本分支 PRD、代码改动和 commit 正文出选择题；题目清单存在 `<cache_dir>/quiz/`，代码改没改用 `skills/quiz/scripts/quiz-changes.sh` 按文件内容判断）

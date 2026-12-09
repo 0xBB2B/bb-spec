@@ -1,6 +1,6 @@
 ---
 name: git-push
-description: 推送本地代码到远程并开 PR 全流程——识别仓库→确认分支（默认当前窗口分支，用户点名才换）→提交未暂存改动（禁 git add .）→同步基线（origin+upstream 双 remote 时先问合并对象、默认 origin/main；分支落后基线则 rebase）→本机装了 ocr 则跑一次 ocr review，Claude 逐条读代码核实后按 🔴/🔶/🔷 列出建议修复项、用户勾选后交 /revise 修→在同步后的代码上跑全量测试→调用 /quiz 做推送前理解检查（按 PRD 和代码改动出选择题，有未处理的偏差或答题未通过就停下，结果写进 PR 描述）→若存在 AGENTS.md、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 则 subagent 比对项目约束、PRD 与 commit 正文的改动说明跑分支规范自查（违规走 /revise 循环复审，测试缺口交 /revise 补上）→起草 PR 标题（跟随仓库 commit 风格）与 6 段 PR 描述（末尾带 `Requirement:` 标记）→推送前把无关发现合成一张清单一次问→推送→创建 PR→squash 合并并核对基线上的 commit 说明带 `Requirement:`→清理本地与远程。触发：push 一下、提个 PR、代码推上去、准备发 PR、开 PR 前自查、对照规范看分支。跳过：未本地验证完成的功能、main/master 上无新提交。
+description: 推送本地代码到远程并开 PR 全流程——识别仓库→按仓库选定有写权限的 gh 账号（不切全局账号）→确认分支（默认当前窗口分支，用户点名才换）→提交未暂存改动（禁 git add .）→同步基线（origin+upstream 双 remote 时先问合并对象、默认 origin/main；分支落后基线则 rebase）→本机装了 ocr 则跑一次 ocr review，Claude 逐条读代码核实后按 🔴/🔶/🔷 列出建议修复项、用户勾选后交 /revise 修→在同步后的代码上跑全量测试→调用 /quiz 做推送前理解检查（按 PRD 和代码改动出选择题，有未处理的偏差或答题未通过就停下，结果写进 PR 描述）→若存在 AGENTS.md、本分支有新增 PRD 或本分支 commit 指向已合并 PRD 则 subagent 比对项目约束、PRD 与 commit 正文的改动说明跑分支规范自查（违规走 /revise 循环复审，测试缺口交 /revise 补上）→起草 PR 标题（跟随仓库 commit 风格）与 6 段 PR 描述（末尾带 `Requirement:` 标记）→推送前把无关发现合成一张清单一次问→推送→创建 PR→squash 合并并核对基线上的 commit 说明带 `Requirement:`→清理本地与远程。触发：push 一下、提个 PR、代码推上去、准备发 PR、开 PR 前自查、对照规范看分支。跳过：未本地验证完成的功能、main/master 上无新提交。
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 
 ## 概览
 
-确认分支（默认当前窗口分支）→ 提交 → **同步基线**（落后则 rebase）→ **ocr 审查**（仅当本机装了 ocr）→ 跑测试 → **推送前理解检查**（调用 `/quiz`）→ **分支规范自查**（仅当仓库根存在 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD）→ **PR 草稿** → **无关发现一次问** → 推送 → 创建 PR → 处理 PR（squash 合并）→ 清理分支 / worktree。
+**选 GitHub 账号** → 确认分支（默认当前窗口分支）→ 提交 → **同步基线**（落后则 rebase）→ **ocr 审查**（仅当本机装了 ocr）→ 跑测试 → **推送前理解检查**（调用 `/quiz`）→ **分支规范自查**（仅当仓库根存在 `AGENTS.md`、本分支有新增 PRD 或本分支 commit 指向已合并 PRD）→ **PR 草稿** → **无关发现一次问** → 推送 → 创建 PR → 处理 PR（squash 合并）→ 清理分支 / worktree。
 
 ## 参数
 
@@ -25,6 +25,12 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 - 参数指定目录 → 只处理该目录
 
 **Shell 变量名禁区**：禁止用 `status`、`path`、`PATH`、`SECONDS` 等保留名。
+
+## 1.5 选定 GitHub 账号
+
+origin 在 github.com 上时，第一条访问远程的命令之前选定 gh 账号；之后 git 命令照原样写，每条 gh 命令（含 `pr-status.sh`）前加 `GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) `。
+
+走到这一步先读 `references/gh-account.md`（相对本 skill 目录）。
 
 ## 2. 确认分支
 
@@ -141,7 +147,7 @@ PR 创建后让用户选自动合并、已合并或关闭；合并是否完成�
 
 ## 多仓库处理
 
-每个仓库独立执行 2-8（含各自 4.2 ocr 审查、测试和 4.5 自查）。一个失败不影响其他。步骤 7 逐仓库分别询问；4.6 的无关发现各仓库合成一张清单只问一次（各仓库都走到 4.6 再统一问，问完才推送）。4.4 理解检查等所有仓库都跑完 4.3 后只做一次，`--base` 写成 `<仓库目录名>=<基线>`、多个用逗号隔开；结论停下时所有仓库都不推送，放行时把 PR 描述行写进每个仓库的 PR。4.5.3 开头的重考同样等所有仓库都修完后只做一次。
+每个仓库独立执行 1.5-8（含各自选定的 GitHub 账号、4.2 ocr 审查、测试和 4.5 自查）。一个失败不影响其他。步骤 7 逐仓库分别询问；4.6 的无关发现各仓库合成一张清单只问一次（各仓库都走到 4.6 再统一问，问完才推送）。4.4 理解检查等所有仓库都跑完 4.3 后只做一次，`--base` 写成 `<仓库目录名>=<基线>`、多个用逗号隔开；结论停下时所有仓库都不推送，放行时把 PR 描述行写进每个仓库的 PR。4.5.3 开头的重考同样等所有仓库都修完后只做一次。
 
 ## 禁止操作
 
