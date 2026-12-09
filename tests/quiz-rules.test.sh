@@ -298,11 +298,12 @@ done
 echo "[答错讲解]"
 for t in '下面两行「你选的：<选项简称——说明>」「标准答案：<…>」，然后空一行写讲解' \
   'commit 正文也没写原因时写"本分支没有写明原因，依据只有代码。"' \
-  '（现在的做法）' \
-  '（你选的做法）' \
+  '「- <标准答案的做法>（现在的做法）：<用这些数字推出的结果>」' \
+  '「- <用户选的做法>（你选的做法）：<用同样的数字推出的结果>」' \
+  '不得自己编理由。' \
   '这样做的原因是：' \
   '代码做法（<文件:行号>）：<一句白话说明代码怎么做>' \
-  '这里容易和<第 K 题或核心点名字>混在一起' \
+  '「这里容易和<第 K 题或核心点名字>混在一起：<混在哪、两处为什么用不同做法>」' \
   '没有就不写这一段' \
   '「你选的」写用户写的内容，对比段推演用户写的做法' \
   '「我理解错了，现在明白了」' \
@@ -325,12 +326,18 @@ for t in 'explanation' '解析里写明 PRD 怎么写的' '标准答案、解析
   lacks "$t"
 done
 first_line() { grep -nF -- "$1" "$ASKING" 2>/dev/null | head -n 1 | cut -d: -f1 || true; }
+L_WRONG="$(first_line '**答错**')"
 L_BASIS="$(first_line '**依据**')"
 L_CMP="$(first_line '**对比**')"
 L_CODE="$(first_line '**代码做法**')"
 L_CONF="$(first_line '**容易混淆**')"
 L_DONE="$(first_line '全部列完后，有答错的题')"
 if [[ -n "$L_BASIS" && -n "$L_CMP" && -n "$L_CODE" && -n "$L_CONF" && "$L_BASIS" -lt "$L_CMP" && "$L_CMP" -lt "$L_CODE" && "$L_CODE" -lt "$L_CONF" ]]; then pass; else fail "asking.md 讲解段顺序应为 依据 < 对比 < 代码做法 < 容易混淆（行号：${L_BASIS:-无} ${L_CMP:-无} ${L_CODE:-无} ${L_CONF:-无}）"; fi
+if [[ -n "$L_WRONG" && -n "$L_BASIS" && "$L_WRONG" -lt "$L_BASIS" ]]; then pass; else fail "asking.md 应先写「**答错**」这一条再写「**依据**」（行号：${L_WRONG:-无} ${L_BASIS:-无}）"; fi
+WRONG_ITEM="$(awk '/^  - \*\*答错\*\*：/{f=1; print; next} f && /^  - /{exit} f{print}' "$ASKING" 2>/dev/null || true)"
+if [[ -z "$WRONG_ITEM" ]]; then fail "asking.md 抽不到「  - **答错**：」这一条"
+elif grep -qF -- '出处：' <<<"$WRONG_ITEM"; then fail "asking.md 答错那一条不应出现「出处：」"
+else pass; fi
 if [[ -n "$L_CONF" && -n "$L_DONE" && "$L_CONF" -lt "$L_DONE" ]]; then pass; else fail "asking.md 应先讲完「**容易混淆**」再到「全部列完后，有答错的题」（行号：${L_CONF:-无} ${L_DONE:-无}）"; fi
 
 echo "[弹窗前先交代前情]"
