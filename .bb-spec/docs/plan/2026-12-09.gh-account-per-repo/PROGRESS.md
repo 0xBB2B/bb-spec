@@ -1,16 +1,17 @@
 # 执行进度
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
-| 01 | 01-gh-account-script | pending | — |
+| 01 | 01-gh-account-script | done | 2026-12-09 |
 | 02 | 02-git-push-rules | pending | — |
 | 03 | 03-git-clone-rules | pending | — |
 ## 当前
-按重写后的 plan 从 `01-gh-account-script.md` 重新执行。
+准备执行 `02-git-push-rules.md`。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
 - 01-gh-account-script 自修第 1 轮：Review 报设了 GH_HOST 时取 token / 查权限连错主机（gh-account.sh:29,34,96），补测试缺口 2 条 — 已修复，复查 15/15 合规
 - 02-git-push-rules 方案问题：SKILL.md 超出 push-branch-rules 的 11000 字节上限 196 字节；用户 2026-12-09 选「压缩新增文字」，已改 plan 02 — 已解决（SKILL.md 10981 字节）
 - 02-git-push-rules 合规审查：run 包装命中插件免确认白名单、绕过使用者禁止规则；&& 串联只包第一条；upstream 账号权限无保证。用户 2026-12-09 改定：仓库级凭据助手 + GH_TOKEN 前缀、upstream 写进非目标；PRD 已改（大改）并经用户确认，plan 01~03 重写，01 改回 pending
+- 01-gh-account-script（重写后）自修第 1 轮：Review 报凭据助手取不到 token 时交出空密码、record 中途失败留半套配置、空值清外层助手的测试无效；顺带收紧账号名不得以 - 开头 — 已修复，补测试缺口 1 条，复查 12/12 合规
 ## 无关发现（发现一条记一条）
 - plugins/bb-spec-workflow/scripts/gh-account.sh:16 仓库路径正则接受 `..`（如 https://github.com/../x 会查 repos/../x 被判 readonly）；远程地址来自本仓库配置，不处理的后果是这种畸形地址报错信息不准；约 10 分钟

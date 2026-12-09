@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gh-account.sh 行为校验：账号解析、记录读写、run 注入凭据、token 不落地
+# gh-account.sh 行为校验：账号解析、记录读写、仓库本地凭据助手、token 不落地
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -102,6 +102,11 @@ gh_setup() {
 g() { git -C "$1" -c user.email=t@t.local -c user.name=t "${@:2}"; }
 mkrepo() { git init -q -b main "$FIX/$1"; g "$FIX/$1" commit -q --allow-empty -m init; echo "$FIX/$1"; }
 rec() { git -C "$1" config --local --get bb-spec.gh-account 2>/dev/null || true; }
+HKEY=credential.https://github.com.helper
+helpers() { git -C "$1" config --local --get-all "$HKEY" 2>/dev/null || true; }
+want_helpers() { printf '\n!f(){ test "$1" = get && t=$(gh auth token --hostname github.com -u %s) && echo username=x-access-token && echo "password=$t"; }; f' "$1"; }
+cfill() { printf 'protocol=https\nhost=github.com\n\n' | git -C "$1" credential fill 2>/dev/null || true; }
+fill_has_token() { local o; o=$(cfill "$1"); [[ "$o" == *"username=x-access-token"* && "$o" == *"password=$(tok "$2")"* ]]; }
 
 RC=0; OUT=""; ERR=""
 call_quiet() {
@@ -242,9 +247,7 @@ export GH_HOST=ghe.example.invalid
 select_ "$URL" "$R"
 expect "$OUT" "account=b" "GH_HOST 下 select 输出"
 expect "$RC" "0" "GH_HOST 下 select 退出码"
-call_quiet run b -- env
-if printf '%s\n' "$OUT" | grep -Fxq "GH_TOKEN=$(tok b)"; then pass; else fail "GH_HOST 下 run env 没有正确 GH_TOKEN"; fi
-expect "$RC" "0" "GH_HOST 下 run 退出码"
+expect "$(helpers "$R")" "$(want_helpers b)" "GH_HOST 下凭据助手"
 unset GH_HOST
 
 echo "[record：linked worktree 共用、不改被跟踪文件]"
@@ -256,43 +259,137 @@ expect "$RC" "0" "record 退出码"
 expect "$(git -C "$HOME/linked-wt" config bb-spec.gh-account)" "a" "linked worktree 读到同值"
 expect "$(git -C "$R" status --porcelain)" "" "主仓库 status 干净"
 expect "$(git -C "$HOME/linked-wt" status --porcelain)" "" "linked worktree status 干净"
+expect "$(helpers "$HOME/linked-wt")" "$(want_helpers a)" "linked worktree 读到同样的助手"
 call record "$R" b
 expect "$(rec "$R")" "b" "record 覆盖旧值"
 
-echo "[run：注入 GH_TOKEN 与进程级凭据助手]"
-gh_setup a:true
-cd "$FIX"
-call_quiet run a -- env
-if printf '%s\n' "$OUT" | grep -Fxq "GH_TOKEN=$(tok a)"; then pass; else fail "run env 里没有 GH_TOKEN"; fi
-call_quiet run a -- git config --get-all credential.https://github.com.helper
-expect "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "2" "助手配置行数"
-expect "$(printf '%s\n' "$OUT" | head -n1)" "" "第一行为空值"
-last=$(printf '%s\n' "$OUT" | tail -n1)
-if [[ "$last" == *'$GH_TOKEN'* ]]; then pass; else fail "最后一行不含字面量 \$GH_TOKEN：[$last]"; fi
-if [[ "$OUT" == *"$(tok a)"* ]]; then fail "git 配置值里出现了 token"; else pass; fi
-call_quiet run a -- sh -c "printf 'protocol=https\nhost=github.com\n\n' | git credential fill"
-if [[ "$OUT" == *"username=x-access-token"* && "$OUT" == *"password=$(tok a)"* ]]; then pass; else fail "凭据助手没有给出 x-access-token 与 token：[$OUT]"; fi
-call_quiet run a -- sh -c 'echo out; exit 7'
-expect "$RC" "7" "run 透传退出码"
-expect "$OUT" "out" "run 透传输出"
-call run a -- true
-expect "$OUT$ERR" "" "run 不额外输出"
-
-echo "[run：保留已有的 GIT_CONFIG_COUNT 配置]"
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=preset
-call_quiet run a -- git config --get user.name
-expect "$OUT" "preset" "已有配置仍可读"
-call_quiet run a -- git config --get-all credential.https://github.com.helper
-last=$(printf '%s\n' "$OUT" | tail -n1)
-if [[ "$last" == *'$GH_TOKEN'* ]]; then pass; else fail "已有计数时凭据助手丢失：[$last]"; fi
-unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
-
-echo "[run：取不到 token → 退出码 2，命令不执行]"
+echo "[run 子命令已去掉：退出码 2，命令不执行]"
 gh_setup a:true
 rm -f "$FIX/marker"
-call run z -- touch "$FIX/marker"
-expect "$RC" "2" "取不到 token 退出码"
-if [[ -e "$FIX/marker" ]]; then fail "取不到 token 时命令仍被执行"; else pass; fi
+call run a -- touch "$FIX/marker"
+expect "$RC" "2" "run 退出码"
+if [[ -e "$FIX/marker" ]]; then fail "run 仍执行了命令"; else pass; fi
+
+echo "[record：写凭据助手，旧值先清掉]"
+gh_setup a:true b:true
+R=$(mkrepo helper-rec)
+call record "$R" a
+expect "$RC" "0" "record 退出码"
+expect "$(rec "$R")" "a" "记录为 a"
+expect "$(helpers "$R")" "$(want_helpers a)" "助手内容为 a"
+expect "$(helpers "$R" | wc -l | tr -d ' ')" "2" "助手行数"
+if fill_has_token "$R" a; then pass; else fail "credential fill 没给出 a 的 token"; fi
+call record "$R" b
+expect "$(rec "$R")" "b" "记录换成 b"
+expect "$(helpers "$R")" "$(want_helpers b)" "助手换成 b"
+expect "$(helpers "$R" | wc -l | tr -d ' ')" "2" "换账号后助手仍两行"
+if fill_has_token "$R" b; then pass; else fail "换账号后 credential fill 没给出 b 的 token"; fi
+
+echo "[record：全局凭据助手被空值清掉]"
+printf '[credential "https://github.com"]\n\thelper = store\n' > "$FIX/global.gitconfig"
+printf 'https://x-access-token:GLOBALPW@github.com\n' > "$HOME/.git-credentials"
+R=$(mkrepo helper-global)
+o=$(printf 'protocol=https\nhost=github.com\n\n' | GIT_CONFIG_GLOBAL="$FIX/global.gitconfig" git -C "$R" credential fill 2>/dev/null || true)
+if [[ "$o" == *"password=GLOBALPW"* ]]; then pass; else fail "全局 store 没生效，用例无意义：[$o]"; fi
+call record "$R" a
+o=$(printf 'protocol=https\nhost=github.com\n\n' | GIT_CONFIG_GLOBAL="$FIX/global.gitconfig" git -C "$R" credential fill 2>/dev/null || true)
+if [[ "$o" == *"username=x-access-token"* && "$o" == *"password=$(tok a)"* && "$o" != *GLOBALPW* ]]; then pass; else fail "全局设了 store 时没拿到 a 的 token 或仍用了全局密码"; fi
+rm -f "$HOME/.git-credentials"
+
+echo "[select：自动选中写记录和凭据助手；记录有效时补回被删的助手]"
+gh_setup a:false b:true
+R=$(mkrepo sel-auto)
+select_ "$URL" "$R"
+expect "$OUT" "account=b" "自动选中输出"
+expect "$(rec "$R")" "b" "自动选中写记录"
+expect "$(helpers "$R")" "$(want_helpers b)" "自动选中写助手"
+if fill_has_token "$R" b; then pass; else fail "自动选中后 credential fill 没给出 b 的 token"; fi
+gh_setup a:true b:true
+R=$(mkrepo sel-valid-helper)
+git -C "$R" config --local bb-spec.gh-account b
+select_ "$URL" "$R"
+expect "$OUT" "account=b" "记录有效输出"
+expect "$(helpers "$R")" "$(want_helpers b)" "记录有效时写入助手"
+git -C "$R" config --local --unset-all "$HKEY" || true
+expect "$(helpers "$R")" "" "助手已被手动删掉"
+select_ "$URL" "$R"
+expect "$(rec "$R")" "b" "记录有效时记录仍为 b"
+expect "$(helpers "$R")" "$(want_helpers b)" "助手被补回"
+
+echo "[ask / readonly / denied / skip：不写助手]"
+gh_setup b:true a:true
+R=$(mkrepo nohelper-ask)
+select_ "$URL" "$R"
+expect "$OUT" "ask=b,a" "ask 输出"
+expect "$(helpers "$R")" "" "ask 不写助手"
+gh_setup a:404 b:false
+R=$(mkrepo nohelper-ro)
+select_ "$URL" "$R"
+expect "$(helpers "$R")" "" "readonly 不写助手"
+gh_setup a:404 b:403
+R=$(mkrepo nohelper-denied)
+select_ "$URL" "$R"
+expect "$(helpers "$R")" "" "denied 不写助手"
+gh_setup a:true
+R=$(mkrepo nohelper-skip)
+select_ "https://gitlab.com/own/rep.git" "$R"
+expect "$OUT" "skip" "skip 输出"
+expect "$(helpers "$R")" "" "skip 不写助手"
+expect "$(rec "$R")" "" "skip 不写记录"
+
+echo "[record：账号名不合法 → 退出码 2，配置不变，不执行注入的命令]"
+gh_setup a:true
+R=$(mkrepo bad-name)
+call record "$R" a
+rm -f "$FIX/marker"
+for bad in "-a" "a;touch $FIX/marker" "a b" 'a$(touch '"$FIX"'/marker)' ""; do
+  call_quiet record "$R" "$bad"
+  expect "$RC" "2" "非法账号名退出码 [$bad]"
+  expect "$(rec "$R")" "a" "非法账号名不改记录 [$bad]"
+  expect "$(helpers "$R")" "$(want_helpers a)" "非法账号名不改助手 [$bad]"
+done
+if [[ -e "$FIX/marker" ]]; then fail "非法账号名里的命令被执行了"; else pass; fi
+
+echo "[record 之后取不到 token → credential fill 不输出密码]"
+gh_setup a:true
+R=$(mkrepo helper-notoken)
+call record "$R" a
+rm -f "$FAKE_GH_DIR/token.a"
+o=$(printf 'protocol=https\nhost=github.com\n\n' | git -C "$R" credential fill 2>/dev/null || true)
+if [[ "$o" == *"password="* ]]; then fail "取不到 token 时 fill 仍输出了 password"; else pass; fi
+
+echo "[record：仓库配置不可写 → 退出码 2，stderr 非空]"
+gh_setup a:true
+R=$(mkrepo readonly-cfg)
+chmod a-w "$R/.git" "$R/.git/config"
+call_quiet record "$R" a
+chmod u+w "$R/.git" "$R/.git/config"
+expect "$RC" "2" "配置不可写退出码"
+if [[ -n "$ERR" ]]; then pass; else fail "配置不可写时 stderr 为空"; fi
+
+echo "[record：清完旧值后写新值失败 → 退出码 2，stderr 非空]"
+gh_setup a:true
+R=$(mkrepo write-fail)
+REAL_GIT=$(command -v git)
+mkdir -p "$FIX/failbin"
+cat > "$FIX/failbin/git" <<WRAP
+#!/usr/bin/env bash
+cfg=0; key=0; unset_all=0
+for a in "\$@"; do
+  [[ "\$a" == config ]] && cfg=1
+  [[ "\$a" == bb-spec.gh-account ]] && key=1
+  [[ "\$a" == --unset-all ]] && unset_all=1
+done
+if [[ \$cfg == 1 && \$key == 1 && \$unset_all == 0 ]]; then exit 1; fi
+exec "$REAL_GIT" "\$@"
+WRAP
+chmod +x "$FIX/failbin/git"
+OLD_PATH="$PATH"
+PATH="$FIX/failbin:$PATH"
+call_quiet record "$R" a
+PATH="$OLD_PATH"
+expect "$RC" "2" "写新值失败退出码"
+if [[ -n "$ERR" ]]; then pass; else fail "写新值失败时 stderr 为空"; fi
 
 echo "[参数缺失与未知子命令 → 退出码 2]"
 call_quiet
@@ -305,12 +402,6 @@ call_quiet record
 expect "$RC" "2" "record 缺目录与账号"
 call_quiet record "$FIX/rec-main"
 expect "$RC" "2" "record 缺账号"
-call_quiet run
-expect "$RC" "2" "run 缺账号"
-call_quiet run a
-expect "$RC" "2" "run 缺 --"
-call_quiet run a --
-expect "$RC" "2" "run 缺命令"
 
 echo "[token 不落地、不切换账号]"
 leaks=$(grep -rlF "FAKETOKEN_" "$FIX"/*/.git "$ALLOUT" 2>/dev/null || true)

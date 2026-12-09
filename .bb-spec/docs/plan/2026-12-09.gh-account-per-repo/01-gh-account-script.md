@@ -16,7 +16,8 @@ description: 共用脚本 gh-account.sh：按记录或写权限选 gh 账号，�
   - 0 个能写、有能读的 → `readonly=<第一个能读的>`，不写记录
   - 一个都读不到（含一个账号都没登录）→ `denied`
 - 记录：账号写进仓库本地 git 配置；凭据助手也写进本地 git 配置，先放一条空值清掉更外层配置里的 github.com 凭据助手，再放现取该账号 token 的那条；重新记录时旧的这两类配置全部换掉；worktree 和主仓库共用；不改任何被 git 跟踪的文件
-- 账号名只认 GitHub 登录名的字符（字母、数字、连字符）；别的字符一律拒绝（防止账号名被拼进凭据助手的 shell 里执行）
+- 账号名只认 GitHub 登录名的写法（字母或数字开头，其后字母、数字、连字符）；别的一律拒绝（防止账号名被拼进凭据助手的 shell 里执行，或以 `-` 开头被 gh 当成选项）
+- 凭据助手取不到 token（账号已退出登录、token 失效）时不输出任何凭据，不交出空密码
 - token 不落地：token 不写进任何文件、git 配置值、remote 地址，也不打印到 stdout / stderr；凭据助手里只写取 token 的命令
 - 不执行 `gh auth switch`、`gh auth login`、`gh auth logout`
 - 决策理由：曾用 `run <账号> -- <命令>` 包装执行，但插件免确认白名单 `Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)` 的 `*` 匹配任意文字，包装后的任意命令都免确认，还绕过使用者的 `Bash(git push *)` 禁止规则；所以去掉 `run`，git 靠仓库级凭据助手，gh 由调用方在命令前加 `GH_TOKEN=$(...)`
@@ -53,11 +54,12 @@ select 的 stdout，每行一条，按下面顺序出现：
                                bad-token  登录已失效（HTTP 401，或取不到 token）
 
 record：把 <账号> 写进 <仓库目录> 的本地 git 配置并装凭据助手，无输出。
-<账号> 不匹配 ^[A-Za-z0-9-]+$ → 退出 2，什么都不写。
+<账号> 不匹配 ^[A-Za-z0-9][A-Za-z0-9-]*$ → 退出 2，什么都不写。
+任何一步 git config 写入失败 → stderr 说明，退出 2（可重跑 select 恢复）。
 
 退出码：
   0  正常（包括 skip、readonly、denied）
-  2  用法错误（参数缺失、子命令未知，包括已去掉的 run）；账号名不合法；
+  2  用法错误（参数缺失、子命令未知，包括已去掉的 run）；账号名不合法；record 写配置失败；
      select 查权限时出现 401/403/404 以外的错误（如网络不通）。原因写到 stderr，不含 token
 ```
 
@@ -71,9 +73,9 @@ record：把 <账号> 写进 <仓库目录> 的本地 git 配置并装凭据助�
 	# 空值：清掉全局等更外层配置里给 github.com 设的凭据助手
 	helper =
 	# 每次要密码时现取该账号的 token，token 本身不写进配置
-	helper = "!f(){ test \"$1\" = get && echo username=x-access-token && echo \"password=$(gh auth token --hostname github.com -u 0xBB2B)\"; }; f"
+	helper = "!f(){ test \"$1\" = get && t=$(gh auth token --hostname github.com -u 0xBB2B) && echo username=x-access-token && echo \"password=$t\"; }; f"
 ```
-（`git config --local --get-all credential.https://github.com.helper` 读出两行：第一行空，第二行是 `!f(){ test "$1" = get && echo username=x-access-token && echo "password=$(gh auth token --hostname github.com -u <账号>)"; }; f`。）
+（`git config --local --get-all credential.https://github.com.helper` 读出两行：第一行空，第二行是 `!f(){ test "$1" = get && t=$(gh auth token --hostname github.com -u <账号>) && echo username=x-access-token && echo "password=$t"; }; f`。取不到 token 时助手什么都不输出，git 会按没有凭据处理。）
 
 ### 脚本依赖的 gh 调用（测试桩按这几种参数模拟）
 ```text
@@ -106,7 +108,10 @@ gh api repos/<owner>/<repo> --hostname github.com --jq .permissions.push   # 环
   - [ ] 再 `record <目录> b` → 账号和凭据助手都换成 b，helper 仍只有两行
   - [ ] select 自动选中且给了目录 → 记录和凭据助手都已写好；记录有效时把凭据助手删掉再 select → 凭据助手被补回
   - [ ] `ask`、`readonly`、`denied`、`skip` 时不写记录也不写凭据助手
-  - [ ] `record <目录> 'a;touch /tmp/x'`、`record <目录> 'a b'` → 退出 2，配置没有变化
+  - [ ] `record <目录> 'a;touch /tmp/x'`、`record <目录> 'a b'`、`record <目录> -a` → 退出 2，配置没有变化
+  - [ ] 全局 store 助手里存了一条 github.com 凭据（`$HOME/.git-credentials` 写 `https://x-access-token:GLOBALPW@github.com`）时，record 后 `credential fill` 拿到的是 a 的 token 而不是 GLOBALPW
+  - [ ] record 后让假 gh 对该账号取 token 失败 → `credential fill`（`GIT_TERMINAL_PROMPT=0`）不输出 `password=`
+  - [ ] 仓库 `.git/config` 不可写时 record → 退出 2
   - [ ] `run a -- env` → 退出码 2（子命令已去掉），没有执行 env
   - [ ] 在 linked worktree 里读到同样的记录和凭据助手；`git status --porcelain` 为空
   - [ ] 全部用例跑完后，临时仓库 `.git/config` 和全部 stdout+stderr 里搜不到任何假 token 值（`git credential fill` 的输出除外，单独断言）；假 gh 没收到 `auth switch` / `auth login` / `auth logout`
