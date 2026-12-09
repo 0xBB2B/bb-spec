@@ -231,7 +231,7 @@ LIMITS=(
   "bb-spec-workflow/skills/revise/references/locate.md|4100"
   "bb-spec-workflow/skills/revise/references/unrelated-findings.md|2800"
   "bb-spec-workflow/skills/git-clone/SKILL.md|8300"
-  "bb-spec-workflow/skills/prototype/SKILL.md|9600"
+  "bb-spec-workflow/skills/prototype/SKILL.md|9700"
   "bb-spec-workflow/skills/test-api/SKILL.md|12700"
   "bb-spec-workflow/skills/test-api/references/api-testcase-format.md|8300"
   "bb-spec-workflow/skills/test-api/references/runner-ts-template.md|11400"

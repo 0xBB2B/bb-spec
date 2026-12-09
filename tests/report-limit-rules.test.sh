@@ -175,6 +175,8 @@ for t in '子代理报告：超过上限照常使用，不退回重写；缺细�
   has "$SK/prototype/SKILL.md" "$t"
 done
 
+has_after "$SK/prototype/SKILL.md" '## 对比' '3 项之外，再附上细节文件目录 `${CACHE_DIR}/reports/` 的完整路径，对应 `reports_dir`'
+
 echo "[辅助函数自检]"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT

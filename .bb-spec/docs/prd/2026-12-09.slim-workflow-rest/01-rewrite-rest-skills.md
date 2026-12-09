@@ -39,14 +39,14 @@ date: 2026-12-09
    | 文件（`plugins/bb-spec-workflow/skills/` 下） | 原字节 | 上限 |
    |---|---|---|
    | `git-clone/SKILL.md` | 7,962 | 8,300 |
-   | `prototype/SKILL.md` | 9,233 | 9,600 |
+   | `prototype/SKILL.md` | 9,233 | 9,700 |
    | `test-api/SKILL.md` | 13,192 | 12,700 |
    | `test-api/references/api-testcase-format.md` | 7,853 | 8,300 |
    | `test-api/references/runner-ts-template.md` | 10,999 | 11,400 |
    | `test-api/references/test-only-endpoints.md` | 11,587 | 9,200 |
    | `test-webview/SKILL.md` | 12,574 | 12,300 |
    | `test-webview/references/webview-testcase-format.md` | 4,963 | 5,300 |
-   8 个文件的上限加起来是 77,100。
+   8 个文件的上限加起来是 77,200。
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-workflow-rest/rule-map/` 下，每个文件一份，文件名是 `<skill 名>.md` 或 `<skill 名>.<references 文件名>`，用户验收完之前不删。
    - 每行有这几列：编号、旧版原文、旧版行号、分类、理由、旧断言、新版行号、断言位置、实测记录。
