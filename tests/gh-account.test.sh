@@ -146,6 +146,33 @@ for u in "https://github.com/own/rep" "https://github.com/own/rep.git" \
   expect "$paths" "api repos/own/rep" "仓库路径 $u"
 done
 
+echo "[带端口的 github.com 地址解析出同一个仓库]"
+for u in "ssh://git@github.com:22/own/rep.git" "https://github.com:443/own/rep"; do
+  gh_setup a:true
+  select_ "$u"
+  expect "$OUT" "account=a" "带端口账号输出 $u"
+  paths=$(grep -o 'api repos/[^ ]*' "$FAKE_GH_DIR/log" | sort -u || true)
+  expect "$paths" "api repos/own/rep" "带端口仓库路径 $u"
+done
+
+echo "[owner/repo 含非法字符或为 . / .. → skip，不查账号]"
+for u in "https://github.com/../x" "https://github.com/own/.." "https://github.com/./rep" "https://github.com/o%2e/r"; do
+  gh_setup a:true
+  select_ "$u"
+  expect "$OUT" "skip" "非法路径输出 $u"
+  expect "$RC" "0" "非法路径退出码 $u"
+  if grep -q '^api' "$FAKE_GH_DIR/log"; then fail "非法路径仍查了账号 $u"; else pass; fi
+done
+
+echo "[owner/repo 合法特殊字符仍正常解析]"
+for pair in "own/rep.name" "own-1/re_p"; do
+  gh_setup a:true
+  select_ "https://github.com/$pair"
+  expect "$OUT" "account=a" "合法字符账号输出 $pair"
+  paths=$(grep -o 'api repos/[^ ]*' "$FAKE_GH_DIR/log" | sort -u || true)
+  expect "$paths" "api repos/$pair" "合法字符仓库路径 $pair"
+done
+
 echo "[记录有效 → 直接用，不查其他账号]"
 gh_setup a:true b:true
 R=$(mkrepo rec-valid)

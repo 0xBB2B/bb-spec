@@ -12,11 +12,12 @@ usage() {
 }
 
 parse_slug() {
-  local re='^(https://([^/@]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)$'
+  local re='^(https://([^/@]+@)?github\.com(:[0-9]+)?/|git@github\.com:|ssh://git@github\.com(:[0-9]+)?/)([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)$'
   local u="${1%/}"
   u="${u%.git}"
   [[ $u =~ $re ]] || return 1
-  echo "${BASH_REMATCH[3]}"
+  [[ ${BASH_REMATCH[5]} == . || ${BASH_REMATCH[5]} == .. || ${BASH_REMATCH[6]} == . || ${BASH_REMATCH[6]} == .. ]] && return 1
+  echo "${BASH_REMATCH[5]}/${BASH_REMATCH[6]}"
 }
 
 list_accounts() {
