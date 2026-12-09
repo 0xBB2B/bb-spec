@@ -364,8 +364,8 @@ const PROTOTYPE = {
     });<\/script>`;
 
     const MARK_CSS = `
-      [data-chg="add"]:not([data-round]), [data-chg="mod"]:not([data-round]) { outline: 2px dashed #6366F1; }
-      [data-round="add"], [data-round="mod"] { outline: 2px dotted #0D9488; }
+      :root:not(.marks-off) [data-chg="add"]:not([data-round]), :root:not(.marks-off) [data-chg="mod"]:not([data-round]) { outline: 2px dashed #6366F1; }
+      :root:not(.marks-off) [data-round="add"], :root:not(.marks-off) [data-round="mod"] { outline: 2px dotted #0D9488; }
       [data-chg="del"], [data-round="del"] { display: inline-block; vertical-align: middle; white-space: nowrap; padding: 4px 8px; background: #E2E8F0; border: 1px dashed #94A3B8; color: #475569; font: 12px/1.5 Menlo, Consolas, monospace; text-decoration: line-through; }
       [data-chg="del"]::before { content: "已删除：" attr(data-note); }
       [data-round="del"]::before { content: "本轮已删除：" attr(data-note); }
@@ -383,7 +383,6 @@ const PROTOTYPE = {
       .mk-flash.mk-round { background: rgba(13, 148, 136, .35); }
       @keyframes mk-flash { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 16.6%, 50%, 83.3% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { .mk-flash { animation: none; opacity: 1; } }
-      .marks-off [data-chg], .marks-off [data-round] { outline: none; }
       .marks-off [data-chg="del"], .marks-off [data-round="del"], .marks-off .mk-layer { display: none; }
     `;
     const MARK_BRIDGE = `<script>(() => {
@@ -456,7 +455,7 @@ const PROTOTYPE = {
         });
       }
       function setMarks(on) {
-        document.documentElement.className = on ? '' : 'marks-off';
+        document.documentElement.classList.toggle('marks-off', !on);
         if (on) place();
       }
       function showTip(item) {
@@ -546,6 +545,7 @@ const PROTOTYPE = {
     const frameWidth = () => Math.max(window.innerWidth || 0, 960) - 252;
 
     function pickButtons(box, items, selected, nameOf, onPick) {
+      const focused = [...box.children].indexOf(document.activeElement);
       box.replaceChildren(...items.map((item) => {
         const button = document.createElement('button');
         button.textContent = nameOf(item);
@@ -553,6 +553,7 @@ const PROTOTYPE = {
         button.addEventListener('click', () => onPick(item));
         return button;
       }));
+      if (focused >= 0) box.children[focused].focus();
     }
 
     function pickMenu(box, items, selected, nameOf, onPick, groupName) {
@@ -580,11 +581,11 @@ const PROTOTYPE = {
     }
 
     function differsByScheme(state) {
-      return typeof state.html === 'object';
+      return typeof state.html === 'object' && schemes.some((scheme) => state.html[scheme.id] !== state.html[schemes[0].id]);
     }
 
     function stateHtml(page, state, scheme) {
-      const html = differsByScheme(state) ? state.html[scheme.id] : state.html;
+      const html = typeof state.html === 'object' ? state.html[scheme.id] : state.html;
       if (html === undefined) throw new Error(`「${page.name} · ${state.name}」缺少${scheme.label} 的内容`);
       return html;
     }
@@ -593,7 +594,7 @@ const PROTOTYPE = {
 
     function frameDoc(page, html, theme, marks, scroll, scale, token) {
       const has = hasMarks(page, html);
-      const zoomCss = has && scale !== 1 ? `[data-chg], [data-round] { outline-width: ${2 / scale}px !important; }` : '';
+      const zoomCss = has && scale !== 1 ? `:root:not(.marks-off) [data-chg], :root:not(.marks-off) [data-round] { outline-width: ${2 / scale}px !important; }` : '';
       const css = page.terminal ? (page.terminalCss?.trim() || TERMINAL_COLOR_CSS) + TERMINAL_LAYOUT_CSS : PROTOTYPE.css?.trim() || DEFAULT_PAGE_CSS;
       const body = page.terminal ? `<pre>${html}</pre>` : html;
       return `<!doctype html><html${theme ? ` data-theme="${theme.id}"` : ''}><head><meta charset="utf-8"><style>${css}${has ? MARK_CSS + zoomCss : ''}</style></head><body>${body}<script>window.markInit=${JSON.stringify({ on: marks, has, scroll, scale, token })};<\/script>${MARK_BRIDGE}${FRAME_BRIDGE}</body></html>`;
@@ -651,11 +652,13 @@ const PROTOTYPE = {
       const bar = el('sideBar');
       bar.hidden = !hasChoice;
       if (!hasChoice) return;
+      const hadFocus = [...bar.children].includes(document.activeElement);
       const on = current.view === 'side';
       const button = node('button', '', on ? '■ 并排：开' : '□ 并排：关');
       button.setAttribute('aria-pressed', String(on));
       button.addEventListener('click', () => (on ? enterSingle(current.scheme) : enterSide()));
       bar.replaceChildren(button, node('span', 'vsep', ''));
+      if (hadFocus) button.focus();
     }
 
     function renderSideBySide(page, state, theme, scroll) {
@@ -816,7 +819,7 @@ const PROTOTYPE = {
     });
 
     window.addEventListener('resize', () => {
-      if (current.view === 'side' && frameWidth() !== sideFull) render('ratio');
+      if (sideCells.length && frameWidth() !== sideFull) render('ratio');
     });
 
     el('markToggle').addEventListener('click', () => {

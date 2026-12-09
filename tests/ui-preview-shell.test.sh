@@ -284,6 +284,10 @@ const loadHtml = (html, media) => {
       Object.values(doc.byId).concat([doc.body]).forEach(rec);
       return out;
     },
+    resize: (width) => {
+      ctx.innerWidth = width;
+      try { (L.resize || []).forEach((f) => f({ type: 'resize' })); } catch (err) { raise(err); }
+    },
     sendFrom: (win, data) => {
       const ev = { source: win, data };
       try { (L.message || []).forEach((f) => f(ev)); } catch (err) { raise(err); }
@@ -1454,6 +1458,20 @@ const richFrame = (srcdoc, opts = {}) => {
     Object.defineProperty(e, 'scrollTop', { get: () => ctx.scrollY, set: moveTo });
   });
   doc.scrollingElement = doc.documentElement;
+  const root = doc.documentElement;
+  root.className = opts.rootClass || '';
+  const tokens = () => String(root.className).split(/\s+/).filter(Boolean);
+  const setTokens = (list) => { root.className = list.join(' '); };
+  root.classList = {
+    add: (...c) => setTokens([...new Set([...tokens(), ...c])]),
+    remove: (...c) => setTokens(tokens().filter((t) => !c.includes(t))),
+    contains: (c) => tokens().includes(c),
+    toggle: (c, force) => {
+      const on = force === undefined ? !tokens().includes(c) : force;
+      setTokens(on ? [...new Set([...tokens(), c])] : tokens().filter((t) => t !== c));
+      return on;
+    },
+  };
   Object.assign(doc.body, { style: {}, appendChild: (x) => { x.parent = doc.body; return x; }, append: (x) => x, querySelectorAll: query, querySelector: (s) => query(s)[0] || null });
   const ctx = {
     document: doc, console, parent, top: parent, innerWidth: opts.innerWidth ?? 1000, innerHeight: opts.innerHeight ?? 800, scrollX: 0, scrollY: 0,
@@ -2224,6 +2242,89 @@ group('并排：缩小后的页面不被格子边框裁掉', () => {
     const cw = cell ? parseFloat(cell.style.width) : NaN;
     ok(iw * scale <= cw - 2 + 0.01, `第 ${i + 1} 格：缩小后宽度 ${iw * scale} 不超过格子内容宽度 ${cw - 2}`);
   });
+});
+group('并排：各方案相同的状态下窗口变宽不重载框', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 1);
+  const stage = a.$('stage');
+  let writes = 0;
+  let held = stage.srcdoc;
+  Object.defineProperty(stage, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
+  a.resize(1500);
+  eq(writes, 0, '只显示一份时窗口宽度变化，#stage 的 srcdoc 不被重新赋值');
+  const b = loadRaw(mkSide(SIDE3));
+  const before = b.frames();
+  b.resize(1500);
+  const after = b.frames();
+  ok(after.length === 3 && after.every((f, i) => f !== before[i]), '真正画着并排格子时宽度变化照常重画');
+});
+
+group('改动标记：框根元素原有的 class 保留', () => {
+  const a = load(chgData());
+  const fr = richFrame(a.srcdoc(), { rootClass: 'page-own' });
+  const has = (c) => String(fr.root.className).split(/\s+/).includes(c);
+  ok(has('page-own'), '页面打开后原有 class 还在');
+  fr.receive({ marks: false });
+  ok(has('page-own') && has('marks-off'), '关标记后原有 class 保留，并带 marks-off');
+  fr.receive({ marks: true });
+  ok(has('page-own') && !has('marks-off'), '再开标记后原有 class 保留，marks-off 去掉');
+});
+
+group('改动标记：标记关着时保留页面自己的描边', () => {
+  const a = load(chgData());
+  const rules = rulesOf(styleOf(a.srcdoc()));
+  const markedOutline = rules.filter((r) => r.parts.some((x) => /\[data-(chg|round)/.test(x)));
+  ok(!markedOutline.some((r) => declOf(r.body, 'outline') === 'none'), '没有对 [data-chg]/[data-round] 设 outline: none 的规则');
+  const colored = rules.filter((r) => /#6366F1|#0D9488/i.test(declOf(r.body, 'outline') || ''));
+  ok(colored.length >= 2 && colored.every((r) => r.parts.every((x) => x.includes(':not(.marks-off)'))), '标记描边规则只在标记开着时生效');
+  const side = loadRaw(mkSide(SIDE3));
+  side.pick('statePick', 2);
+  const zoom = rulesOf(styleOf(side.frames()[0].srcdoc)).filter((r) => declOf(r.body, 'outline-width'));
+  ok(zoom.length >= 1 && zoom.every((r) => r.parts.every((x) => x.includes(':not(.marks-off)'))), '并排缩放时的描边粗细覆盖同样只在标记开着时生效');
+});
+
+group('键盘焦点：重画后留在对应的按钮上', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  const t = sideToggleEl(a);
+  t.focus();
+  t.click();
+  ok(sideToggleEl(a) && a.activeElement() === sideToggleEl(a), '按「并排」开关后焦点在新的开关按钮上');
+  sideToggleEl(a).focus();
+  sideToggleEl(a).click();
+  ok(a.activeElement() === sideToggleEl(a), '再按一次回到并排，焦点仍在开关上');
+  [['schemePick', 1], ['pagePick', 1], ['statePick', 1], ['schemePick', 2]].forEach(([g, i]) => {
+    const b = loadRaw(mkSide(SIDE3));
+    b.buttons(g)[i].focus();
+    b.pick(g, i);
+    ok(b.activeElement() === b.buttons(g)[i], `${g}：按下第 ${i + 1} 个按钮后焦点在重画后对应的同一位置按钮上`);
+  });
+});
+
+group('并排：各方案内容逐字相同按「各方案相同」处理', () => {
+  const d = mkSide(SIDE3);
+  d.pages[0].states.push(
+    { id: 'dupe', name: '相同内容', html: { a: '<p>DUP</p>', b: '<p>DUP</p>', c: '<p>DUP</p>' } },
+    { id: 'near', name: '差一字', html: { a: '<p>DUP</p>', b: '<p>DUP</p>', c: '<p>DUQ</p>' } },
+  );
+  const a = loadRaw(d);
+  a.pick('statePick', 3);
+  eq(a.frames().length, 1, '内容相同时并排开着也只有一份');
+  eq(a.txt('frameTitle'), '页一 · 相同内容 · 各方案相同，只显示一份', '标题后加说明');
+  eq(sideToggleEl(a) && norm(sideToggleEl(a)), '■ 并排：开', '并排开关仍是开');
+  a.pick('statePick', 4);
+  eq(a.frames().length, 3, '内容有一处不同时照常并排');
+  eq(a.txt('frameTitle'), '页一 · 差一字', '没有相同说明');
+});
+group('并排：html 对象缺某个方案时不当成各方案相同', () => {
+  const d = mkSide(SIDE3);
+  d.pages[0].states.push({ id: 'gap', name: '缺一个', html: { a: '<p>DUP</p>', b: '<p>DUP</p>' } });
+  const a = loadRaw(d);
+  a.pick('statePick', 3);
+  eq(a.txt('frameTitle'), '原型填写有误', '框标题是「原型填写有误」');
+  ok(a.broken(), '走统一的出错画面');
+  const shown = a.frames();
+  ok(shown.length === 1 && shown[0].srcdoc.includes('原型填写有误'), '只显示出错画面，不是只显示一份页面');
+  ok(shown.length === 1 && shown[0].srcdoc.includes('缺少方案 C 的内容'), '提示里点名缺的方案 C');
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF
