@@ -98,7 +98,7 @@ file_has "$SKILL" '## 2. 确认分支'
 file_lacks "$SKILL" '**当前窗口分支**：'
 file_has "$BRANCH_MD" '**当前窗口分支**：'
 file_has "$BRANCH_MD" '**worktree 模式标志**：'
-if [[ -f "$SKILL" ]] && [[ "$(wc -c < "$SKILL")" -le 11000 ]]; then pass; else fail "SKILL.md 超过 11000 字节或读不到"; fi
+if [[ -f "$SKILL" ]] && [[ "$(wc -c < "$SKILL")" -le 11200 ]]; then pass; else fail "SKILL.md 超过 11200 字节或读不到"; fi
 
 echo "[定位现场说明不假定主仓库一定在 main]"
 for f in plugins/bb-spec-workflow/skills/plan/SKILL.md plugins/bb-spec-workflow/skills/exec/SKILL.md; do

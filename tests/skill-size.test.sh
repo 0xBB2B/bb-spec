@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# git-push、prd、revise、exec 四个 skill 的正文大小上限，以及搬到 references/ 的内容与正文的对应关系
+# 各 skill 文件的字节上限，以及搬到 references/ 的内容与正文的对应关系
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
 SK="$ROOT/plugins/bb-spec-workflow/skills"
-PRD_LIMIT=18000
 PASS=0
 FAIL=0
 
@@ -13,16 +12,6 @@ fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 source "$(dirname "$0")/lib/md.sh"
 
 SKILLS=(git-push prd revise)
-
-echo "[SKILL.md 大小：git-push、revise 不超过 12000 字节，prd 不超过 ${PRD_LIMIT} 字节]"
-for s in "${SKILLS[@]}"; do
-  f="$SK/$s/SKILL.md"
-  if [[ ! -r "$f" ]]; then fail "读不到 $s/SKILL.md"; continue; fi
-  n="$(wc -c <"$f" | tr -d ' ')"
-  limit=12000
-  if [[ "$s" == prd ]]; then limit="$PRD_LIMIT"; fi
-  if [[ "$n" -le "$limit" ]]; then pass; else fail "$s/SKILL.md 是 ${n} 字节，超过 ${limit}"; fi
-done
 
 echo "[references 目录有 .md 文件，每个第一行以「> 用在 /」开头]"
 for s in "${SKILLS[@]}"; do
@@ -66,7 +55,7 @@ has_skill() {
   local s="$1" text="$2"
   if grep -qF -- "$text" "$SK/$s/SKILL.md" 2>/dev/null; then pass; else fail "$s/SKILL.md 缺少：${text}"; fi
 }
-has_skill git-push '## 禁止操作'
+has_skill git-push '## 不得做的操作'
 has_skill prd '## 核心原则'
 has_skill revise '## 核心原则'
 has_skill revise '## 三类归因'
@@ -78,18 +67,18 @@ if [[ "$n" -le 21000 ]]; then pass; else fail "exec/SKILL.md ${n} 字节 > 21000
 for t in '**执行组**' '**本 plan 测试**' '**表外新技术**' '**细节文件目录**' '应 = 必须做；不得 = 禁止做；可 = 允许做'; do
   has_skill exec "$t"
 done
-OUT="$(awk '/^## 用词/{s=1;next} /^## /{s=0} !s' "$E")"
+OUT="$(awk "$MD_CB_AWK"'!cb && /^## 用词/{s=1;next} !cb && /^#+ /{s=0} !s' "$E")"
 if grep -qE '必须|禁止|禁|§|依第 ?[0-9一二三四五六七八九十百]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
 
 echo "[prd 正文保留的总览段落]"
-for t in '## 四样东西各管什么' '**一条约束放哪**'; do
+for t in '## 四样东西各管什么' '一条约束放哪：'; do
   has_skill prd "$t"
 done
 
 echo "[正文仍含前三份需求加的段落标题]"
-for t in '**子代理报告**' '**跑脚本**'; do has_skill git-push "$t"; done
-has_skill prd '**调查交给子代理**'
-for t in '**子代理报告**' '**调查交给子代理**' '**跑脚本**'; do has_skill revise "$t"; done
+for t in '子代理报告：' '跑脚本（测试、构建、类型检查、审查）：'; do has_skill git-push "$t"; done
+has_skill prd '调查交给子代理：'
+for t in '子代理报告：' '调查交给子代理：' '跑脚本（测试、构建、类型检查、审查）：'; do has_skill revise "$t"; done
 
 # 只读 SKILL.md：从以 $2 开头的标题行到下一个同级或更高级标题之前（不含）
 skill_section() {
@@ -112,11 +101,11 @@ has_skill git-push 'references/ocr-review.md'
 
 # 每项是「步骤标题|这一步的关键句」；关键句必须在这一步自己的小节里
 PRD_STEPS=(
-  '### 步骤 0：读取配置 + 现状扫描|**重叠判定**'
-  '### 步骤 1：意图定性|用一句话复述**要解决的问题**'
+  '### 步骤 0：读取配置 + 现状扫描|重叠判定：'
+  '### 步骤 1：意图定性|用一句话复述要解决的问题'
   '### 步骤 2：质疑（对用户可见）|有没有更便宜的替代'
-  '### 步骤 3：澄清与发散|**怎么呈现选项**'
-  '### 步骤 4：收敛与拆解|钉死**目标**与**非目标**'
+  '### 步骤 3：澄清与发散|怎么呈现选项：'
+  '### 步骤 4：收敛与拆解|钉死目标与非目标'
   '### 步骤 5：方案质检|是否可证伪'
 )
 
@@ -150,6 +139,42 @@ echo "[fix-by-type.md 讲信息隔离]"
 fbt="$SK/revise/references/fix-by-type.md"
 if grep -qF -- '信息隔离' "$fbt" 2>/dev/null || grep -qF -- '隔离矩阵' "$fbt" 2>/dev/null; then pass; else fail "revise/references/fix-by-type.md 缺少：信息隔离 或 隔离矩阵"; fi
 
+echo "[fix-by-type.md 隔离表和派工清单与 exec 隔离矩阵一致]"
+iso="$(md_section "$fbt" '## Agent 隔离规则')"
+test_row="$(grep -F -- '| Test Agent |' <<<"$iso" || true)"
+impl_row="$(grep -F -- '| Impl Agent |' <<<"$iso" || true)"
+for pair in "Test Agent:$test_row" "Impl Agent:$impl_row"; do
+  who="${pair%%:*}"; row="${pair#*:}"
+  col_visible="$(awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3 }' <<<"$row")"
+  col_hidden="$(awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $4); print $4 }' <<<"$row")"
+  if grep -qF -- '新增技术表' <<<"$col_visible"; then pass; else fail "fix-by-type.md 隔离表 ${who} 行「可见」列缺少：新增技术表"; fi
+  if grep -qF -- '新增技术表' <<<"$col_hidden"; then fail "fix-by-type.md 隔离表 ${who} 行「不可见」列不应含：新增技术表"; else pass; fi
+done
+impl_dispatch="$(md_section "$fbt" '#### 3a.' | grep -F -- 'bb-spec-workflow:impl-engineer' || true)"
+if grep -qF -- '成品定义（如有）' <<<"$impl_dispatch"; then pass; else fail "fix-by-type.md 3a 派 impl-engineer 的 prompt 缺少：成品定义（如有）"; fi
+
+echo "[doc-update 回归校验栏名与完成简报一致]"
+du="$SK/doc-update/SKILL.md"
+if grep -qF -- '修不了列入简报「待用户后续处理」' "$du" 2>/dev/null; then pass; else fail "doc-update/SKILL.md 回归校验缺少：修不了列入简报「待用户后续处理」"; fi
+if grep -q -- '^- 待用户后续处理：' "$du" 2>/dev/null; then pass; else fail "doc-update/SKILL.md 完成简报模板缺少：- 待用户后续处理："; fi
+if grep -qF -- '修不了列入简报「待处理」' "$du" 2>/dev/null; then fail "doc-update/SKILL.md 回归校验不应含：修不了列入简报「待处理」"; else pass; fi
+
+echo "[无关发现清单模板小标题不加粗]"
+for f in "$SK/revise/references/unrelated-findings.md" "$SK/git-push/references/unrelated-findings.md"; do
+  for t in '能在当前分支修的' '要另开需求的'; do
+    if grep -qxF -- "$t" "$f" 2>/dev/null; then pass; else fail "$(basename "$(dirname "$(dirname "$f")")")/references/unrelated-findings.md 缺少不加粗的小标题行：$t"; fi
+    if grep -qxF -- "**$t**" "$f" 2>/dev/null; then fail "$(basename "$(dirname "$(dirname "$f")")")/references/unrelated-findings.md 不应含加粗小标题：**$t**"; else pass; fi
+  done
+done
+
+echo "[ocr-review.md 各节与「时机」同级]"
+ocr="$SK/git-push/references/ocr-review.md"
+for h in 核实与定级 输出 用户勾选 修复 收尾; do
+  if [[ -n "$(md_line "$ocr" "## $h" exact)" ]]; then pass; else fail "ocr-review.md 缺少二级标题：## $h"; fi
+  if [[ -n "$(md_line "$ocr" "### $h" exact)" ]]; then fail "ocr-review.md 不应有三级标题：### $h"; else pass; fi
+done
+if [[ "$(md_grep_n "$ocr" '^#+ ' | sed -n 2p | cut -d: -f2-)" == '## 时机' ]]; then pass; else fail "ocr-review.md「用词」之后第一个标题不是：## 时机"; fi
+
 echo "[git-push 正文不含已搬走的核实规则]"
 if grep -qF -- '照下面的规则逐条读代码核实' "$SK/git-push/SKILL.md" 2>/dev/null; then fail "git-push/SKILL.md 不应含：照下面的规则逐条读代码核实"; else pass; fi
 
@@ -162,26 +187,52 @@ for s in "${SKILLS[@]}"; do
   done
 done
 
-echo "[条文式 skill 字节上限]"
+echo "[字节上限]"
 LIMITS=(
-  "bb-spec-core/skills/code-constraints|11000"
-  "bb-spec-core/skills/git-workflow|8400"
-  "bb-spec-core/skills/tdd-workflow|2000"
-  "bb-spec-core/skills/version-policy|8400"
-  "bb-spec-frontend/skills/frontend-constraints|1700"
-  "bb-spec-frontend/skills/vue-constraints|6500"
-  "bb-spec-backend/skills/api-design|2400"
-  "bb-spec-backend/skills/auth-constraints|8300"
-  "bb-spec-backend/skills/authz-constraints|4800"
-  "bb-spec-backend/skills/config-constraints|5100"
-  "bb-spec-backend/skills/database-constraints|3100"
-  "bb-spec-backend/skills/golang-constraints|7400"
-  "bb-spec-backend/skills/golang-testing|4900"
-  "bb-spec-backend/skills/observability-constraints|6900"
-  "bb-spec-backend/skills/service-constraints|3000"
+  "bb-spec-core/skills/code-constraints/SKILL.md|11000"
+  "bb-spec-core/skills/git-workflow/SKILL.md|8400"
+  "bb-spec-core/skills/tdd-workflow/SKILL.md|2000"
+  "bb-spec-core/skills/version-policy/SKILL.md|8400"
+  "bb-spec-frontend/skills/frontend-constraints/SKILL.md|1700"
+  "bb-spec-frontend/skills/vue-constraints/SKILL.md|6500"
+  "bb-spec-backend/skills/api-design/SKILL.md|2400"
+  "bb-spec-backend/skills/auth-constraints/SKILL.md|8300"
+  "bb-spec-backend/skills/authz-constraints/SKILL.md|4800"
+  "bb-spec-backend/skills/config-constraints/SKILL.md|5100"
+  "bb-spec-backend/skills/database-constraints/SKILL.md|3100"
+  "bb-spec-backend/skills/golang-constraints/SKILL.md|7400"
+  "bb-spec-backend/skills/golang-testing/SKILL.md|4900"
+  "bb-spec-backend/skills/observability-constraints/SKILL.md|6900"
+  "bb-spec-backend/skills/service-constraints/SKILL.md|3000"
+  "bb-spec-workflow/skills/doc-update/SKILL.md|12300"
+  "bb-spec-workflow/skills/git-push/SKILL.md|11200"
+  "bb-spec-workflow/skills/git-push/references/branch.md|2000"
+  "bb-spec-workflow/skills/git-push/references/cleanup.md|3800"
+  "bb-spec-workflow/skills/git-push/references/create-pr.md|2500"
+  "bb-spec-workflow/skills/git-push/references/gh-account.md|2800"
+  "bb-spec-workflow/skills/git-push/references/handle-pr.md|5700"
+  "bb-spec-workflow/skills/git-push/references/ocr-review.md|4700"
+  "bb-spec-workflow/skills/git-push/references/pre-review.md|5900"
+  "bb-spec-workflow/skills/git-push/references/unrelated-findings.md|2800"
+  "bb-spec-workflow/skills/plan/SKILL.md|18500"
+  "bb-spec-workflow/skills/prd/SKILL.md|16000"
+  "bb-spec-workflow/skills/prd/references/repo-layout.md|1900"
+  "bb-spec-workflow/skills/prd/references/source-import.md|7500"
+  "bb-spec-workflow/skills/prd/references/templates.md|4400"
+  "bb-spec-workflow/skills/prd/references/write-files.md|5700"
+  "bb-spec-workflow/skills/quiz/SKILL.md|10700"
+  "bb-spec-workflow/skills/quiz/references/asking.md|12300"
+  "bb-spec-workflow/skills/quiz/references/question-list.md|9200"
+  "bb-spec-workflow/skills/revise/SKILL.md|11700"
+  "bb-spec-workflow/skills/revise/references/brief.md|3000"
+  "bb-spec-workflow/skills/revise/references/collect.md|1200"
+  "bb-spec-workflow/skills/revise/references/diagnose.md|5900"
+  "bb-spec-workflow/skills/revise/references/fix-by-type.md|7400"
+  "bb-spec-workflow/skills/revise/references/locate.md|4100"
+  "bb-spec-workflow/skills/revise/references/unrelated-findings.md|2800"
 )
 for e in "${LIMITS[@]}"; do
-  rel="plugins/${e%%|*}/SKILL.md"
+  rel="plugins/${e%%|*}"
   limit="${e#*|}"
   if [[ ! -r "$ROOT/$rel" ]]; then fail "读不到 $rel"; continue; fi
   n="$(wc -c <"$ROOT/$rel" | tr -d ' ')"

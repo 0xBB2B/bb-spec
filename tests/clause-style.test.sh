@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 条文式写法检查：含「用词」的插件文档和 15 个指定 skill，正文只用"应/不得"，不出现禁用词（含一律、务必、绝对、任何情况下）、加粗、§、依第 N 条
+# 条文式写法检查：含「用词」的插件文档和 REQUIRED 名单里的文件，正文只用"应/不得"，不出现禁用词（含一律、务必、绝对、任何情况下）、加粗、§、依第 N 条、第 N 节
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -26,9 +26,35 @@ REQUIRED=(
   plugins/bb-spec-backend/skills/golang-testing/SKILL.md
   plugins/bb-spec-backend/skills/observability-constraints/SKILL.md
   plugins/bb-spec-backend/skills/service-constraints/SKILL.md
+  plugins/bb-spec-workflow/skills/doc-update/SKILL.md
+  plugins/bb-spec-workflow/skills/git-push/SKILL.md
+  plugins/bb-spec-workflow/skills/git-push/references/branch.md
+  plugins/bb-spec-workflow/skills/git-push/references/cleanup.md
+  plugins/bb-spec-workflow/skills/git-push/references/create-pr.md
+  plugins/bb-spec-workflow/skills/git-push/references/gh-account.md
+  plugins/bb-spec-workflow/skills/git-push/references/handle-pr.md
+  plugins/bb-spec-workflow/skills/git-push/references/ocr-review.md
+  plugins/bb-spec-workflow/skills/git-push/references/pre-review.md
+  plugins/bb-spec-workflow/skills/git-push/references/unrelated-findings.md
+  plugins/bb-spec-workflow/skills/plan/SKILL.md
+  plugins/bb-spec-workflow/skills/prd/SKILL.md
+  plugins/bb-spec-workflow/skills/prd/references/repo-layout.md
+  plugins/bb-spec-workflow/skills/prd/references/source-import.md
+  plugins/bb-spec-workflow/skills/prd/references/templates.md
+  plugins/bb-spec-workflow/skills/prd/references/write-files.md
+  plugins/bb-spec-workflow/skills/quiz/SKILL.md
+  plugins/bb-spec-workflow/skills/quiz/references/asking.md
+  plugins/bb-spec-workflow/skills/quiz/references/question-list.md
+  plugins/bb-spec-workflow/skills/revise/SKILL.md
+  plugins/bb-spec-workflow/skills/revise/references/brief.md
+  plugins/bb-spec-workflow/skills/revise/references/collect.md
+  plugins/bb-spec-workflow/skills/revise/references/diagnose.md
+  plugins/bb-spec-workflow/skills/revise/references/fix-by-type.md
+  plugins/bb-spec-workflow/skills/revise/references/locate.md
+  plugins/bb-spec-workflow/skills/revise/references/unrelated-findings.md
 )
 
-# 正文里的违规行，输出 行号:内容。跳过：frontmatter、「用词」一节、代码块、❌/✅ 开头的行；行内代码先去掉
+# 正文里的违规行，输出 行号:内容。跳过：frontmatter、「用词」一节（到下一个任意级别标题前）、代码块、❌/✅ 开头的行；行内代码先去掉
 body_violations() {
   awk "$MD_CB_AWK"'
     BEGIN {
@@ -38,16 +64,16 @@ body_violations() {
     NR == 1 && $0 == "---" { fm = 1; next }
     fm { if ($0 == "---") fm = 0; next }
     !cb && index($0, "## 用词") == 1 { ys = 1; next }
-    !cb && /^## / { ys = 0 }
+    !cb && /^#+ / { ys = 0 }
     ys || cb { next }
     /^[ \t]*([-*+]|[0-9]+\.)?[ \t]*(❌|✅)/ { next }
     { line = $0; gsub(/`[^`]*`/, "", line); if (line ~ re) print NR ":" $0 }
   ' "$1"
 }
 
-# 「用词」一节的文字（代码块外，从 ## 用词 行到下一个 ## 标题前）
+# 「用词」一节的文字（代码块外，从 ## 用词 行到下一个任意级别标题前）
 word_section() {
-  md_section "$1" '## 用词' '^## '
+  md_section "$1" '## 用词' '^#+ '
 }
 
 LIST="$(
@@ -59,7 +85,7 @@ LIST="$(
   } | sort -u
 )"
 
-echo "[15 个指定 skill 有「用词」一节，且里面有 应、不得、可]"
+echo "[名单里的文件有「用词」一节，且里面有 应、不得、可]"
 for r in "${REQUIRED[@]}"; do
   f="$ROOT/$r"
   if [[ ! -r "$f" ]]; then fail "$r 读不到"; continue; fi

@@ -183,9 +183,8 @@ fi
 
 echo "[revise：3a、3b 派工带 DESIGN.md、隔离规则表、提交清单]"
 if need_file "$REVISE"; then
-  for step in '#### 3a.' '#### 3b.'; do
-    in_text "revise ${step}" 'DESIGN.md 路径' "$(file_section "$REVISE" "$step" '^#### |^### ')"
-  done
+  in_text "revise #### 3a." 'DESIGN.md 路径' "$(file_section "$REVISE" '#### 3a.' '^#### |^### ')"
+  in_text "revise #### 3b." '同 3a 第 3 步' "$(file_section "$REVISE" '#### 3b.' '^#### |^### ')"
   RULES="$(file_section "$REVISE" '## Agent 隔离规则' '^## [^A]')"
   for row in '| Impl Agent |' '| Review Agent |'; do
     if printf '%s\n' "$RULES" | grep -F -- "$row" | grep -F 'DESIGN.md' >/dev/null; then pass; else fail "revise 隔离规则表 ${row} 一行缺少：DESIGN.md"; fi
@@ -226,11 +225,11 @@ echo "[prd：步骤 6 搬草稿、7d、简报、不做了、步骤 10 提交清�
 if need_file "$PRD"; then
   in_text prd步骤6 '.DESIGN.draft.md' "$(file_section "$PRD" '### 步骤 6' '^### ')"
   in_text prd步骤6 '.DESIGN.md' "$(file_section "$PRD" '### 步骤 6' '^### ')"
-  S7D="$(file_section "$PRD" '**7d. DESIGN.md**' '^### |^\*\*7[a-z]\.')"
-  for t in '**7d. DESIGN.md**' '<预览页名>.DESIGN.md' '写完删掉它' '<预览页名>.DESIGN.draft.md' '不写入' '存在' '改完后的完整文件'; do
+  S7D="$(file_section "$PRD" '### 7d. DESIGN.md' '^#+ ')"
+  for t in '### 7d. DESIGN.md' '<预览页名>.DESIGN.md' '写完删掉它' '<预览页名>.DESIGN.draft.md' '不写入' '存在' '改完后的完整文件'; do
     in_text prd7d "$t" "$S7D"
   done
-  S9="$(file_section "$PRD" '**步骤 9：简报 + 弹窗确认**' '^### |^[*][*]')"
+  S9="$(file_section "$PRD" '## 步骤 9：简报 + 弹窗确认' '^## ')"
   in_text prd简报 '- DESIGN.md：' "$S9"
   QUIT="$(printf '%s\n' "$S9" | grep -F '| 不做了 |')"
   in_text prd不做了 '设计规范临时文件' "$QUIT"
@@ -248,25 +247,28 @@ line_has() {
   if [[ -z "$L" ]]; then fail "${label} 找不到含「${key}」的行"; return; fi
   for t in "$@"; do in_text "$label" "$t" "$L"; done
 }
-line_has prd-7a "$PRD_MD" '**7a. PRD**' '.DESIGN.draft.md' '.DESIGN.md'
+S7A="$(skill_cat "$PRD_MD" 2>/dev/null | md_section - '### 7a. PRD' '^### ' || true)"
+L7A="$(printf '%s\n' "$S7A" | grep -F -- '主题和出预览时定的不一样时' | head -n1 || true)"
+if [[ -z "$L7A" ]]; then fail "prd-7a 在「### 7a. PRD」一节里找不到含「主题和出预览时定的不一样时」的行"; fi
+for t in '.DESIGN.draft.md' '.DESIGN.md'; do in_text prd-7a "$t" "$L7A"; done
 line_has prd-需要修改 "$PRD_MD" '| 需要修改 |' '按 7d 再写入一次'
-line_has prd-原则1 "$PRD_MD" '**先对齐再落盘，读过再实施**' '和它的 DESIGN.md 草稿'
+line_has prd-原则1 "$PRD_MD" '1. 先对齐再落盘，读过再实施' '和它的 DESIGN.md 草稿'
 line_has prd-自检 "$PRD_MD" '- [ ] 步骤 0~5 只在' '预览页和它的 DESIGN.md 草稿'
 line_has prd-不做了 "$PRD_MD" '| 不做了 |' '撤销对 AGENTS.md / CLAUDE.md / 术语表 / DESIGN.md 的改动'
 line_has du-总述 "$DU" '默认认为「代码是事实」' 'DESIGN.md 例外'
-line_has du-原则1 "$DU" '**代码是事实，文档追平代码**' 'DESIGN.md 除外'
-line_has du-C类 "$DU" '**code-violation**' '不按 A 类改成代码的样子' '任何和代码不一致的地方都归 C 类'
-line_has du-核对 "$DU" '**DESIGN.md 核对**' '文件:行号' 'DESIGN.md 里的值'
+line_has du-原则1 "$DU" '1. 代码是事实，文档追平代码' 'DESIGN.md 除外'
+line_has du-C类 "$DU" '| C | `code-violation`' '不按 A 类改成代码的样子' '任何和代码不一致的地方都归 C 类'
+line_has du-核对 "$DU" '- DESIGN.md 核对：' '文件:行号' 'DESIGN.md 里的值'
 if grep -qE '^4b\.' "$DU" 2>/dev/null; then fail "doc-update 不应有行首 4b. 这种渲染不成列表的编号"; else pass; fi
 line_has 审查员第6条 "$RVW" '**DESIGN.md 对照**（设计规范不为空时）' 'file:line' '算作需要修的问题'
 line_has 审查员总结 "$RVW" 'PRD 合规 N/M 条' '设计规范为空时省略这一项'
 in_text impl-engineer '计划或测试要求的样式值不在 DESIGN.md 里' "$(cat "$IMPL" 2>/dev/null)"
-R3A="$(file_section "$REV" '#### 3a.' '^#### ')"; R3B="$(file_section "$REV" '#### 3b.' '^#### ')"
-for sec in R3A R3B; do
-  for who in impl-engineer prd-reviewer; do
-    L="$(printf '%s\n' "${!sec}" | grep -F "bb-spec-workflow:${who}" | head -n1 || true)"
-    in_text "revise-${sec}-${who}" 'DESIGN.md 路径' "$L"
-  done
+R3A="$(file_section "$REV" '#### 3a.' '^#### ' | awk '/^3\. /{on=1; print; next} on && /^[0-9]+\. /{exit} on{print}')"; R3B="$(file_section "$REV" '#### 3b.' '^#### ')"
+for who in impl-engineer prd-reviewer; do
+  L="$(printf '%s\n' "$R3A" | grep -F "bb-spec-workflow:${who}" | head -n1 || true)"
+  in_text "revise-R3A-${who}" 'DESIGN.md 路径' "$L"
+  L="$(printf '%s\n' "$R3B" | grep -F "bb-spec-workflow:${who}" | head -n1 || true)"
+  in_text "revise-R3B-${who}" '同 3a 第 3 步' "$L"
 done
 line_has exec-矩阵 "$EXEC_MD" '| 设计规范（项目根 `DESIGN.md`' '| ❌ | ✅ | ✅ |'
 

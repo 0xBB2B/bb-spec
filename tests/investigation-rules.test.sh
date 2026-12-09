@@ -51,26 +51,19 @@ done
 
 echo "[prd / revise / exec：调查委派规则]"
 for s in prd revise exec; do
-  H='**调查交给子代理**'
-  if [[ "$s" == exec ]]; then H='调查交给子代理'; fi
-  for t in "$H" '不知道答案在哪个文件，或预计要读 3 个以上源码文件' \
+  for t in '调查交给子代理' '不知道答案在哪个文件，或预计要读 3 个以上源码文件' \
     'bb-spec-workflow:code-investigator' \
     '要回答的问题、已知线索（功能名、相关 PRD 目录、报错文字）、项目根路径' \
     '主窗口自己读那一段（定点读）'; do
     has "$SK/$s/SKILL.md" "$t"
   done
 done
-for s in prd revise; do
-  for t in '看 `git diff` 验收子代理的改动' '算本次实际读过的代码' \
-    '先按行号定点读，确认和报告一致才能用' \
-    '不一致以读到的代码为准，这条结论作废，重新调查这一点'; do
+for s in prd revise exec; do
+  for t in '`git diff`（验收子代理改动）' \
+    '调查子代理交回带 `文件:行号` 的结论算本次实际读过的代码' \
+    '应先按行号定点读，确认一致才能用；不一致以代码为准，重新调查这一点'; do
     has "$SK/$s/SKILL.md" "$t"
   done
-done
-for t in '`git diff`（验收子代理改动）' \
-  '调查子代理交回带 `文件:行号` 的结论算本次实际读过的代码' \
-  '应先按行号定点读，确认一致才能用；不一致以代码为准，重新调查这一点'; do
-  has "$SK/exec/SKILL.md" "$t"
 done
 
 echo "[prd 模板与仓库根 AGENTS.md：两种来源]"
@@ -87,7 +80,7 @@ roster_rc() {
   local readme="$1" agents_dir="$2" n="$3" line name
   line="$(grep -F 'test-engineer' "$readme" 2>/dev/null | grep -F -m1 'impl-engineer' || true)"
   [ -n "$line" ] || return 1
-  printf '%s\n' "$line" | grep -E "(^|[^0-9])${n}[^0-9]{0,16}(subagent|サブエージェント)" >/dev/null || return 1
+  printf '%s\n' "$line" | LC_ALL=C grep -E "(^|[^0-9])${n}[^0-9]{0,48}(subagent|サブエージェント)" >/dev/null || return 1
   while IFS= read -r name; do
     printf '%s\n' "$line" | grep -F -- "$name" >/dev/null || return 1
   done < <(agent_names "$agents_dir")
@@ -112,10 +105,9 @@ for r in README.md README.en.md README.ja.md README.ko.md README.zh-TW.md; do
 done
 
 echo "[细节文件目录与 reports_dir]"
-for s in prd revise; do
-  has "$SK/$s/SKILL.md" '细节文件目录 `${CACHE_DIR}/reports/`'
+for s in prd revise exec; do
+  has "$SK/$s/SKILL.md" '**细节文件目录**：`${CACHE_DIR}/reports/`'
 done
-has "$SK/exec/SKILL.md" '**细节文件目录**：`${CACHE_DIR}/reports/`'
 has "$INV" '写进 {reports_dir} 下的一个文件'
 has "$INV" '{reports_dir} 为空时不建细节文件'
 has "$INV" '和缓存目录的 `.gitignore`'

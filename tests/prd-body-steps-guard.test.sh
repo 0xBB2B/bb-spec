@@ -16,14 +16,14 @@ trap 'rm -rf "$TMP"' EXIT
 H2='### 步骤 2：质疑（对用户可见）'
 H3='### 步骤 3：澄清与发散'
 H4='### 步骤 4：收敛与拆解'
-K1='用一句话复述**要解决的问题**'
+K1='用一句话复述要解决的问题'
 
 new_copy() {
   local dst="$TMP/$1" s
   mkdir -p "$dst/tests" "$dst/plugins/bb-spec-workflow/skills"
   cp "$ROOT/tests/skill-size.test.sh" "$dst/tests/"
   if [[ -d "$ROOT/tests/lib" ]]; then cp -R "$ROOT/tests/lib" "$dst/tests/"; fi
-  for s in exec git-push prd revise; do
+  for s in doc-update exec git-push plan prd quiz revise; do
     cp -R "$ROOT/plugins/bb-spec-workflow/skills/$s" "$dst/plugins/bb-spec-workflow/skills/"
   done
   for s in bb-spec-core bb-spec-frontend bb-spec-backend; do

@@ -106,17 +106,18 @@ in_file revise "$REVISE" '--file ${CACHE_DIR}/ui-preview/<YYYY-MM-DD>.revise-<�
 not_in_file revise "$REVISE" 'revise-<YYYY-MM-DD>-<主题>'
 
 echo "[prd 的设计规范临时文件]"
-S7D="$(file_section "$PRD" '**7d. DESIGN.md**' '^### |^\*\*7[a-z]\.')"
+S7D="$(file_section "$PRD" '### 7d. DESIGN.md' '^#+ ')"
 for t in '<预览页名>.DESIGN.md' '写完删掉它' '<预览页名>.DESIGN.draft.md' '不写入'; do
   in_text prd7d "$t" "$S7D"
 done
 S6="$(file_section "$PRD" '### 步骤 6' '^### ')"
-L7A="$(skill_cat "$PRD" 2>/dev/null | grep -F -- '**7a. PRD**' | head -n1 || true)"
+S7A="$(file_section "$PRD" '### 7a. PRD' '^### ')"
+L7A="$(printf '%s\n' "$S7A" | grep -F -- '主题和出预览时定的不一样时' | head -n1 || true)"
 for t in '.DESIGN.draft.md' '.DESIGN.md'; do
   in_text prd步骤6 "$t" "$S6"
   in_text prd7a "$t" "$L7A"
 done
-QUIT="$(file_section "$PRD" '**步骤 9：简报 + 弹窗确认**' '^### |^[*][*]' | grep -F '| 不做了 |' || true)"
+QUIT="$(file_section "$PRD" '## 步骤 9：简报 + 弹窗确认' '^## ' | grep -F '| 不做了 |' || true)"
 in_text prd不做了 '设计规范临时文件' "$QUIT"
 
 echo "[审查补充：DESIGN.md 位置、派不出去、确认后、展示时机、发不到时的补充]"

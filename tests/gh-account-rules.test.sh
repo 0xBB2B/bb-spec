@@ -62,7 +62,7 @@ has "$PUSH_SKILL" '每条 gh 命令（含 `pr-status.sh`）前加 `GH_TOKEN=$(gh
 has "$PUSH_SKILL" '之后 git 命令照原样写'
 has "$PUSH_SKILL" '走到这一步先读 `references/gh-account.md`'
 has "$PUSH_SKILL" '按仓库选定有写权限的 gh 账号（不切全局账号）'
-has "$PUSH_SKILL" '**选 GitHub 账号** →'
+has "$PUSH_SKILL" '选 GitHub 账号 → 确认分支'
 has "$PUSH_SKILL" '每个仓库独立执行 1.5-8'
 
 if [ -f "$PUSH_REF" ]; then
@@ -83,7 +83,7 @@ has "$PUSH_REF" 'bb-spec.gh-account'
 has "$PUSH_REF" 'GH_TOKEN=$(gh auth token --hostname github.com -u <账号> || echo invalid) <原命令>'
 has "$PUSH_REF" '`&&` 串起来的多条 gh 命令每条都加'
 has "$PUSH_REF" '不得把命令写成以插件 `scripts/` 下的脚本开头的包装形式'
-has "$PUSH_REF" '全程不执行 `gh auth switch`、`gh auth login`、`gh auth logout`'
+has "$PUSH_REF" '全程不得执行 `gh auth switch`、`gh auth login`、`gh auth logout`'
 has "$PUSH_REF" '合并对象是 upstream 时'
 has "$PUSH_REF" '| `skip` | origin 不在 github.com 上，跳过本步，后续命令照原样执行 |'
 has "$PUSH_REF" '| `account=<账号>` | 用这个账号往下走，不输出额外文字 |'
