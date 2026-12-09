@@ -148,6 +148,14 @@ if section '## 对比' | grep -F -- '改动标记和删除占位条也不参与�
 if section '## 对比' | grep -F -- '不存在算一致，存在算不一致' >/dev/null; then pass; else fail "「## 对比」一节应含：不存在算一致，存在算不一致"; fi
 if section '## 确认内容清单' | grep -F -- '不写成产品要做的功能' >/dev/null; then pass; else fail "「## 确认内容清单」一节应含：不写成产品要做的功能"; fi
 
+echo "[设计宽度与改动列表位置]"
+hasall '写设计宽度 `width`' '手机页 390、电脑页 1280' '缩放由外壳负责' \
+  '不得在页面里写按窗口宽度放大或缩小页面的脚本'
+if section '## 对比' | grep -F -- '框下面（并排时每格下面）的改动列表不参与对比' >/dev/null; then pass; else fail "「## 对比」一节应含：框下面（并排时每格下面）的改动列表不参与对比"; fi
+if section '## 确认内容清单' | grep -F -- '框下面的改动列表和「标出改动」「并排」两个开关都属于外壳' >/dev/null; then pass; else fail "「## 确认内容清单」一节应含：框下面的改动列表和「标出改动」「并排」两个开关都属于外壳"; fi
+lacks '左栏的改动列表'
+lacks '外壳的左栏和框上方一行不参与对比'
+
 echo "[改动标记：description]"
 DESC="$(printf '%s\n' "$FM" | grep -E '^description:' || true)"
 for t in '页面上标出相对现在产品的改动' '多方案默认并排'; do
