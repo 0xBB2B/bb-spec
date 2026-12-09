@@ -139,6 +139,36 @@ echo "[fix-by-type.md 讲信息隔离]"
 fbt="$SK/revise/references/fix-by-type.md"
 if grep -qF -- '信息隔离' "$fbt" 2>/dev/null || grep -qF -- '隔离矩阵' "$fbt" 2>/dev/null; then pass; else fail "revise/references/fix-by-type.md 缺少：信息隔离 或 隔离矩阵"; fi
 
+echo "[fix-by-type.md 隔离表和派工清单与 exec 隔离矩阵一致]"
+iso="$(md_section "$fbt" '## Agent 隔离规则')"
+test_row="$(grep -F -- '| Test Agent |' <<<"$iso" || true)"
+impl_row="$(grep -F -- '| Impl Agent |' <<<"$iso" || true)"
+if grep -qF -- '新增技术表' <<<"$test_row"; then pass; else fail "fix-by-type.md 隔离表 Test Agent 行缺少：新增技术表"; fi
+if grep -qF -- '新增技术表' <<<"$impl_row"; then pass; else fail "fix-by-type.md 隔离表 Impl Agent 行缺少：新增技术表"; fi
+impl_dispatch="$(md_section "$fbt" '#### 3a.' | grep -F -- 'bb-spec-workflow:impl-engineer' || true)"
+if grep -qF -- '成品定义（如有）' <<<"$impl_dispatch"; then pass; else fail "fix-by-type.md 3a 派 impl-engineer 的 prompt 缺少：成品定义（如有）"; fi
+
+echo "[doc-update 回归校验栏名与完成简报一致]"
+du="$SK/doc-update/SKILL.md"
+if grep -qF -- '修不了列入简报「待用户后续处理」' "$du" 2>/dev/null; then pass; else fail "doc-update/SKILL.md 回归校验缺少：修不了列入简报「待用户后续处理」"; fi
+if grep -qF -- '修不了列入简报「待处理」' "$du" 2>/dev/null; then fail "doc-update/SKILL.md 回归校验不应含：修不了列入简报「待处理」"; else pass; fi
+
+echo "[无关发现清单模板小标题不加粗]"
+for f in "$SK/revise/references/unrelated-findings.md" "$SK/git-push/references/unrelated-findings.md"; do
+  for t in '能在当前分支修的' '要另开需求的'; do
+    if grep -qxF -- "$t" "$f" 2>/dev/null; then pass; else fail "$(basename "$(dirname "$(dirname "$f")")")/references/unrelated-findings.md 缺少不加粗的小标题行：$t"; fi
+    if grep -qxF -- "**$t**" "$f" 2>/dev/null; then fail "$(basename "$(dirname "$(dirname "$f")")")/references/unrelated-findings.md 不应含加粗小标题：**$t**"; else pass; fi
+  done
+done
+
+echo "[ocr-review.md 各节与「时机」同级]"
+ocr="$SK/git-push/references/ocr-review.md"
+for h in 核实与定级 输出 用户勾选 修复 收尾; do
+  if [[ -n "$(md_line "$ocr" "## $h" exact)" ]]; then pass; else fail "ocr-review.md 缺少二级标题：## $h"; fi
+  if [[ -n "$(md_line "$ocr" "### $h" exact)" ]]; then fail "ocr-review.md 不应有三级标题：### $h"; else pass; fi
+done
+if [[ "$(md_grep_n "$ocr" '^#+ ' | sed -n 2p | cut -d: -f2-)" == '## 时机' ]]; then pass; else fail "ocr-review.md「用词」之后第一个标题不是：## 时机"; fi
+
 echo "[git-push 正文不含已搬走的核实规则]"
 if grep -qF -- '照下面的规则逐条读代码核实' "$SK/git-push/SKILL.md" 2>/dev/null; then fail "git-push/SKILL.md 不应含：照下面的规则逐条读代码核实"; else pass; fi
 
@@ -191,7 +221,7 @@ LIMITS=(
   "bb-spec-workflow/skills/revise/references/brief.md|3000"
   "bb-spec-workflow/skills/revise/references/collect.md|1200"
   "bb-spec-workflow/skills/revise/references/diagnose.md|5900"
-  "bb-spec-workflow/skills/revise/references/fix-by-type.md|7300"
+  "bb-spec-workflow/skills/revise/references/fix-by-type.md|7400"
   "bb-spec-workflow/skills/revise/references/locate.md|4100"
   "bb-spec-workflow/skills/revise/references/unrelated-findings.md|2800"
 )

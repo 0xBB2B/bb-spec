@@ -66,10 +66,10 @@ date: 2026-12-09
    | `revise/references/brief.md` | 2,633 | 3,000 |
    | `revise/references/collect.md` | 1,076 | 1,200 |
    | `revise/references/diagnose.md` | 5,599 | 5,900 |
-   | `revise/references/fix-by-type.md` | 7,502 | 7,300 |
+   | `revise/references/fix-by-type.md` | 7,502 | 7,400 |
    | `revise/references/locate.md` | 3,985 | 4,100 |
    | `revise/references/unrelated-findings.md` | 2,515 | 2,800 |
-   26 个文件的上限加起来是 175,800。
+   26 个文件的上限加起来是 175,900。
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-workflow-skills/rule-map/` 下，每个文件一份，文件名是 `<skill 名>.md` 或 `<skill 名>.<references 文件名>`，用户验收完之前不删。
    - 每行有这几列：编号、旧版原文、旧版行号、分类、理由、旧断言、新版行号、断言位置、实测记录。

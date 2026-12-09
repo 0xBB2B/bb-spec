@@ -12,8 +12,8 @@
 
 | Agent | 可见 | 不可见 |
 |---|---|---|
-| Test Agent | 期望行为 + 验证预期 + 项目测试惯例 | 函数清单、实现路径、现有实现代码 |
-| Impl Agent | 函数清单 + 文件路径 + 成品定义（如有）+ 测试文件 + 项目约束 + DESIGN.md（改动界面代码且有时） | PRD 原文 |
+| Test Agent | 期望行为 + 验证预期 + 项目测试惯例 + 新增技术表（如有） | 函数清单、实现路径、现有实现代码 |
+| Impl Agent | 函数清单 + 文件路径 + 成品定义（如有）+ 新增技术表（如有）+ 测试文件 + 项目约束 + DESIGN.md（改动界面代码且有时） | PRD 原文 |
 | Review Agent | 期望行为 + 验证预期 + AGENTS.md 项目级约束（如有）+ 所有变更文件 + DESIGN.md（改动界面代码且有时） | 不修改任何文件 |
 
 派发：涉及代码修改的修复路径（下方「轻量修复判断」通过的除外）应通过 `Agent` 工具派 `bb-spec-workflow:test-engineer` → `bb-spec-workflow:impl-engineer` → `bb-spec-workflow:prd-reviewer` 三个 subagent 串行完成，主 agent 不得直接动手写测试或实现代码。主 agent 只做：拆分输入、按隔离矩阵传 prompt、验证每步产物、衔接下一步。
@@ -79,7 +79,7 @@ Impl Agent 在报告「表外同根因位置」里上报了位置
 2. 检查 plan 影响：有进行中的 plan 用到这条约束 → 原地修正其业务规则 / 验证方式，`done` 的步骤改回 `pending`；没有 → 跳过。
 3. TDD 修复实现（三 Agent 派发）：
    - 派 `bb-spec-workflow:test-engineer`，prompt 传「期望行为 + 验证预期 + 新增技术表（本次批准的，如有）+ 项目测试惯例」→ 主 agent 验证 Red
-   - 派 `bb-spec-workflow:impl-engineer`，prompt 传「函数清单 + 文件路径 + 测试文件路径 + 新增技术表（本次批准的，如有）+ 项目约束 + DESIGN.md 路径（改动界面代码且项目有 DESIGN.md 时）」→ 主 agent 验证 Green
+   - 派 `bb-spec-workflow:impl-engineer`，prompt 传「函数清单 + 文件路径 + 成品定义（如有）+ 测试文件路径 + 新增技术表（本次批准的，如有）+ 项目约束 + DESIGN.md 路径（改动界面代码且项目有 DESIGN.md 时）」→ 主 agent 验证 Green
    - 派 `bb-spec-workflow:prd-reviewer`，prompt 传「期望行为 + 验证预期 + AGENTS.md 项目级约束（如有）+ 所有变更文件路径 + DESIGN.md 路径（同上，要求报告里写「DESIGN.md 对照」）」→ 主 agent 处理 review 结果
 
 #### 3b. impl-defect（三 Agent 派发）

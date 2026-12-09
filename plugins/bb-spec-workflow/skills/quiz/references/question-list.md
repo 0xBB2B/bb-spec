@@ -59,7 +59,7 @@
 | `question` / `answer` | 这个核心点的主题目、标准答案。选项在出题时现编，不存 |
 | `sources` | 出处，至少一条。`code` 写仓库目录名、相对仓库根的路径和行号；`prd` 写相对文档仓库根的路径和原句；`commit` 写 commit 号和正文原句 |
 | `asked_questions` | 这个核心点出过的每道题的题干原文，换题时用来避免重复 |
-| `deviation` | 不是偏差时为 `null`；是偏差时写 `{"question_no": 3, "user_choice": "<用户选的答案>", "destination": "revise" 或 "prd", "reason": "<去向的理由，三种之一>"}` |
+| `deviation` | 不是偏差时为 `null`；是偏差时写 `{"question_no": 3, "user_choice": "<用户选的答案>", "destination": "revise" 或 "prd", "reason": "<去向的理由，四种之一>"}` |
 | `withdrawn` | 用户在推送前门槛里撤回过这处偏差时为 `true`；这个核心点之后因代码改动退回"没考"时改回 `false` |
 
 ## 第一次运行：生成题目清单

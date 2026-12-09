@@ -324,6 +324,9 @@ done
 lacks '「解析：<一两句>」'
 has_in "$QUIZ_DIR/references/question-list.md" '标准答案按代码写，答错讲解的依据段写明 PRD 怎么写的。'
 has_in "$QUIZ_DIR/references/question-list.md" '按现在的代码重新写主题目、标准答案和出处。'
+dev_row="$(grep -F -- '| `deviation` |' "$QUIZ_DIR/references/question-list.md" || true)"
+if grep -qF -- '三种' <<<"$dev_row"; then fail "question-list.md deviation 的 reason 说明不应含：三种"; else pass; fi
+if grep -qF -- '四种' <<<"$dev_row"; then pass; else fail "question-list.md deviation 的 reason 说明缺少：四种（asking.md「偏差」列了 4 种情况）"; fi
 for t in '标准答案按现在的代码写：PRD 写的是<…>，代码做的是<…>。' \
   '有 PRD → 引 PRD 约束或决策记录的原句' \
   '没有 PRD → 引 commit 正文的原句' \
