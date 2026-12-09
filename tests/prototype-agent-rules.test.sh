@@ -131,10 +131,17 @@ hasall '这一轮没有展示页、要设计的页面也还没画完' '"是"和"
 lacks '要不要把源码补充内容写进 DESIGN.md'
 
 echo "[改动标记：声明规则]"
-hasall '每一处本次改动' '整页都是新加的页面在页面上写 `isNew: true`' '第一版原型不写本轮改动' \
+hasall '每一处本次改动' '整页都是新加的页面在页面上写 `isNew: true`' \
   '每个方案各自声明自己的改动'
-hasall '先删掉上一版的全部本轮改动声明' '修改的再写上一版的样子' \
-  '同时去掉它的本次改动声明' '页面上都要有对应的本轮改动声明'
+STEP7="$(section '## 出原型' | grep -E '^7\. ' || true)"
+STEP10="$(section '## 出原型' | grep -E '^10\. ' || true)"
+if printf '%s\n' "$STEP7" | grep -F -- '本轮' >/dev/null; then fail "「出原型」第 7 步不应含：本轮"; else pass; fi
+for t in '对照现在产品重新核对' '改回和现在产品一样的地方去掉声明' \
+  '修改的「原来」始终写现在产品里的样子' '页面上都要有对应的改动声明'; do
+  if printf '%s\n' "$STEP10" | grep -F -- "$t" >/dev/null; then pass; else fail "「出原型」第 10 步应含：${t}"; fi
+done
+lacks '本轮改动'
+lacks '上一版的样子'
 
 echo "[改动标记：对比与确认清单]"
 if section '## 对比' | grep -F -- '改动标记和删除占位条也不参与对比' >/dev/null; then pass; else fail "「## 对比」一节应含：改动标记和删除占位条也不参与对比"; fi
@@ -143,12 +150,12 @@ if section '## 确认内容清单' | grep -F -- '不写成产品要做的功能'
 
 echo "[改动标记：description]"
 DESC="$(printf '%s\n' "$FM" | grep -E '^description:' || true)"
-for t in '标出本次改动和本轮改动' '多方案默认并排'; do
+for t in '页面上标出相对现在产品的改动' '多方案默认并排'; do
   if printf '%s\n' "$DESC" | grep -F -- "$t" >/dev/null; then pass; else fail "frontmatter description 缺少：${t}"; fi
 done
 
 echo "[改动标记：补充规则]"
-for t in '修改的再写原来的样子' '删除的在原来的位置放占位元素，写明删的是什么'; do
+for t in '修改的再写现在产品里原来的样子' '删除的在原来的位置放占位元素，写明删的是什么'; do
   if section '## 出原型' | grep -F -- "$t" >/dev/null; then pass; else fail "「## 出原型」一节应含：${t}"; fi
 done
 has '不声明方案之间的差别'

@@ -141,6 +141,8 @@ echo "[description：并排对比]"
 PDESC="$(sed -n '2,/^---$/p' "$PROTO" | grep -E '^description:' || true)"
 if printf '%s\n' "$PDESC" | grep -F -- '默认并排对比' >/dev/null; then pass; else fail "prototype description 缺少：默认并排对比"; fi
 if printf '%s\n' "$PDESC" | grep -F -- '多方案放同一份原型切换' >/dev/null; then fail "prototype description 不应含：多方案放同一份原型切换"; else pass; fi
+if printf '%s\n' "$PDESC" | grep -F -- '标出相对现在产品的改动' >/dev/null; then pass; else fail "prototype description 缺少：标出相对现在产品的改动"; fi
+if printf '%s\n' "$PDESC" | grep -F -- '本轮改动' >/dev/null; then fail "prototype description 不应含：本轮改动"; else pass; fi
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
