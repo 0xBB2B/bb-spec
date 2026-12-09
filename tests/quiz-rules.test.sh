@@ -7,6 +7,7 @@ QUIZ_DIR="$ROOT/plugins/bb-spec-workflow/skills/quiz"
 SKILL="$QUIZ_DIR/SKILL.md"
 PASS=0
 FAIL=0
+source "$(dirname "$0")/lib/md.sh"
 
 pass() { PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
@@ -326,12 +327,20 @@ has_in "$QUIZ_DIR/references/question-list.md" '标准答案按代码写，答�
 has_in "$QUIZ_DIR/references/question-list.md" '按现在的代码重新写主题目、标准答案和出处。'
 dev_row="$(grep -F -- '| `deviation` |' "$QUIZ_DIR/references/question-list.md" || true)"
 if grep -qF -- '三种' <<<"$dev_row"; then fail "question-list.md deviation 的 reason 说明不应含：三种"; else pass; fi
-if grep -qF -- '四种' <<<"$dev_row"; then pass; else fail "question-list.md deviation 的 reason 说明缺少：四种（asking.md「偏差」列了 4 种情况）"; fi
+dest_block="$(md_section "$ASKING" '- 偏差的去向按下面的情况定' '^## ' | awk '/^ *```/{n++; next} n==1 && NF' )"
+dest_n="$(grep -c . <<<"$dest_block" || true)"
+zh_n="$(sed -n 's/.*去向的理由，\(.*\)种之一.*/\1/p' <<<"$dev_row")"
+case "$zh_n" in 一) zh_v=1 ;; 二|两) zh_v=2 ;; 三) zh_v=3 ;; 四) zh_v=4 ;; 五) zh_v=5 ;; 六) zh_v=6 ;; 七) zh_v=7 ;; 八) zh_v=8 ;; 九) zh_v=9 ;; *) zh_v=0 ;; esac
+if [[ "$zh_v" -gt 0 && "$zh_v" -eq "$dest_n" ]]; then pass; else fail "question-list.md deviation 的 reason 写「${zh_n}种之一」，和 asking.md「偏差」去向块的 ${dest_n} 行情况对不上"; fi
+done_block="$(md_section "$ASKING" '- 全部列完后：' '^- ' | awk '/^ *```/{n++; next} n==1')"
+wrong_ln="$(grep -nF -- '有答错的题（第 2 次换题还答错的除外，见「换题」）' <<<"$done_block" | head -n1 | cut -d: -f1 || true)"
+if [[ -z "$wrong_ln" ]]; then fail "asking.md「全部列完后：」块里缺少：有答错的题（第 2 次换题还答错的除外，见「换题」）"
+elif sed -n "$((wrong_ln + 1)),\$p" <<<"$done_block" | grep -m1 -F -- '→' | grep -qF -- 'AskUserQuestion'; then pass
+else fail "asking.md「全部列完后：」块里，「有答错的题」分支后面没有引出 AskUserQuestion"; fi
 for t in '标准答案按现在的代码写：PRD 写的是<…>，代码做的是<…>。' \
   '有 PRD → 引 PRD 约束或决策记录的原句' \
   '没有 PRD → 引 commit 正文的原句' \
   '全部列完后：' \
-  '有答错的题（第 2 次换题还答错的除外，见「换题」）' \
   '用题里的<数字或输入>算一下：' \
   '照常列出答错的反馈'; do
   has_in "$ASKING" "$t"

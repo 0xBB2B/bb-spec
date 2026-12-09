@@ -247,7 +247,10 @@ line_has() {
   if [[ -z "$L" ]]; then fail "${label} 找不到含「${key}」的行"; return; fi
   for t in "$@"; do in_text "$label" "$t" "$L"; done
 }
-line_has prd-7a "$PRD_MD" '主题和出预览时定的不一样时' '.DESIGN.draft.md' '.DESIGN.md'
+S7A="$(skill_cat "$PRD_MD" 2>/dev/null | md_section - '### 7a. PRD' '^### ' || true)"
+L7A="$(printf '%s\n' "$S7A" | grep -F -- '主题和出预览时定的不一样时' | head -n1 || true)"
+if [[ -z "$L7A" ]]; then fail "prd-7a 在「### 7a. PRD」一节里找不到含「主题和出预览时定的不一样时」的行"; fi
+for t in '.DESIGN.draft.md' '.DESIGN.md'; do in_text prd-7a "$t" "$L7A"; done
 line_has prd-需要修改 "$PRD_MD" '| 需要修改 |' '按 7d 再写入一次'
 line_has prd-原则1 "$PRD_MD" '1. 先对齐再落盘，读过再实施' '和它的 DESIGN.md 草稿'
 line_has prd-自检 "$PRD_MD" '- [ ] 步骤 0~5 只在' '预览页和它的 DESIGN.md 草稿'
@@ -260,7 +263,7 @@ if grep -qE '^4b\.' "$DU" 2>/dev/null; then fail "doc-update 不应有行首 4b.
 line_has 审查员第6条 "$RVW" '**DESIGN.md 对照**（设计规范不为空时）' 'file:line' '算作需要修的问题'
 line_has 审查员总结 "$RVW" 'PRD 合规 N/M 条' '设计规范为空时省略这一项'
 in_text impl-engineer '计划或测试要求的样式值不在 DESIGN.md 里' "$(cat "$IMPL" 2>/dev/null)"
-R3A="$(file_section "$REV" '#### 3a.' '^#### ')"; R3B="$(file_section "$REV" '#### 3b.' '^#### ')"
+R3A="$(file_section "$REV" '#### 3a.' '^#### ' | awk '/^3\. /{on=1; print; next} on && /^[0-9]+\. /{exit} on{print}')"; R3B="$(file_section "$REV" '#### 3b.' '^#### ')"
 for who in impl-engineer prd-reviewer; do
   L="$(printf '%s\n' "$R3A" | grep -F "bb-spec-workflow:${who}" | head -n1 || true)"
   in_text "revise-R3A-${who}" 'DESIGN.md 路径' "$L"

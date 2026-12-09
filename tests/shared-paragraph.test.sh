@@ -24,18 +24,25 @@ para_range() {
 # 「跑脚本」：到其后代码块下面那句"主窗口不得循环等待脚本结束"为止
 para_script() { para_range "$1" '跑脚本（测试、构建、类型检查、审查）：' '主窗口不得循环等待脚本结束'; }
 
-# 「调查交给子代理」：标题行、空行、代码块、空行、两个列表项
+# 「调查交给子代理」：标题行、空行、代码块、空行、其后整个连续列表（列表项和缩进续行，遇到第一个别的行为止）
 para_investigate() {
   awk "$MD_CB_AWK"'
-    !cb && !on && index($0, "调查交给子代理：") == 1 { on = 1 }
-    on && !cb && /^- / { items++ }
-    on { buf = buf $0 "\n" }
-    on && items == 2 && !cb { print buf; exit }
+    !on { if (!cb && index($0, "调查交给子代理：") == 1) { on = 1; buf = $0 "\n" } next }
+    cb { buf = buf $0 "\n"; next }
+    !inlist && /^- / { inlist = 1 }
+    inlist { if ($0 ~ /^- / || $0 ~ /^[ \t]+[^ \t]/) { buf = buf $0 "\n"; next } print buf; done = 1; exit }
+    $0 ~ /^[ \t]*$/ { buf = buf $0 "\n"; next }
+    { exit }
+    END { if (!done && inlist) print buf }
   ' "$1" 2>/dev/null || true
 }
 
-# 「子代理报告」：以 子代理报告： 开头的那一行
-para_report() { grep -m1 '^子代理报告：' "$1" 2>/dev/null || true; }
+# 「子代理报告」：代码块外以 子代理报告： 开头的行，必须恰好一行
+para_report() {
+  local lines
+  lines="$(awk "$MD_CB_AWK"'!cb && index($0, "子代理报告：") == 1' "$1" 2>/dev/null || true)"
+  if [[ -n "$lines" && "$(printf '%s\n' "$lines" | wc -l | tr -d ' ')" -eq 1 ]]; then printf '%s\n' "$lines"; fi
+}
 
 check() {
   local name="$1" fn="$2"; shift 2

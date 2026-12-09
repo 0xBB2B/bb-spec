@@ -143,14 +143,20 @@ echo "[fix-by-type.md 隔离表和派工清单与 exec 隔离矩阵一致]"
 iso="$(md_section "$fbt" '## Agent 隔离规则')"
 test_row="$(grep -F -- '| Test Agent |' <<<"$iso" || true)"
 impl_row="$(grep -F -- '| Impl Agent |' <<<"$iso" || true)"
-if grep -qF -- '新增技术表' <<<"$test_row"; then pass; else fail "fix-by-type.md 隔离表 Test Agent 行缺少：新增技术表"; fi
-if grep -qF -- '新增技术表' <<<"$impl_row"; then pass; else fail "fix-by-type.md 隔离表 Impl Agent 行缺少：新增技术表"; fi
+for pair in "Test Agent:$test_row" "Impl Agent:$impl_row"; do
+  who="${pair%%:*}"; row="${pair#*:}"
+  col_visible="$(awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3 }' <<<"$row")"
+  col_hidden="$(awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $4); print $4 }' <<<"$row")"
+  if grep -qF -- '新增技术表' <<<"$col_visible"; then pass; else fail "fix-by-type.md 隔离表 ${who} 行「可见」列缺少：新增技术表"; fi
+  if grep -qF -- '新增技术表' <<<"$col_hidden"; then fail "fix-by-type.md 隔离表 ${who} 行「不可见」列不应含：新增技术表"; else pass; fi
+done
 impl_dispatch="$(md_section "$fbt" '#### 3a.' | grep -F -- 'bb-spec-workflow:impl-engineer' || true)"
 if grep -qF -- '成品定义（如有）' <<<"$impl_dispatch"; then pass; else fail "fix-by-type.md 3a 派 impl-engineer 的 prompt 缺少：成品定义（如有）"; fi
 
 echo "[doc-update 回归校验栏名与完成简报一致]"
 du="$SK/doc-update/SKILL.md"
 if grep -qF -- '修不了列入简报「待用户后续处理」' "$du" 2>/dev/null; then pass; else fail "doc-update/SKILL.md 回归校验缺少：修不了列入简报「待用户后续处理」"; fi
+if grep -q -- '^- 待用户后续处理：' "$du" 2>/dev/null; then pass; else fail "doc-update/SKILL.md 完成简报模板缺少：- 待用户后续处理："; fi
 if grep -qF -- '修不了列入简报「待处理」' "$du" 2>/dev/null; then fail "doc-update/SKILL.md 回归校验不应含：修不了列入简报「待处理」"; else pass; fi
 
 echo "[无关发现清单模板小标题不加粗]"

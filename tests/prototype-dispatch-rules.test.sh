@@ -111,7 +111,8 @@ for t in '<预览页名>.DESIGN.md' '写完删掉它' '<预览页名>.DESIGN.dra
   in_text prd7d "$t" "$S7D"
 done
 S6="$(file_section "$PRD" '### 步骤 6' '^### ')"
-L7A="$(skill_cat "$PRD" 2>/dev/null | grep -F -- '主题和出预览时定的不一样时' | head -n1 || true)"
+S7A="$(file_section "$PRD" '### 7a. PRD' '^### ')"
+L7A="$(printf '%s\n' "$S7A" | grep -F -- '主题和出预览时定的不一样时' | head -n1 || true)"
 for t in '.DESIGN.draft.md' '.DESIGN.md'; do
   in_text prd步骤6 "$t" "$S6"
   in_text prd7a "$t" "$L7A"

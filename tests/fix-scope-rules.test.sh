@@ -220,9 +220,12 @@ done
 
 echo "[无关发现：revise]"
 for t in '### 无关发现' '本次 `/revise` 是 `/exec`、`/git-push` 的某一步用 Skill 工具调起的' '不是用户直接输入的' \
-  '本流程不弹窗' '用户直接调用' '→ 弹一次窗：AskUserQuestion'; do
+  '本流程不弹窗'; do
   has "$REVISE" "$t"
 done
+UF="$PL/$(dirname "$REVISE")/references/unrelated-findings.md"
+UF_CASE="$(awk '/^```/{n++; next} n % 2 == 1' "$UF" 2>/dev/null | awk '/^用户直接调用/{on=1; print; next} on && /^[ \t]/{print; next} on{exit}')"
+if grep -qF -- '→ 弹一次窗：AskUserQuestion' <<<"$UF_CASE" && [[ -n "$UF_CASE" ]]; then pass; else fail "revise/references/unrelated-findings.md 判断块里「用户直接调用」分支下缺少：→ 弹一次窗：AskUserQuestion"; fi
 
 echo "[无关发现：git-push]"
 for t in '## 4.6 无关发现（推送之前问一次）' '修完重跑 4.3 全量测试' '### 合并之后才发现的' \
