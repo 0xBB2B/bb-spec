@@ -76,7 +76,7 @@ echo "[revise：旧用词清除]"
 for t in '兄弟位点' '主位点' '多位点同类问题'; do lacks "$REVISE" "$t"; done
 
 echo "[code-constraints：同根因位置属必改范围]"
-for t in '修问题时，同根因位置属于必须改的范围' '同根因位置在清单之内，改它们不用另外批准' \
+for t in '修问题时，同根因位置属于应改的范围' '同根因位置在清单之内，改它们不用另外批准' \
   '由派工方核实后并入本轮'; do
   has "$CC" "$t"
 done
@@ -131,7 +131,7 @@ for t in '找到实现、找不到测试 = 测试缺口' '不计入违规，不�
 done
 
 echo "[exec：同类位置核实与测试缺口当轮补]"
-for t in '**同类位置**（Review 每条问题下列的）' '**测试缺口当轮补**' \
+for t in '同类位置（Review 每条问题下列的）' '测试缺口当轮补' \
   '这 N 条测试缺口当轮补不了，怎么办？' '选项依次是"不补"（说明：简报里记下没补和原因）、"换个办法补"（说明：你告诉我用什么办法测）' \
   '- 同类位置：<核实成立并已修 N 处' \
   '只有测试缺口、没有 ❌    → 「测试缺口当轮补」，不进归因' \
@@ -139,13 +139,13 @@ for t in '**同类位置**（Review 每条问题下列的）' '**测试缺口当
   '同类位置和测试缺口随当轮自修一起做，不另算轮次；2 轮后复查仍有 ❌ 按上面标 blocked。修复后的回归只跑本 plan 测试 + PRD 合规检查。'; do
   has "$EXEC" "$t"
 done
-SEC_SIM="$(md_section "$PL/$EXEC" '**同类位置**（Review 每条问题下列的）' '^\*\*测试缺口当轮补')"
+SEC_SIM="$(md_section "$PL/$EXEC" '同类位置（Review 每条问题下列的）' '^测试缺口当轮补')"
 for t in '成立   → 和问题同一轮修完，不用另请批准；每个位置至少补一个用例（给 Test Agent 传受影响的行为和入口场景，不传 `文件:行号`）' \
   '不成立 → 在简报「同类位置」写明位置和理由' \
   '在同组其他 plan 的目录里 → 等那个 plan 做完再修；它 blocked 则记为本 plan 的阻塞项'; do
   if grep -qF -- "$t" <<<"$SEC_SIM"; then pass; else fail "exec「同类位置」段缺少：${t}"; fi
 done
-SEC_GAP="$(md_section "$PL/$EXEC" '**测试缺口当轮补**' '^## ')"
+SEC_GAP="$(md_section "$PL/$EXEC" '测试缺口当轮补' '^## ')"
 for t in '每条测试缺口（⚠️「实现合规但测试未覆盖」和「遗漏」一节）应在这次 Review 之后补：派 Test Agent 补测试 → 跑本 plan 测试 → 交 Review Agent 复查' \
   '补的测试直接通过 → 补完' '失败 → 按 impl-defect 改实现，占 1 轮自修' \
   '→ 选"不补"：简报「待解决」写哪一条、原因、用户哪天定的；此外「待解决」不得留测试缺口'; do
@@ -194,6 +194,7 @@ for f in "$EXEC" "$REVISE" "$GIT_PUSH"; do
     '| # | 位置 | 问题 | 不处理的后果 | 估计用时 |' \
     '**能在当前分支修的**' '**要另开需求的**' \
     '本会话里已经问过的条目不再问' '只问新的'; do
+    if [[ "$f" == "$EXEC" && "$t" == \*\** ]]; then t="  ${t//\*\*/}"; fi
     has "$f" "$t"
   done
 done
@@ -202,6 +203,7 @@ echo "[无关发现：exec、revise 共有]"
 for f in "$EXEC" "$REVISE"; do
   for t in '**发现时只记不改**' '标"未验证"并写怎么验证' \
     '不新开分支' '标明要走 `/prd`' '- 无关发现：<见下方清单 / 无>'; do
+    if [[ "$f" == "$EXEC" ]]; then t="${t//\*\*/}"; fi
     has "$f" "$t"
   done
 done
@@ -254,7 +256,7 @@ for t in '修代码错误、清过期内容、改不准的文档 → 能在当�
   '没选中的、要另开需求的 → 弹窗后补进简报「待解决」，逐条带位置；要另开需求的标明要走 `/prd`' \
   '是本主题最后一个未完成的 plan → 按「全部完成」收尾，只在第 ⑦ 步弹窗' \
   '否则 → 输出简报，按「无关发现」弹窗，停' \
-  '- **收尾时**在简报后输出清单：' \
+  '- 收尾时在简报后输出清单：' \
   '否则 → AskUserQuestion「上面 N 条无关发现，处理哪些？」，选项依次是"全部处理"（说明：在当前分支修完，进同一个 PR）、"都不处理"（说明：留在简报的待解决里）' \
   '⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个都要问时放进同一次 AskUserQuestion'; do has "$EXEC" "$t"; done
 has "$REVISE" '跟在完成简报后面'
@@ -284,7 +286,7 @@ PLAN=bb-spec-workflow/skills/plan/SKILL.md
 has "$CC" '本次改动涉及的代码里的安全性 / 鲁棒性 / 性能问题按 R3.3 处理'
 has "$REVISE" '子代理和 Review 报告「无关发现」小节里的都算'
 for f in "$EXEC" "$REVISE"; do lacks "$f" 'Review 报告里的都算'; done
-has "$EXEC" '- **发现时只记不改**：主 Agent 和子代理不得动手。应记位置（`文件:行号`）、一句话问题、不处理的后果、估计用时；推测标"未验证"并写怎么验证；并追加到 PROGRESS.md「无关发现」区。'
+has "$EXEC" '- 发现时只记不改：主 Agent 和子代理不得动手。应记位置（`文件:行号`）、一句话问题、不处理的后果、估计用时；推测标"未验证"并写怎么验证；并追加到 PROGRESS.md「无关发现」区。'
 has "$EXEC" '## 无关发现（发现一条记一条）'
 has "$PLAN" '## 无关发现（发现一条记一条）'
 has "$GIT_PUSH" '用户在「其他」里填编号（如 `1,3`）时只取这几条'
@@ -302,6 +304,29 @@ has "$REVISE" '诊断阶段仅三种情况停下：期望行为本身有分歧'
 has "$REVISE" '诊断阶段仅三种情况停下：附「冲突分析简报」时等用户裁决方向'
 has "$REVISE" '它们也补进步骤 2 的表，处理写「不用修」'
 has "$REVISE" '并由主 agent 逐个位置核对'
+
+echo "[code-constraints：R1.8 自证语出路写成表格]"
+has "$CC" '| 真的关心这项保证 | 在 CI / lint 里做检查（如凭据扫描、goleak） |'
+has "$CC" '| 其他情况 | 删掉 |'
+has "$CC" '自证语对读者零信息量，还随项目策略变化漂移'
+lacks "$CC" '真的关心 → 在 CI / lint 里做检查（如凭据扫描、goleak）；否则删掉'
+
+echo "[config-constraints：载体三选一]"
+CFG=bb-spec-backend/skills/config-constraints/SKILL.md
+has "$CFG" '应按「是否热更 + 是否涉密 + 是否业务方维护」三个维度三选一落到对应载体，不得混用：'
+lacks "$CFG" '三个维度二选一落到对应载体'
+
+echo "[golang-testing：table-driven 规则]"
+GT=bb-spec-backend/skills/golang-testing/SKILL.md
+has "$GT" '测试文件必须 1:1 对应实现文件（foo_test.go 必有 foo.go）；默认 table-driven + t.Run 子测试；'
+has "$GT" '## Table-driven 测试'
+has "$GT" '新写的 Go 测试应优先写成 table-driven：用例列成表，每行用 `t.Run(tt.name, ...)` 跑成子测试。项目里已有的测试是平铺写法时，新加的用例同样应写成 table-driven。'
+has "$GT" '原因：真实项目里模型倾向照抄已有测试的写法，不写这条就很少用 table-driven。'
+lacks "$GT" 't.Parallel'
+has "$GT" 'func TestParseConfig(t *testing.T) {'
+has "$GT" '{"invalid JSON", `{bad}`, nil, true},'
+has "$GT" 't.Run(tt.name, func(t *testing.T) {'
+has "$GT" 'if !reflect.DeepEqual(got, tt.want) {'
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

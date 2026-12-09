@@ -26,6 +26,9 @@ new_copy() {
   for s in exec git-push prd revise; do
     cp -R "$ROOT/plugins/bb-spec-workflow/skills/$s" "$dst/plugins/bb-spec-workflow/skills/"
   done
+  for s in bb-spec-core bb-spec-frontend bb-spec-backend; do
+    mkdir -p "$dst/plugins/$s" && cp -R "$ROOT/plugins/$s/skills" "$dst/plugins/$s/"
+  done
   echo "$dst"
 }
 

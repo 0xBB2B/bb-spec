@@ -62,7 +62,7 @@ lacks "$VUE" '统一使用以下技术栈，**不接受个人偏好替代**'
 
 echo "[version-policy：扩展库与间接依赖、追问、类别、流程]"
 for t in '不在标准库里的官方扩展库' 'golang.org/x/*' '间接依赖' '要改哪几项？改成什么？' \
-  '项目里原来没有 bun 时，它也是新技术' '本次没有新技术时跳过前三条' \
+  '项目里原来没有 bun 时，它也是新技术' \
   '编程语言' '运行时' '数据库' '中间件' '构建或测试工具' '用户点名的项也要写' \
   '整份清单再列一遍、再弹一次窗' '用户不要任何新技术' \
   '用户选"同意"之前，不改依赖文件和配置文件' \
@@ -113,11 +113,11 @@ echo "[前端插件没有钩子]"
 if [[ ! -e "$ROOT/plugins/bb-spec-frontend/hooks" ]]; then pass; else fail "plugins/bb-spec-frontend/hooks 不应存在"; fi
 
 echo "[前端规则的包管理器判定表]"
-has "$VUE" '| 既有项目，有 `bun.lock` / `bun.lockb` | **bun**（强制） |'
-has "$VUE" '| 既有项目，有 `package-lock.json` | **npm**'
-has "$VUE" '| 既有项目，有 `yarn.lock` | **yarn**'
-has "$VUE" '| 既有项目，有 `pnpm-lock.yaml` | **pnpm**'
-has "$VUE" '| 新建项目 | **bun**（默认，引入前按 version-policy 列清单经用户批准） |'
+has "$VUE" '| 既有项目，有 `bun.lock` / `bun.lockb` | bun（强制） |'
+has "$VUE" '| 既有项目，有 `package-lock.json` | npm（跟随，不强制迁移） |'
+has "$VUE" '| 既有项目，有 `yarn.lock` | yarn（跟随，不强制迁移） |'
+has "$VUE" '| 既有项目，有 `pnpm-lock.yaml` | pnpm（跟随，不强制迁移） |'
+has "$VUE" '| 新建项目 | bun（默认，引入前按 version-policy 列清单经用户批准） |'
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

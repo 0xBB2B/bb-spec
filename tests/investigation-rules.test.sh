@@ -51,7 +51,9 @@ done
 
 echo "[prd / revise / exec：调查委派规则]"
 for s in prd revise exec; do
-  for t in '**调查交给子代理**' '不知道答案在哪个文件，或预计要读 3 个以上源码文件' \
+  H='**调查交给子代理**'
+  if [[ "$s" == exec ]]; then H='调查交给子代理'; fi
+  for t in "$H" '不知道答案在哪个文件，或预计要读 3 个以上源码文件' \
     'bb-spec-workflow:code-investigator' \
     '要回答的问题、已知线索（功能名、相关 PRD 目录、报错文字）、项目根路径' \
     '主窗口自己读那一段（定点读）'; do

@@ -130,7 +130,7 @@ for s in revise git-push; do
     has "$SK/$s/SKILL.md" "$t"
   done
 done
-for t in '**子代理报告**' '${CACHE_DIR}/reports/' '超过上限照常使用，不退回重写' '只读细节文件里需要的那一段'; do
+for t in '子代理报告' '${CACHE_DIR}/reports/' '超过上限照常使用，不退回重写' '只读细节文件里需要的那一段'; do
   has "$SK/exec/SKILL.md" "$t"
 done
 has_after "$SK/exec/SKILL.md" '### 步骤 4' '再删本次的细节文件'

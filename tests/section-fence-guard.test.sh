@@ -91,7 +91,7 @@ inject_fence "$d/$WF/skills/revise/SKILL.md" '### 步骤 4'
 inject_fence "$d/$WF/skills/revise/references/fix-by-type.md" '#### 3a.'
 inject_fence "$d/$WF/skills/revise/references/fix-by-type.md" '#### 3b.'
 inject_fence "$d/$WF/skills/revise/references/fix-by-type.md" '## Agent 隔离规则'
-inject_fence "$d/$WF/skills/exec/SKILL.md" '**信息隔离矩阵**'
+inject_fence "$d/$WF/skills/exec/SKILL.md" '信息隔离矩阵'
 inject_fence "$d/$WF/skills/doc-update/SKILL.md" '## 四类发现'
 check design-doc-rules-规程 "$d" design-doc-rules
 

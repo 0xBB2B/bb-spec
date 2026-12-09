@@ -258,26 +258,26 @@ BB-Spec 拆成**四个可独立安装的子 plugin**——只装你需要的约�
 ### bb-spec-core — 通用纪律
 
 - **`tdd-workflow`** — Red-Green-Refactor 纪律,覆盖增 / 改 / 删三场景标准流程
-- **`version-policy`** — 标准库优先,引入项目里原来没有的新技术(库、框架、语言、数据库、中间件、工具、镜像、CI Action、外部服务)前逐项列出用途和为什么非它不可,用户批准后才能用,插件默认栈和用户点名的也一样(`/plan` 阶段批准的「新增技术」表视为已批准);钉版本前先查依赖官方最新版,禁凭训练记忆
+- **`version-policy`** — 引入项目里原来没有的新技术(库、框架、语言、数据库、中间件、工具、镜像、CI Action、外部服务)前逐项列出用途和为什么非它不可,用户批准后才能用,插件默认栈和用户点名的也一样(`/plan` 阶段批准的「新增技术」表视为已批准);钉版本前先查依赖官方最新版,禁凭训练记忆
 - **`git-workflow`** — 分支决策、阶段性 commit、六段式 PR 描述、合并后清理
 - **`code-constraints`** — 代码纪律:默认不写注释、只在原因看不出来时写;禁未要求的功能、抽象和防御;只改必须改的代码
 
 ### bb-spec-backend — 后端技术框架约束
 
-- **`golang-constraints`** — Go 全生命周期:三层架构、禁过度抽象、测试服从生产设计
-- **`golang-testing`** — Go 测试组织:table-driven、subtests、benchmark、fuzz
-- **`api-design`** — REST 设计:资源命名、状态码、分页、`A-BBB-CCCC` 结构化错误码
+- **`golang-constraints`** — Go 全生命周期:三层架构、禁单实现 interface、测试服从生产设计
+- **`golang-testing`** — Go 测试组织:测试文件与实现文件 1:1 对应、默认 table-driven + t.Run 子测试、函数字段式 mock、覆盖率目标
+- **`api-design`** — REST 设计:资源命名、分页、`A-BBB-CCCC` 结构化错误码
 - **`database-constraints`** — 应用层 UUIDv7 主键、软删除 + 联合 UNIQUE、DB 管理时间戳、全链路 UTC
 - **`auth-constraints`** — 认证(authN):双 token(JWT + 不透明 refresh)轮换 + 重放检测、滑动续期、argon2id
 - **`authz-constraints`** — 授权(authZ):默认拒绝、判定集中、粗粒度角色 + 细粒度资源 ownership 两级校验防 IDOR
-- **`observability-constraints`** — 日志 / 链路 / 指标基于 OTel:一处装配、JSON 日志带稳定 trace_id、label 基数有限
-- **`service-constraints`** — 运行时治理:env 注入密钥 fail-fast、优雅生命周期、写幂等、超时 + 安全重试
-- **`config-constraints`** — 配置载体三分:env/secret 装启动必需且不热更、yaml/configmap 装可热更默认值、DB 装动态业务配置;核心凭据仅 secret/KMS,下沉 DB 须 envelope encryption
+- **`observability-constraints`** — 日志 / 链路 / 指标基于 OTel:一处装配、JSON 日志带稳定 trace_id、状态码→日志级别单点映射
+- **`service-constraints`** — 运行时治理:关闭有超时兜底、写幂等、重试仅幂等且退避、错误码只在边界层转
+- **`config-constraints`** — 配置载体三分:env/secret 装启动必需且不热更、yaml/configmap 装可热更默认值、DB 装动态业务配置;核心凭据下沉 DB 须 envelope encryption
 
 ### bb-spec-frontend — 前端技术框架约束
 
 - **`vue-constraints`** — Vue 3 + TypeScript + Vite + Tailwind + bun 技术栈约束(默认栈引入前经用户批准,用户可否决)
-- **`frontend-constraints`** — 工程约定:统一请求 client、错误码→UI 映射集中、路由守卫仅 UX、类型来自契约
+- **`frontend-constraints`** — 工程约定:未识别的错误码显示通用提示、服务端状态与客户端状态分开
 
 ---
 

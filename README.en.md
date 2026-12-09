@@ -259,26 +259,26 @@ These feed rules into the pipeline above — install only the layers you need.
 ### bb-spec-core — universal discipline
 
 - **`tdd-workflow`** — Red-Green-Refactor discipline with standard flows for the add / modify / delete scenarios
-- **`version-policy`** — Standard library first — before bringing in any tech the project doesn't already use (libraries, frameworks, languages, databases, middleware, tools, images, CI Actions, external services), list each item with its purpose and why nothing else will do, and use it only after user approval, plugin defaults and user-named picks included (the new-tech table approved during `/plan` counts); check a dependency's official latest version before pinning it; never trust training memory
+- **`version-policy`** — Before bringing in any tech the project doesn't already use (libraries, frameworks, languages, databases, middleware, tools, images, CI Actions, external services), list each item with its purpose and why nothing else will do, and use it only after user approval, plugin defaults and user-named picks included (the new-tech table approved during `/plan` counts); check a dependency's official latest version before pinning it; never trust training memory
 - **`git-workflow`** — Branch decisions, incremental commits, the six-section PR description, post-merge cleanup
 - **`code-constraints`** — Code discipline: no comments by default, only when the reason is not obvious; no unrequested features, abstractions or defenses; change only what must change
 
 ### bb-spec-backend — backend stack constraints
 
-- **`golang-constraints`** — Whole-lifecycle Go: three-layer architecture, no over-abstraction, tests subordinate to production design
-- **`golang-testing`** — Go test organization: table-driven, subtests, benchmark, fuzz
-- **`api-design`** — REST design: resource naming, status codes, pagination, and structured `A-BBB-CCCC` error codes
+- **`golang-constraints`** — Whole-lifecycle Go: three-layer architecture, no single-implementation interfaces, tests subordinate to production design
+- **`golang-testing`** — Go test organization: one test file per implementation file, table-driven + t.Run subtests by default, function-field mocks, coverage targets
+- **`api-design`** — REST design: resource naming, pagination, and structured `A-BBB-CCCC` error codes
 - **`database-constraints`** — App-generated UUIDv7 PKs, soft delete + composite UNIQUE, DB-managed timestamps, UTC end to end
 - **`auth-constraints`** — Authentication (authN): dual-token JWT + opaque refresh with rotation & replay detection, sliding expiry, argon2id
 - **`authz-constraints`** — Authorization (authZ): deny-by-default, centralized decision, two-tier role + resource-ownership checks to stop IDOR
-- **`observability-constraints`** — Logs / traces / metrics on OTel: one-time assembly, structured JSON with stable trace_id, bounded label cardinality
-- **`service-constraints`** — Runtime governance: env-injected secrets with fail-fast, graceful lifecycle, write idempotency, timeouts + safe retries
-- **`config-constraints`** — Config carrier tiers: env/secret for startup-critical non-hot-reload, yaml/configmap for hot-reloadable defaults, DB for dynamic business config; core credentials in secret/KMS only, envelope encryption when pushed down to DB
+- **`observability-constraints`** — Logs / traces / metrics on OTel: one-time assembly, structured JSON with stable trace_id, status code → log level mapped in one place
+- **`service-constraints`** — Runtime governance: shutdown with a timeout, write idempotency, retries only for idempotent calls with backoff, error codes translated only at the boundary
+- **`config-constraints`** — Config carrier tiers: env/secret for startup-critical non-hot-reload, yaml/configmap for hot-reloadable defaults, DB for dynamic business config; envelope encryption when core credentials are pushed down to DB
 
 ### bb-spec-frontend — frontend stack constraints
 
 - **`vue-constraints`** — Vue 3 + TypeScript + Vite + Tailwind + bun stack constraints (defaults need user approval before being introduced, and the user can veto them)
-- **`frontend-constraints`** — Conventions: one unified request client, centralized error-code → UI mapping, UX-only route guards, types from the contract
+- **`frontend-constraints`** — Conventions: unrecognized error codes show a generic message, server state kept apart from client state
 
 ---
 

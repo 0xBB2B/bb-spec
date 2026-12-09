@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# 条文式写法检查：含「用词」的插件文档和 15 个指定 skill，正文只用"应/不得"，不出现禁用词（含一律、务必、绝对、任何情况下）、加粗、§、依第 N 条
+set -euo pipefail
+
+ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
+PASS=0
+FAIL=0
+
+pass() { PASS=$((PASS + 1)); }
+fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
+source "$(dirname "$0")/lib/md.sh"
+
+REQUIRED=(
+  plugins/bb-spec-core/skills/code-constraints/SKILL.md
+  plugins/bb-spec-core/skills/git-workflow/SKILL.md
+  plugins/bb-spec-core/skills/tdd-workflow/SKILL.md
+  plugins/bb-spec-core/skills/version-policy/SKILL.md
+  plugins/bb-spec-frontend/skills/frontend-constraints/SKILL.md
+  plugins/bb-spec-frontend/skills/vue-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/api-design/SKILL.md
+  plugins/bb-spec-backend/skills/auth-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/authz-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/config-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/database-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/golang-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/golang-testing/SKILL.md
+  plugins/bb-spec-backend/skills/observability-constraints/SKILL.md
+  plugins/bb-spec-backend/skills/service-constraints/SKILL.md
+)
+
+# 正文里的违规行，输出 行号:内容。跳过：frontmatter、「用词」一节、代码块、❌/✅ 开头的行；行内代码先去掉
+body_violations() {
+  awk "$MD_CB_AWK"'
+    BEGIN {
+      n = "([0-9]|一|二|三|四|五|六|七|八|九|十|百)+"
+      re = "必须|禁止|禁|一律|务必|绝对|任何情况下|\\*\\*|§|依第 ?" n " ?条|第 ?" n " ?节"
+    }
+    NR == 1 && $0 == "---" { fm = 1; next }
+    fm { if ($0 == "---") fm = 0; next }
+    !cb && index($0, "## 用词") == 1 { ys = 1; next }
+    !cb && /^## / { ys = 0 }
+    ys || cb { next }
+    /^[ \t]*([-*+]|[0-9]+\.)?[ \t]*(❌|✅)/ { next }
+    { line = $0; gsub(/`[^`]*`/, "", line); if (line ~ re) print NR ":" $0 }
+  ' "$1"
+}
+
+# 「用词」一节的文字（代码块外，从 ## 用词 行到下一个 ## 标题前）
+word_section() {
+  md_section "$1" '## 用词' '^## '
+}
+
+LIST="$(
+  {
+    find "$ROOT/plugins" -name '*.md' -type f | while IFS= read -r f; do
+      if grep -q '^## 用词' "$f"; then echo "$f"; fi
+    done
+    for r in "${REQUIRED[@]}"; do echo "$ROOT/$r"; done
+  } | sort -u
+)"
+
+echo "[15 个指定 skill 有「用词」一节，且里面有 应、不得、可]"
+for r in "${REQUIRED[@]}"; do
+  f="$ROOT/$r"
+  if [[ ! -r "$f" ]]; then fail "$r 读不到"; continue; fi
+  sec="$(word_section "$f")"
+  ok=1
+  if [[ -z "$sec" ]]; then ok=0; else
+    for w in 应 不得 可; do
+      if ! printf '%s\n' "$sec" | grep -qF -- "$w"; then ok=0; fi
+    done
+  fi
+  if [[ "$ok" -eq 1 ]]; then pass; else fail "$r 缺「用词」一节，或这一节没有同时出现 应、不得、可"; fi
+done
+
+echo "[正文没有 必须/禁止/禁、加粗、§、依第 N 条、第 N 节]"
+while IFS= read -r f; do
+  [[ -n "$f" ]] || continue
+  [[ -r "$f" ]] || continue
+  rel="${f#"$ROOT"/}"
+  hits="$(body_violations "$f")"
+  if [[ -z "$hits" ]]; then pass; continue; fi
+  while IFS= read -r h; do
+    fail "${rel}:${h%%:*}: ${h#*:}"
+  done <<<"$hits"
+done <<<"$LIST"
+
+echo ""
+echo "通过 ${PASS}，失败 ${FAIL}"
+[[ "$FAIL" -eq 0 ]]
