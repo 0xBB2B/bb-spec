@@ -316,6 +316,14 @@ CFG=bb-spec-backend/skills/config-constraints/SKILL.md
 has "$CFG" '应按「是否热更 + 是否涉密 + 是否业务方维护」三个维度三选一落到对应载体，不得混用：'
 lacks "$CFG" '三个维度二选一落到对应载体'
 
+echo "[golang-testing：table-driven 规则]"
+GT=bb-spec-backend/skills/golang-testing/SKILL.md
+has "$GT" '测试文件必须 1:1 对应实现文件（foo_test.go 必有 foo.go）；默认 table-driven + t.Run 子测试；'
+has "$GT" '## Table-driven 测试'
+has "$GT" '新写的 Go 测试应优先写成 table-driven：用例列成表，每行用 `t.Run(tt.name, ...)` 跑成子测试。项目里已有的测试是平铺写法时，新加的用例同样应写成 table-driven。'
+has "$GT" '原因：真实项目里模型倾向照抄已有测试的写法，不写这条就很少用 table-driven。'
+lacks "$GT" 't.Parallel'
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

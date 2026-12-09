@@ -266,7 +266,7 @@ BB-Spec은 **4개의 독립 설치 가능한 서브 plugin**으로 분할 ——
 ### bb-spec-backend — 백엔드 스택 제약
 
 - **`golang-constraints`** — Go 전체 라이프사이클: 3계층 아키텍처, 단일 구현 interface 금지, 테스트는 운영 설계에 종속
-- **`golang-testing`** — Go 테스트 구성: 테스트 파일과 구현 파일 1:1 대응, 함수 필드식 mock, 커버리지 목표
+- **`golang-testing`** — Go 테스트 구성: 테스트 파일과 구현 파일 1:1 대응, 기본 table-driven + t.Run 서브테스트, 함수 필드식 mock, 커버리지 목표
 - **`api-design`** — REST 설계: 리소스 명명, 페이지네이션, `A-BBB-CCCC` 구조화 에러 코드
 - **`database-constraints`** — 앱 계층 UUIDv7 기본 키, 소프트 삭제 + 복합 UNIQUE, DB 관리 타임스탬프, 종단 간 UTC
 - **`auth-constraints`** — 인증(authN): 듀얼 token(JWT + 불투명 refresh) 로테이션 + 재생 탐지, 슬라이딩 만료, argon2id

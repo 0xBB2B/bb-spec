@@ -266,7 +266,7 @@ These feed rules into the pipeline above — install only the layers you need.
 ### bb-spec-backend — backend stack constraints
 
 - **`golang-constraints`** — Whole-lifecycle Go: three-layer architecture, no single-implementation interfaces, tests subordinate to production design
-- **`golang-testing`** — Go test organization: one test file per implementation file, function-field mocks, coverage targets
+- **`golang-testing`** — Go test organization: one test file per implementation file, table-driven + t.Run subtests by default, function-field mocks, coverage targets
 - **`api-design`** — REST design: resource naming, pagination, and structured `A-BBB-CCCC` error codes
 - **`database-constraints`** — App-generated UUIDv7 PKs, soft delete + composite UNIQUE, DB-managed timestamps, UTC end to end
 - **`auth-constraints`** — Authentication (authN): dual-token JWT + opaque refresh with rotation & replay detection, sliding expiry, argon2id

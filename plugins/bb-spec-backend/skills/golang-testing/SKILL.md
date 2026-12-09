@@ -1,6 +1,6 @@
 ---
 name: golang-testing
-description: Go 测试惯用法（配合 tdd-workflow）——测试文件必须 1:1 对应实现文件（foo_test.go 必有 foo.go）；函数字段式 mock；覆盖率目标；test 入口串联 lint。触发：编写/审查 Go 函数或方法、新增 *_test.go、补充测试覆盖、创建 benchmark/fuzz test。跳过：生成代码、vendor、纯配置、非 Go 项目。
+description: Go 测试惯用法（配合 tdd-workflow）——测试文件必须 1:1 对应实现文件（foo_test.go 必有 foo.go）；默认 table-driven + t.Run 子测试；函数字段式 mock；覆盖率目标；test 入口串联 lint。触发：编写/审查 Go 函数或方法、新增 *_test.go、补充测试覆盖、创建 benchmark/fuzz test。跳过：生成代码、vendor、纯配置、非 Go 项目。
 user-invocable: false
 ---
 
@@ -29,6 +29,12 @@ Go 语言测试的组织方式，配合 `tdd-workflow` skill 的通用纪律使�
 例外（应有明确理由，并在 PR 描述里说明）：
 - `main_test.go` 承载 `TestMain` 入口，仍对应 `main.go` / package main
 - 集成 / e2e 测试集中在专门目录（如 `test/integration/`、`e2e/`），与单测分离；该目录下的 `_test.go` 不要求对应同名 `.go`，但应有清晰的目录约定
+
+## Table-driven 测试
+
+新写的 Go 测试应优先写成 table-driven：用例列成表，每行用 `t.Run(tt.name, ...)` 跑成子测试。项目里已有的测试是平铺写法时，新加的用例同样应写成 table-driven。
+
+原因：真实项目里模型倾向照抄已有测试的写法，不写这条就很少用 table-driven。
 
 ## Mock 写法
 

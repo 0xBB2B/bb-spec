@@ -265,7 +265,7 @@ BB-Spec 拆成**四个可独立安装的子 plugin**——只装你需要的约�
 ### bb-spec-backend — 后端技术框架约束
 
 - **`golang-constraints`** — Go 全生命周期:三层架构、禁单实现 interface、测试服从生产设计
-- **`golang-testing`** — Go 测试组织:测试文件与实现文件 1:1 对应、函数字段式 mock、覆盖率目标
+- **`golang-testing`** — Go 测试组织:测试文件与实现文件 1:1 对应、默认 table-driven + t.Run 子测试、函数字段式 mock、覆盖率目标
 - **`api-design`** — REST 设计:资源命名、分页、`A-BBB-CCCC` 结构化错误码
 - **`database-constraints`** — 应用层 UUIDv7 主键、软删除 + 联合 UNIQUE、DB 管理时间戳、全链路 UTC
 - **`auth-constraints`** — 认证(authN):双 token(JWT + 不透明 refresh)轮换 + 重放检测、滑动续期、argon2id

@@ -48,7 +48,7 @@ date: 2026-12-08
    | `config-constraints` | 7,053 | 5,100 |
    | `database-constraints` | 3,312 | 3,100 |
    | `golang-constraints` | 9,736 | 7,400 |
-   | `golang-testing` | 6,633 | 3,700 |
+   | `golang-testing` | 6,633 | 4,100 |
    | `observability-constraints` | 9,376 | 6,900 |
    | `service-constraints` | 5,492 | 3,000 |
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
