@@ -2343,6 +2343,76 @@ group('并排：html 对象缺某个方案时不当成各方案相同', () => {
   ok(shown.length === 1 && shown[0].srcdoc.includes('原型填写有误'), '只显示出错画面，不是只显示一份页面');
   ok(shown.length === 1 && shown[0].srcdoc.includes('缺少方案 C 的内容'), '提示里点名缺的方案 C');
 });
+group('单个视图：放大后不滚直接切方案，新方案停在放大后的实际位置', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  const cells = cellsOf(a);
+  C(cells, 0).fr.scrollAt(1500);
+  pump(a, cells);
+  zoomButtons(a)[1]?.click();
+  const zoomed = cellsOf(a);
+  ok(near(C(zoomed, 0).fr.lastScroll(), 1000), `放大 B 后按比例停在 1000，实际 ${C(zoomed, 0).fr.lastScroll()}`);
+  a.pick('schemePick', 2);
+  const next = cellsOf(a);
+  ok(next.length === 1 && next[0].f.srcdoc.includes('SIDE_C'), '切到方案 C');
+  ok(near(C(next, 0).fr.lastScroll(), 1000), `C 停在放大后实际的 1000 像素，不是并排时 A 格的 1500，实际 ${C(next, 0).fr.lastScroll()}`);
+  sideToggleEl(a)?.click();
+  const back = cellsOf(a);
+  eq(back.map((c) => c.fr.lastScroll()).map((y, i) => near(y, [750, 500, 1000][i])), [true, true, true], '回到并排各格按同一百分比（C 的 1000/4000）');
+  C(back, 0).fr.scrollAt(1200);
+  pump(a, back);
+  ok(near(C(back, 1).fr.lastScroll(), 800) && near(C(back, 2).fr.lastScroll(), 1600), '并排时滚任一格，其他格仍按百分比同步');
+});
+
+group('填写有误之后旧格子晚到的消息不被接受', () => {
+  const snapshot = (a, cells) => ({ list: listText(a), title: a.txt('frameTitle'), sent: cells.map((c) => c.win.sent.length) });
+  const bad = mkSide(SIDE3);
+  bad.pages[0].states[2].html.b = '<p data-chg="foo" data-note="n">x</p>';
+  const a = loadRaw(bad);
+  a.pick('statePick', 2);
+  const cells = a.frames().map((f) => startCell(f));
+  const post = (c, i) => c.fr.posts[i];
+  const changesOf = (c) => c.fr.posts.find((m) => Array.isArray(m.changes));
+  a.sendFrom(C(cells, 0).win, changesOf(C(cells, 0)));
+  const bErr = C(cells, 1).fr.posts.find((m) => typeof m.markError === 'string');
+  a.sendFrom(C(cells, 1).win, bErr);
+  ok(a.broken(), '某一格声明写错后显示出错画面');
+  const snap = snapshot(a, cells);
+  const aMark = C(cells, 0).fr.posts.length;
+  C(cells, 0).fr.scrollAt(900);
+  C(cells, 0).fr.posts.slice(aMark).forEach((m) => a.sendFrom(C(cells, 0).win, m));
+  a.sendFrom(C(cells, 0).win, { ...changesOf(C(cells, 0)), changes: [] });
+  const cMsgs = C(cells, 2).fr.posts.filter((m) => m !== undefined);
+  cMsgs.forEach((m) => a.sendFrom(C(cells, 2).win, m));
+  eq(snapshot(a, cells), snap, '晚到的改动回报、滚动回报都不改变左栏、不再给旧格子发消息');
+  eq(a.txt('frameTitle'), '原型填写有误', '仍显示原型填写有误');
+
+  const b = loadRaw(mkSide(SIDE3));
+  b.pick('statePick', 2);
+  const cb = cellsOf(b);
+  ok(has(b, '方案 A · 2 处'), '出错前左栏有改动列表');
+  b.fireError('boom');
+  const snap2 = snapshot(b, cb);
+  const mark = C(cb, 0).fr.posts.length;
+  C(cb, 0).fr.scrollAt(900);
+  C(cb, 0).fr.posts.slice(mark).forEach((m) => b.sendFrom(C(cb, 0).win, m));
+  b.sendFrom(C(cb, 0).win, { ...changesOf(C(cb, 0)), changes: [] });
+  eq(snapshot(b, cb), snap2, '出错后晚到的改动回报、滚动回报不改变左栏、不再给旧格子发消息');
+  b.pick('statePick', 0);
+  eq(b.frames().length, 3, '出错后点正常的状态，重新出现 3 格');
+  eq(b.txt('frameTitle'), '页一 · 差异', '框标题不再是「原型填写有误」');
+  b.pick('statePick', 2);
+  const again = cellsOf(b);
+  eq(again.length, 3, '再点有改动的状态，仍是 3 格');
+  ok(has(b, '方案 A · 2 处') && has(b, '方案 B · 1 处'), '新格子的改动回报正常进左栏');
+});
+
+group('改动标记：角标带无障碍标签', () => {
+  const a = load(chgData());
+  const fr = richFrame(a.srcdoc());
+  const badge = (t) => fr.created.find((e) => String(e.textContent) === t);
+  eq(badge('新增') && badge('新增').getAttribute('aria-label'), '新增：导出按钮', '新增角标的 aria-label');
+  eq(badge('修改') && badge('修改').getAttribute('aria-label'), '修改：保存按钮改色', '修改角标的 aria-label');
+});
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF
 

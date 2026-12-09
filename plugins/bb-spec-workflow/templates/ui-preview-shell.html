@@ -385,7 +385,7 @@ const PROTOTYPE = {
         expect = Math.min(y, maxY());
         window.scrollTo({ top: expect, behavior: 'instant' });
       };
-      const report = () => toShell({ scroll: window.scrollY, ratio: maxY() ? window.scrollY / maxY() : 0 });
+      const report = (restored) => toShell({ scroll: window.scrollY, ratio: maxY() ? window.scrollY / maxY() : undefined, restored });
       window.addEventListener('scroll', () => {
         const mine = expect !== null && Math.abs(window.scrollY - expect) <= 2;
         expect = null;
@@ -401,6 +401,7 @@ const PROTOTYPE = {
       });
       if (init.scroll) {
         moveTo(init.scroll.y !== undefined ? init.scroll.y : init.scroll.ratio * maxY());
+        report(true);
       }
       if (!init.has) return;
 
@@ -476,6 +477,7 @@ const PROTOTYPE = {
           info.badge = document.createElement('span');
           info.badge.className = 'mk-badge';
           info.badge.setAttribute('tabindex', '0');
+          info.badge.setAttribute('aria-label', NAMES[info.kind] + '：' + info.note);
           if (k !== 1) {
             info.badge.style.transform = 'scale(' + k + ')';
             info.badge.style.transformOrigin = '0 0';
@@ -778,12 +780,18 @@ const PROTOTYPE = {
         reports[from.key] = data.changes;
         renderChangeList();
       } else if (typeof data?.scroll === 'number') {
-        current.pos = { y: data.scroll, ratio: data.ratio };
-        syncScroll(e.source, data.ratio);
+        if (data.restored) {
+          current.pos = { y: data.scroll, ratio: data.ratio ?? current.pos.ratio };
+        } else {
+          current.pos = { y: data.scroll, ratio: data.ratio ?? 0 };
+          syncScroll(e.source, data.ratio);
+        }
       } else if (typeof data?.markError === 'string') {
         throw new Error(data.markError);
       }
     });
+
+    window.addEventListener('error', () => { sideCells = []; });
 
     window.addEventListener('resize', () => {
       if (sideCells.length && frameWidth() !== sideFull) render('ratio');
