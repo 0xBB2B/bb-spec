@@ -23,7 +23,7 @@ new_copy() {
   mkdir -p "$dst/tests" "$dst/plugins/bb-spec-workflow/skills"
   cp "$ROOT/tests/skill-size.test.sh" "$dst/tests/"
   if [[ -d "$ROOT/tests/lib" ]]; then cp -R "$ROOT/tests/lib" "$dst/tests/"; fi
-  for s in exec git-push prd revise; do
+  for s in doc-update exec git-push plan prd quiz revise; do
     cp -R "$ROOT/plugins/bb-spec-workflow/skills/$s" "$dst/plugins/bb-spec-workflow/skills/"
   done
   for s in bb-spec-core bb-spec-frontend bb-spec-backend; do

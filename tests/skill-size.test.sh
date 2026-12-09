@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# git-push、prd、revise、exec 四个 skill 的正文大小上限，以及搬到 references/ 的内容与正文的对应关系
+# 各 skill 文件的字节上限，以及搬到 references/ 的内容与正文的对应关系
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
 SK="$ROOT/plugins/bb-spec-workflow/skills"
-PRD_LIMIT=18000
 PASS=0
 FAIL=0
 
@@ -13,16 +12,6 @@ fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 source "$(dirname "$0")/lib/md.sh"
 
 SKILLS=(git-push prd revise)
-
-echo "[SKILL.md 大小：git-push、revise 不超过 12000 字节，prd 不超过 ${PRD_LIMIT} 字节]"
-for s in "${SKILLS[@]}"; do
-  f="$SK/$s/SKILL.md"
-  if [[ ! -r "$f" ]]; then fail "读不到 $s/SKILL.md"; continue; fi
-  n="$(wc -c <"$f" | tr -d ' ')"
-  limit=12000
-  if [[ "$s" == prd ]]; then limit="$PRD_LIMIT"; fi
-  if [[ "$n" -le "$limit" ]]; then pass; else fail "$s/SKILL.md 是 ${n} 字节，超过 ${limit}"; fi
-done
 
 echo "[references 目录有 .md 文件，每个第一行以「> 用在 /」开头]"
 for s in "${SKILLS[@]}"; do
@@ -78,7 +67,7 @@ if [[ "$n" -le 21000 ]]; then pass; else fail "exec/SKILL.md ${n} 字节 > 21000
 for t in '**执行组**' '**本 plan 测试**' '**表外新技术**' '**细节文件目录**' '应 = 必须做；不得 = 禁止做；可 = 允许做'; do
   has_skill exec "$t"
 done
-OUT="$(awk '/^## 用词/{s=1;next} /^## /{s=0} !s' "$E")"
+OUT="$(awk "$MD_CB_AWK"'!cb && /^## 用词/{s=1;next} !cb && /^#+ /{s=0} !s' "$E")"
 if grep -qE '必须|禁止|禁|§|依第 ?[0-9一二三四五六七八九十百]+ ?条' <<<"$OUT"; then fail "exec/SKILL.md「用词」外有禁用词"; else pass; fi
 
 echo "[prd 正文保留的总览段落]"
@@ -162,26 +151,52 @@ for s in "${SKILLS[@]}"; do
   done
 done
 
-echo "[条文式 skill 字节上限]"
+echo "[字节上限]"
 LIMITS=(
-  "bb-spec-core/skills/code-constraints|11000"
-  "bb-spec-core/skills/git-workflow|8400"
-  "bb-spec-core/skills/tdd-workflow|2000"
-  "bb-spec-core/skills/version-policy|8400"
-  "bb-spec-frontend/skills/frontend-constraints|1700"
-  "bb-spec-frontend/skills/vue-constraints|6500"
-  "bb-spec-backend/skills/api-design|2400"
-  "bb-spec-backend/skills/auth-constraints|8300"
-  "bb-spec-backend/skills/authz-constraints|4800"
-  "bb-spec-backend/skills/config-constraints|5100"
-  "bb-spec-backend/skills/database-constraints|3100"
-  "bb-spec-backend/skills/golang-constraints|7400"
-  "bb-spec-backend/skills/golang-testing|4900"
-  "bb-spec-backend/skills/observability-constraints|6900"
-  "bb-spec-backend/skills/service-constraints|3000"
+  "bb-spec-core/skills/code-constraints/SKILL.md|11000"
+  "bb-spec-core/skills/git-workflow/SKILL.md|8400"
+  "bb-spec-core/skills/tdd-workflow/SKILL.md|2000"
+  "bb-spec-core/skills/version-policy/SKILL.md|8400"
+  "bb-spec-frontend/skills/frontend-constraints/SKILL.md|1700"
+  "bb-spec-frontend/skills/vue-constraints/SKILL.md|6500"
+  "bb-spec-backend/skills/api-design/SKILL.md|2400"
+  "bb-spec-backend/skills/auth-constraints/SKILL.md|8300"
+  "bb-spec-backend/skills/authz-constraints/SKILL.md|4800"
+  "bb-spec-backend/skills/config-constraints/SKILL.md|5100"
+  "bb-spec-backend/skills/database-constraints/SKILL.md|3100"
+  "bb-spec-backend/skills/golang-constraints/SKILL.md|7400"
+  "bb-spec-backend/skills/golang-testing/SKILL.md|4900"
+  "bb-spec-backend/skills/observability-constraints/SKILL.md|6900"
+  "bb-spec-backend/skills/service-constraints/SKILL.md|3000"
+  "bb-spec-workflow/skills/doc-update/SKILL.md|12300"
+  "bb-spec-workflow/skills/git-push/SKILL.md|11200"
+  "bb-spec-workflow/skills/git-push/references/branch.md|2000"
+  "bb-spec-workflow/skills/git-push/references/cleanup.md|3800"
+  "bb-spec-workflow/skills/git-push/references/create-pr.md|2500"
+  "bb-spec-workflow/skills/git-push/references/gh-account.md|2800"
+  "bb-spec-workflow/skills/git-push/references/handle-pr.md|5700"
+  "bb-spec-workflow/skills/git-push/references/ocr-review.md|4600"
+  "bb-spec-workflow/skills/git-push/references/pre-review.md|5900"
+  "bb-spec-workflow/skills/git-push/references/unrelated-findings.md|2800"
+  "bb-spec-workflow/skills/plan/SKILL.md|18500"
+  "bb-spec-workflow/skills/prd/SKILL.md|16000"
+  "bb-spec-workflow/skills/prd/references/repo-layout.md|1900"
+  "bb-spec-workflow/skills/prd/references/source-import.md|7500"
+  "bb-spec-workflow/skills/prd/references/templates.md|4400"
+  "bb-spec-workflow/skills/prd/references/write-files.md|5700"
+  "bb-spec-workflow/skills/quiz/SKILL.md|10700"
+  "bb-spec-workflow/skills/quiz/references/asking.md|12300"
+  "bb-spec-workflow/skills/quiz/references/question-list.md|9200"
+  "bb-spec-workflow/skills/revise/SKILL.md|11700"
+  "bb-spec-workflow/skills/revise/references/brief.md|3000"
+  "bb-spec-workflow/skills/revise/references/collect.md|1200"
+  "bb-spec-workflow/skills/revise/references/diagnose.md|5900"
+  "bb-spec-workflow/skills/revise/references/fix-by-type.md|7300"
+  "bb-spec-workflow/skills/revise/references/locate.md|4100"
+  "bb-spec-workflow/skills/revise/references/unrelated-findings.md|2800"
 )
 for e in "${LIMITS[@]}"; do
-  rel="plugins/${e%%|*}/SKILL.md"
+  rel="plugins/${e%%|*}"
   limit="${e#*|}"
   if [[ ! -r "$ROOT/$rel" ]]; then fail "读不到 $rel"; continue; fi
   n="$(wc -c <"$ROOT/$rel" | tr -d ' ')"
