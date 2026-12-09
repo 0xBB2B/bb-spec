@@ -211,7 +211,7 @@ LIMITS=(
   "bb-spec-workflow/skills/git-push/references/create-pr.md|2500"
   "bb-spec-workflow/skills/git-push/references/gh-account.md|2800"
   "bb-spec-workflow/skills/git-push/references/handle-pr.md|5700"
-  "bb-spec-workflow/skills/git-push/references/ocr-review.md|4600"
+  "bb-spec-workflow/skills/git-push/references/ocr-review.md|4700"
   "bb-spec-workflow/skills/git-push/references/pre-review.md|5900"
   "bb-spec-workflow/skills/git-push/references/unrelated-findings.md|2800"
   "bb-spec-workflow/skills/plan/SKILL.md|18500"

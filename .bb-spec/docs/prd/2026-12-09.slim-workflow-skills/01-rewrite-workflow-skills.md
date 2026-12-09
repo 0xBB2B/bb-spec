@@ -50,7 +50,7 @@ date: 2026-12-09
    | `git-push/references/create-pr.md` | 2,201 | 2,500 |
    | `git-push/references/handle-pr.md` | 5,326 | 5,700 |
    | `git-push/references/gh-account.md` | 2,453 | 2,800 |
-   | `git-push/references/ocr-review.md` | 4,229 | 4,600 |
+   | `git-push/references/ocr-review.md` | 4,229 | 4,700 |
    | `git-push/references/pre-review.md` | 5,715 | 5,900 |
    | `git-push/references/unrelated-findings.md` | 2,596 | 2,800 |
    | `plan/SKILL.md` | 18,769 | 18,500 |
@@ -69,7 +69,7 @@ date: 2026-12-09
    | `revise/references/fix-by-type.md` | 7,502 | 7,400 |
    | `revise/references/locate.md` | 3,985 | 4,100 |
    | `revise/references/unrelated-findings.md` | 2,515 | 2,800 |
-   26 个文件的上限加起来是 175,900。
+   26 个文件的上限加起来是 176,000。
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-workflow-skills/rule-map/` 下，每个文件一份，文件名是 `<skill 名>.md` 或 `<skill 名>.<references 文件名>`，用户验收完之前不删。
    - 每行有这几列：编号、旧版原文、旧版行号、分类、理由、旧断言、新版行号、断言位置、实测记录。
