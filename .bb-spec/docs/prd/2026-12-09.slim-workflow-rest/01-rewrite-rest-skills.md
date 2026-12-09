@@ -35,17 +35,18 @@ date: 2026-12-09
 
 ## 约束
 1. `plugins/` 下只改下面 8 个文件，不删除任何文件。仓库根的五份 README 按约束 13 同步。
-2. 每个文件的总字节数（含 frontmatter）不超过下表的上限。上限等于删除清单批准后改写的实测字节向上取到整百，改写定稿后填进本表。
+2. 每个文件的总字节数（含 frontmatter）不超过下表的上限。上限按删除清单批准后改写的实测字节向上取到整百。
    | 文件（`plugins/bb-spec-workflow/skills/` 下） | 原字节 | 上限 |
    |---|---|---|
-   | `git-clone/SKILL.md` | 7,962 | 定稿后填 |
-   | `prototype/SKILL.md` | 9,233 | 定稿后填 |
-   | `test-api/SKILL.md` | 13,192 | 定稿后填 |
-   | `test-api/references/api-testcase-format.md` | 7,853 | 定稿后填 |
-   | `test-api/references/runner-ts-template.md` | 10,999 | 定稿后填 |
-   | `test-api/references/test-only-endpoints.md` | 11,587 | 定稿后填 |
-   | `test-webview/SKILL.md` | 12,574 | 定稿后填 |
-   | `test-webview/references/webview-testcase-format.md` | 4,963 | 定稿后填 |
+   | `git-clone/SKILL.md` | 7,962 | 8,300 |
+   | `prototype/SKILL.md` | 9,233 | 9,600 |
+   | `test-api/SKILL.md` | 13,192 | 12,700 |
+   | `test-api/references/api-testcase-format.md` | 7,853 | 8,300 |
+   | `test-api/references/runner-ts-template.md` | 10,999 | 11,400 |
+   | `test-api/references/test-only-endpoints.md` | 11,587 | 9,200 |
+   | `test-webview/SKILL.md` | 12,574 | 12,300 |
+   | `test-webview/references/webview-testcase-format.md` | 4,963 | 5,300 |
+   8 个文件的上限加起来是 77,100。
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-workflow-rest/rule-map/` 下，每个文件一份，文件名是 `<skill 名>.md` 或 `<skill 名>.<references 文件名>`，用户验收完之前不删。
    - 每行有这几列：编号、旧版原文、旧版行号、分类、理由、旧断言、新版行号、断言位置、实测记录。
@@ -79,7 +80,7 @@ date: 2026-12-09
 
 ## 验收
 - [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 8 个文件，没有删除的文件。
-- [ ] 约束 2：约束 2 表里 8 个上限都已填好；8 个文件逐个 `wc -c`，每个都不超过上限。
+- [ ] 约束 2：8 个文件逐个 `wc -c`，每个都不超过上限。
 - [ ] 约束 3：`rule-map/` 下 8 个文件都存在，每行都有分类。每个旧版文件里非空、不在代码块里的段落，都至少出现在对照表一行的"旧版行号"里。标「保留」的行逐行打开新版核对，意思相同。
 - [ ] 约束 4：标「删除」的每一行都有实测记录文件，记录里有任务原文、项目名、3 次产出和 3 次"通过"的判定，运行方式是空配置目录的 `claude -p` + Sonnet。理由写"项目流程"的行没有实测记录。
 - [ ] 约束 5：标「删除」的每一行都在用户批准的删除清单里，新版里找不到它。
