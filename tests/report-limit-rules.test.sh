@@ -133,7 +133,7 @@ has "$SK/git-push/SKILL.md" '/git-push 结束时（走完清理，或停在某�
 has_after "$SK/exec/SKILL.md" '### 步骤 4' '再删本次的细节文件'
 
 echo "[test-webview：子代理报告处理]"
-for t in '**子代理报告**' '${CACHE_DIR}/reports/' '删掉本次产生的细节文件'; do
+for t in '子代理报告：超过上限照常使用，不退回重写；缺细节只读细节文件里需要的那一段。' '${CACHE_DIR}/reports/' '删掉 `${CACHE_DIR}/reports/` 下本次产生的细节文件'; do
   has "$SK/test-webview/SKILL.md" "$t"
 done
 
@@ -171,7 +171,7 @@ lacks "$PD" '为空时用'
 before "$PD" '## 报告长度' '## 安全基线'
 
 echo "[prototype：子代理报告处理]"
-for t in '**子代理报告**' '${CACHE_DIR}/reports/' '报告超过上限照常使用，不退回重写' '删掉本次产生的细节文件'; do
+for t in '子代理报告：超过上限照常使用，不退回重写；缺细节只读细节文件里需要的那一段。' '${CACHE_DIR}/reports/' '删掉本次产生的细节文件'; do
   has "$SK/prototype/SKILL.md" "$t"
 done
 

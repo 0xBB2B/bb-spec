@@ -1,10 +1,10 @@
 # 执行进度
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
-| 01 | 01-apply-rewrite | pending | — |
+| 01 | 01-apply-rewrite | done | 2026-12-09 |
 | 02 | 02-guard-tests | pending | — |
 ## 当前
-准备执行 `01-apply-rewrite.md`。
+准备执行 `02-guard-tests.md`。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
@@ -14,3 +14,4 @@
 - plugins/bb-spec-workflow/skills/test-api：上游哪些状态让下游 skipped，三处说法不一（SKILL.md 依赖拓扑写 fail / skipped；runner 代码是 !== "pass"、含 error；api-testcase-format 写 fail / error / 被跳过）
 - plugins/bb-spec-workflow/skills/test-api：resetTime 在 api-testcase-format 写 teardown 里要带，test-only-endpoints 写"默认带"，完整示例的 teardown 里却没有
 - plugins/bb-spec-workflow/skills/test-api/references/api-testcase-format.md：依赖成环写"编译阶段"检测，别处都写"渲染阶段"
+- plugins/bb-spec-workflow/skills/prototype/SKILL.md:20：「用词」里"应 = 必须做……"放在最后一行，其他 7 个文件都放在第一行，格式不统一

@@ -8,7 +8,16 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 把远程仓库拉到本地，并按「单 repo / 多 repo 工作区」摆好目录结构，写入 `.bb-spec.yaml`，让后续所有 bb-spec skill（`/prd` / `/plan` / `/exec` / `/git-push` …）能直接使用。
 
-**职责边界**：只解决「拿代码 + 写 base_dir」。技术栈识别交给各 constraints skill；本 skill 不触发它们、不读代码、不装依赖。
+## 用词
+
+- 应 = 必须做；不得 = 禁止做；可 = 允许做。
+- **`<project-parent>`**：多 repo 工作区模式下放各成员仓库的统一父目录。
+- **workspace 根文件**：`go.work`、`pnpm-workspace.yaml` 这类放在多 repo 父目录、把成员仓库串起来的构建文件。
+- **base_dir**：`.bb-spec.yaml` 里的字段，决定 bb-spec 交付物（`docs/`）和临时产物（`.cache/`）落在哪个目录下。
+
+## 职责边界
+
+本 skill 只做「拿代码 + 写 base_dir」。技术栈识别交给各 constraints skill；本 skill 不得触发它们、不得读代码、不得装依赖或跑测试。
 
 ## 参数
 
@@ -16,31 +25,32 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 /git-clone <url> [<url> ...] [target=<本地路径>]
 ```
 
-- 无 `<url>`：用 AskUserQuestion 问用户要远程地址（支持一次贴多条）
-- 无 `target=`：默认落到 `$PWD/<repo-name>`（单 repo）或 `$PWD/<project-name>`（多 repo 父目录）
-
----
+- 无 `<url>`：用 AskUserQuestion 问用户要远程地址（支持一次贴多条）。
+- 无 `target=`：默认落到 `$PWD/<repo-name>`（单 repo）或 `$PWD/<project-name>`（多 repo 父目录）。
+- 不得在 `~/.bb-spec/worktrees/` 下 clone：那里是 worktree 专用，普通 clone 落 `$PWD` 或用户指定路径。
 
 ## 1. 询问项目模式
 
-无论 URL 数量，**都要明确询问一次**，避免「贴了 2 个 URL 就默认多 repo」的误判（用户可能只是想顺序 clone 两个无关单仓）：
+不论 URL 有几个，都应用 AskUserQuestion 问一次模式。原因：贴了 2 个 URL 的用户可能只是想顺序 clone 两个无关单仓。
 
-用 **AskUserQuestion** 让用户选：
-
-- **单 repo（默认）**：每个 URL 独立 clone 到各自目录，互不关联。
-- **多 repo 工作区**：所有 URL 是同一项目的成员仓库（典型场景：`go.work` / `pnpm-workspace.yaml` / Cargo workspace / Gradle composite）；建一个统一父目录把它们摆在同一层，复原构建工具期待的相对路径。
+| 选项 | 说明 |
+|---|---|
+| 单 repo（默认） | 每个 URL 独立 clone 到各自目录，互不关联。 |
+| 多 repo 工作区 | 所有 URL 是同一项目的成员仓库（典型场景：`go.work` / `pnpm-workspace.yaml` / Cargo workspace / Gradle composite）；建一个统一父目录把它们摆在同一层，复原构建工具期待的相对路径。 |
 
 URL 只 1 个时只展示「单 repo」选项 + 提示「如果这是多 repo 工作区的第一个成员，可改用多 repo 模式并补齐其余 URL」。
 
 ## 2. 询问 base_dir
 
-用 **AskUserQuestion** 让用户选 `.bb-spec.yaml` 的 `base_dir`：
+用 AskUserQuestion 让用户选 `.bb-spec.yaml` 的 `base_dir`：
 
-- **`.bb-spec`（默认）**：交付物落 `.bb-spec/docs/{prd,plan,test}/`，瞬态产物落 `.bb-spec/.cache/`。绝大多数项目用这个。
-- **`./`（项目根）**：交付物直接落项目根的 `docs/` 与 `.cache/`，适合已有 `docs/` 习惯的项目。
-- **自定义路径**：让用户输入一个相对路径（如 `my/bb`），落 `<base_dir>/docs/` 与 `<base_dir>/.cache/`。
+| 选项 | 说明 |
+|---|---|
+| `.bb-spec`（默认） | 交付物落 `.bb-spec/docs/{prd,plan,test}/`，瞬态产物落 `.bb-spec/.cache/`。绝大多数项目用这个。 |
+| `./`（项目根） | 交付物直接落项目根的 `docs/` 与 `.cache/`，适合已有 `docs/` 习惯的项目。 |
+| 自定义路径 | 让用户输入一个相对路径（如 `my/bb`），落 `<base_dir>/docs/` 与 `<base_dir>/.cache/`。 |
 
-> **不必询问其它项**：基线分支、PR 平台、测试入口、包管理器等——后续各 skill 都能自动探测或按需问，git-clone 不重复劳动。
+基线分支、PR 平台、测试入口、包管理器等其它项不在这里问：后续各 skill 都能自动探测或按需问。
 
 ## 3. 执行 clone
 
@@ -69,7 +79,7 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/gh-account.sh select <url>
 git clone <url> <target>
 ```
 
-- `<target>` 已存在且非空 → **停下报告**，让用户决定是删、是 pull 还是换路径；禁静默覆盖。
+- `<target>` 已存在且非空 → 停下报告，让用户决定是删、是 pull 还是换路径；不得静默覆盖。
 - 多个 URL：每个独立 clone 到 `$PWD/<repo-name>`，逐个执行；任一失败停下报告（已成功的不回滚）。
 
 ### 多 repo 工作区模式
@@ -81,16 +91,16 @@ git -C <project-parent> clone <url-2>  # → <project-parent>/<repo-2>/
 ...
 ```
 
-- `<project-parent>` 已存在且非空 → 停下报告。
-- 成员目录命名沿用 git clone 默认（URL 最后一段）；若用户希望自定义需在 URL 后用 `<url> <dirname>` 语法显式给出。
-- **不替用户生成 `go.work` / `pnpm-workspace.yaml` 等 workspace 根文件**——这些文件的字段与构建工具强耦合，且远程仓库通常已经带模板。clone 完成后用 AskUserQuestion 询问「是否要从某个成员仓库拷一份 workspace 根文件到父目录」，给出探测到的候选（按文件存在性列出），用户选「不用」即跳过。
+- `<project-parent>` 已存在且非空 → 停下报告；不得静默覆盖。
+- 成员目录命名沿用 git clone 默认（URL 最后一段）；用户要自定义时在 URL 后用 `<url> <dirname>` 语法显式给出。
+- 不得替用户生成 `go.work` / `pnpm-workspace.yaml` 等 workspace 根文件：这些文件的字段与构建工具强耦合，且远程仓库通常已经带模板。clone 完成后用 AskUserQuestion 询问「是否要从某个成员仓库拷一份 workspace 根文件到父目录」，给出探测到的候选（按文件存在性列出），用户选「不用」即跳过。
 
 ## 4. 写入 `.bb-spec.yaml`
 
 落点：
 
-- 单 repo：写入 `<target>/.bb-spec.yaml`（每个 repo 各一份）
-- 多 repo：写入 `<project-parent>/.bb-spec.yaml`（父目录一份，所有成员共享；后续 bb-spec skill 从 cwd 向上找）
+- 单 repo：写入 `<target>/.bb-spec.yaml`（每个 repo 各一份）。
+- 多 repo：写入 `<project-parent>/.bb-spec.yaml`（父目录一份，所有成员共享；后续 bb-spec skill 从 cwd 向上找）。
 
 内容（仅 `base_dir` 一个字段，其余靠默认/探测）：
 
@@ -101,8 +111,8 @@ git -C <project-parent> clone <url-2>  # → <project-parent>/<repo-2>/
 base_dir: <用户在步骤 2 选的值>
 ```
 
-- 用户选默认 `.bb-spec` 时，**仍然显式写入文件**（不省略），让后续 skill 不必区分「文件不存在 vs base_dir 等于默认」，也让用户后续修改有迹可循。
-- 目标路径已存在 `.bb-spec.yaml` → 用 AskUserQuestion 让用户选 `保留现有 / 覆盖 / 跳过本步`。
+- 用户选默认 `.bb-spec` 时也应显式写入文件。原因：后续 skill 不必区分「文件不存在」和「base_dir 等于默认」，用户以后改也有迹可循。
+- 目标路径已存在 `.bb-spec.yaml` → 用 AskUserQuestion 让用户选 `保留现有 / 覆盖 / 跳过本步`；不得静默覆盖。
 
 ## 5. 完成简报
 
@@ -120,12 +130,3 @@ base_dir: <用户在步骤 2 选的值>
   - cd <落点> 开始工作
   - 新需求开工 → /prd（存量项目和用过 spec 的老项目都直接从下一个需求接入，无需迁移）
 ```
-
----
-
-## 禁止操作
-
-- 静默覆盖已存在的目录或 `.bb-spec.yaml`
-- 自动生成 workspace 根文件（必须先问用户）
-- 在 `~/.bb-spec/worktrees/` 下 clone——那里是 worktree 专用，普通 clone 落 `$PWD` 或用户指定路径
-- 自动装依赖 / 跑测试——这些超出本 skill 职责
