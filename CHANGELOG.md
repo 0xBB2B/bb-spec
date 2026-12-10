@@ -1,5 +1,15 @@
 # Changelog
 
+## [16.3.0](https://github.com/0xBB2B/bb-spec/compare/v16.2.0...v16.3.0) (2026-12-10)
+
+
+### Features
+
+* **prototype:** 原型按页面设计宽度排版，点改动加遮罩，改动列表挪到框下面 ([#357](https://github.com/0xBB2B/bb-spec/issues/357)) ([21a633c](https://github.com/0xBB2B/bb-spec/commit/21a633c5d532c3551e587eff314053aefde88d8b))
+* **workflow:** 8 个子代理说明改成条文式写法 ([#358](https://github.com/0xBB2B/bb-spec/issues/358)) ([12f234a](https://github.com/0xBB2B/bb-spec/commit/12f234abf5e1dfb288b3c74b03e1c7d2c8cb87e5))
+* **workflow:** prototype、test-api、test-webview、git-clone 共 8 个文件改成条文式写法 ([#354](https://github.com/0xBB2B/bb-spec/issues/354)) ([193b0d4](https://github.com/0xBB2B/bb-spec/commit/193b0d47aa5e8817ad19fe7303b424a7708d13c7))
+* **workflow:** 技术选型和算法由用户拍板并记进 TECH.md，技术变更逐字段确认 ([#356](https://github.com/0xBB2B/bb-spec/issues/356)) ([c9bd16c](https://github.com/0xBB2B/bb-spec/commit/c9bd16c81f5b56e7ff9b64dc7f5be72ef966cc99))
+
 ## [16.2.0](https://github.com/0xBB2B/bb-spec/compare/v16.1.0...v16.2.0) (2026-12-09)
 
 
