@@ -36,14 +36,15 @@ date: 2026-12-10
 2. 每个文件的总字节数（含 frontmatter）不超过下表的上限。上限按删除清单批准后改写的实测字节向上取到整百。
    | 文件（`plugins/bb-spec-workflow/agents/` 下） | 原字节 | 上限 |
    |---|---|---|
-   | `code-investigator.md` | 4,183 | 定稿后填 |
-   | `impl-engineer.md` | 7,357 | 定稿后填 |
-   | `prd-reviewer.md` | 9,332 | 定稿后填 |
-   | `pre-reviewer.md` | 7,316 | 定稿后填 |
-   | `prototype-designer.md` | 31,186 | 定稿后填 |
-   | `script-runner.md` | 4,748 | 定稿后填 |
-   | `test-engineer.md` | 6,682 | 定稿后填 |
-   | `webview-test-runner.md` | 9,015 | 定稿后填 |
+   | `code-investigator.md` | 4,183 | 4,500 |
+   | `impl-engineer.md` | 7,357 | 7,600 |
+   | `prd-reviewer.md` | 9,332 | 9,400 |
+   | `pre-reviewer.md` | 7,316 | 7,700 |
+   | `prototype-designer.md` | 31,186 | 31,500 |
+   | `script-runner.md` | 4,748 | 5,000 |
+   | `test-engineer.md` | 6,682 | 7,000 |
+   | `webview-test-runner.md` | 9,015 | 9,800 |
+   8 个文件的上限加起来是 82,500。删除清单为空（用户 2026-12-10 选择"不实测，全部保留"），合计因新加的「用词」变大；去掉「用词」一节后，8 个文件正文合计 78,203 字节，比原来的 79,819 小。
 3. 改写前从旧版逐条拆出规则，写成规则对照表。一条规则就是一个"什么情况 → 做什么 / 不做什么"。
    - 对照表放在 `.bb-spec/.cache/slim-workflow-agents/rule-map/` 下，每个文件一份，文件名是 `<子代理名>.md`，用户验收完之前不删。
    - 每行有这几列：编号、旧版原文、旧版行号、分类、理由、旧断言、新版行号、断言位置、实测记录。
