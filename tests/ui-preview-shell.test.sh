@@ -62,13 +62,13 @@ for color in '#6366F1' '#C7D2FE' '#1E1B4B' '#E2E8F0'; do
   if grep -qiF -- "$color" "$SHELL_HTML"; then pass; else fail "缺少改动标记颜色 ${color}"; fi
 done
 if grep -qiE '2px[[:space:]]+dashed[[:space:]]+#6366F1' "$SHELL_HTML"; then pass; else fail "本次改动应是 2px #6366F1 虚线框"; fi
-for gone in 'data-round' 'data-prev' '#0D9488' '#99F6E4' '#042F2E' '本轮' '上一版' 'chg-group' 'swatch'; do
+for gone in 'data-round' 'data-prev' '#0D9488' '#99F6E4' '#042F2E' '本轮' '上一版' 'chg-group' 'swatch' 'mk-flash' 'rgba(99, 102, 241, .35)'; do
   if grep -qiF -- "$gone" "$SHELL_HTML"; then fail "外壳里不应再有「${gone}」"; else pass; fi
 done
 if grep -qF 'line-through' "$SHELL_HTML"; then pass; else fail "占位条文字应带删除线"; fi
 if grep -qF 'prefers-reduced-motion' "$SHELL_HTML"; then pass; else fail "应处理系统的减少动态效果设置"; fi
-for ms in 1200 1300; do
-  if grep -qF "$ms" "$SHELL_HTML"; then pass; else fail "缺少时长 ${ms} 毫秒"; fi
+for phrase in "1300ms" "120ms" "200ms" "rgba(0, 0, 0, .6)"; do
+  if grep -qF -- "$phrase" "$SHELL_HTML"; then pass; else fail "缺少遮罩参数 ${phrase}"; fi
 done
 
 echo "[并排：固定文案]"
@@ -232,11 +232,48 @@ const makeMedia = (initial) => {
   return mql;
 };
 
-const loadHtml = (html, media) => {
+
+const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—' };
+const decodeEntities = (v) => v.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, k) => {
+  if (k[0] === '#') return String.fromCodePoint(k[1].toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
+  return k in HTML_ENTITIES ? HTML_ENTITIES[k] : m;
+});
+class FakeDOMParser {
+  parseFromString(html) {
+    const clean = String(html).replace(/<!--[\s\S]*?-->/g, '');
+    const all = [];
+    for (const m of clean.matchAll(/<([a-zA-Z][\w-]*)((?:\s+[^\s"'<>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g)) {
+      const attrs = {};
+      for (const x of m[2].matchAll(/([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+        const k = x[1].toLowerCase();
+        if (k in attrs) continue;
+        attrs[k] = decodeEntities(x[2] ?? x[3] ?? x[4] ?? '');
+      }
+      const rest = clean.slice(m.index + m[0].length);
+      const end = rest.indexOf('</' + m[1] + '>');
+      all.push({
+        tagName: m[1].toUpperCase(),
+        attributes: attrs,
+        getAttribute: (k) => (k.toLowerCase() in attrs ? attrs[k.toLowerCase()] : null),
+        hasAttribute: (k) => k.toLowerCase() in attrs,
+        textContent: decodeEntities((end < 0 ? '' : rest.slice(0, end)).replace(/<[^>]*>/g, '')),
+      });
+    }
+    const query = (sel) => all.filter((e) => sel.split(',').some((part) => {
+      const q = /^\s*\[([\w-]+)(?:="([^"]*)")?\]\s*$/.exec(part);
+      return q ? q[1] in e.attributes && (q[2] === undefined || e.attributes[q[1]] === q[2]) : part.trim().toUpperCase() === e.tagName;
+    }));
+    const root = { querySelectorAll: query, querySelector: (sel) => query(sel)[0] || null };
+    return Object.assign(root, { body: root, documentElement: root });
+  }
+}
+
+const loadHtml = (html, media, innerWidth) => {
   const doc = new Doc(html);
   const L = {};
   const errors = [];
-  const ctx = { document: doc, console };
+  const ctx = { document: doc, console, DOMParser: FakeDOMParser };
+  if (innerWidth) ctx.innerWidth = innerWidth;
   ctx.window = ctx;
   if (media) ctx.matchMedia = () => media;
   ctx.addEventListener = (t, f) => { (L[t] = L[t] || []).push(f); };
@@ -359,7 +396,7 @@ const enterSingleA = (a) => {
   else if (a.buttons('schemePick').length) a.pick('schemePick', 0);
   return a;
 };
-const loadRaw = (data, media) => loadHtml(data ? withData(data) : HTML, media);
+const loadRaw = (data, media, innerWidth) => loadHtml(data ? withData(data) : HTML, media, innerWidth);
 const THEME_TXT = (n) => THEMES.slice(0, n).map((t) => t.label);
 const mkT = (n, themes, over) => mk(n, Object.assign({ themes: themes.map((t) => ({ ...t })) }, over || {}));
 const SCH4 = [
@@ -903,12 +940,14 @@ group('结构与样式（按区块）', () => {
   ok(/(?:^|[;\s])flex:\s*0 1 auto/.test(frameLeft) && /min-width:\s*0/.test(frameLeft), '.frame-left 能缩到可用宽度内（flex: 0 1 auto; min-width: 0），超长标题不把页面撑宽');
   ok(!/nowrap/.test(frameLeft) && !/nowrap/.test(block('#frameTitle')), '「页面名 · 状态名」放不下时能折行（.frame-left、#frameTitle 都不写 nowrap）');
   ok(/white-space:\s*nowrap/.test(block('\\.frame-left strong')) && /(?:^|[;\s])flex:\s*none/.test(block('\\.frame-left strong')), '「▼ 被设计的页面…」提示始终一行（flex: none; white-space: nowrap）');
-  ok(!/text-overflow:\s*ellipsis/.test(css), 'CSS 里没有 text-overflow: ellipsis');
+  ['\\.frame-bar', '\\.frame-left', '\\.frame-left strong', '\\.frame-right', '#frameTitle'].forEach((sel) => {
+    ok(!/text-overflow:\s*ellipsis/.test(block(sel)), `框上方那一行的 ${sel.replace(/\\/g, '')} 规则没有 text-overflow: ellipsis（放不下折行、不截断）`);
+  });
 
   const at = (needle, from = 0) => HTML.indexOf(needle, from);
   ok(at('<aside') >= 0 && at('<aside') < at('<main>'), '<aside 在 <main> 之前');
   ok(at('class="frame-bar"') >= 0 && at('class="frame-bar"') < at('id="stage"'), 'frame-bar 在 stage 之前');
-  ok(/<iframe[^>]*><\/iframe>\s*<\/main>/.test(HTML), 'stage 是 main 的最后一个子元素：框下面没有说明区');
+  ok(at('id="stage"') < at('id="changeList"') && at('id="changeList"') < at('</main>'), '框下面是改动列表：#changeList 在 #stage 之后、main 之内');
   ok(!HTML.includes('class="dock"') && !HTML.includes('id="dock"'), 'HTML 里没有 dock');
   const side = [aside.indexOf('id="sideTitle"'), aside.indexOf('id="schemeCurrent"'), aside.indexOf('id="pagePick"')];
   ok(side.every((i, k) => i >= 0 && (k === 0 || i > side[k - 1])), `左栏里 sideTitle、schemeCurrent、pagePick 依次出现：${side}`);
@@ -1440,6 +1479,9 @@ const richFrame = (srcdoc, opts = {}) => {
   doc.readyState = 'complete';
   const created = [];
   const timers = [];
+  const ros = [];
+  const frames = [];
+  const flushFrames = () => { frames.splice(0).forEach((cb) => { if (cb) cb(16); }); };
   doc.createElement = (t) => {
     const e = stubEl(t);
     const plain = e.getBoundingClientRect;
@@ -1482,14 +1524,25 @@ const richFrame = (srcdoc, opts = {}) => {
   Object.assign(doc.body, { style: {}, appendChild: (x) => { x.parent = doc.body; return x; }, append: (x) => x, querySelectorAll: query, querySelector: (s) => query(s)[0] || null });
   const ctx = {
     document: doc, console, parent, top: parent, innerWidth: opts.innerWidth ?? 1000, innerHeight: opts.innerHeight ?? 800, scrollX: 0, scrollY: 0,
-    scrollTo: (x, y) => moveTo(typeof x === 'object' ? x.top : y), scroll: (x, y) => moveTo(typeof x === 'object' ? x.top : y), getComputedStyle: () => ({}), requestAnimationFrame() { return 0; }, cancelAnimationFrame() {},
-    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+    scrollTo: (x, y) => moveTo(typeof x === 'object' ? x.top : y), scroll: (x, y) => moveTo(typeof x === 'object' ? x.top : y), getComputedStyle: (el) => (opts.computedOf && opts.computedOf(el)) || {},
+    requestAnimationFrame(cb) { if (!opts.raf) return 0; frames.push(cb); return frames.length; }, cancelAnimationFrame(id) { if (frames[id - 1]) frames[id - 1] = null; },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; }, setInterval() { return 0; }, clearInterval() {},
     matchMedia: (q) => ({ matches: !!opts.reducedMotion && /prefers-reduced-motion/.test(q), addEventListener() {}, removeEventListener() {} }),
-    MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { constructor(cb) { ros.push(cb); } observe() {} disconnect() {} },
   };
   ctx.window = ctx;
   ctx.addEventListener = (t, f) => { (L[t] = L[t] || []).push(f); };
+  if (opts.setup) opts.setup({ doc, els, stubEl });
   runScripts(ctx, extractScripts(srcdoc), (err) => errors.push(err));
+  const scrollInside = (sc, y) => {
+    sc.scrollTop = y;
+    const ev = { type: 'scroll', target: sc };
+    [].concat(L.scroll || [], doc.listeners.scroll || [], sc.listeners.scroll || []).forEach((f) => { try { f(ev); } catch (err) { errors.push(err); } });
+  };
+  const resize = () => {
+    [].concat(L.resize || [], doc.listeners.resize || []).forEach((f) => { try { f({ type: 'resize' }); } catch (err) { errors.push(err); } });
+    ros.forEach((cb) => { try { cb([], {}); } catch (err) { errors.push(err); } });
+  };
   const receive = (data) => {
     const ev = { data, source: parent, origin: 'null', type: 'message' };
     [].concat(L.message || [], doc.listeners.message || []).forEach((f) => { try { f(ev); } catch (err) { errors.push(err); } });
@@ -1499,7 +1552,8 @@ const richFrame = (srcdoc, opts = {}) => {
     fireScroll();
   };
   const lastScroll = () => (scrolls.length ? Math.min(scrolls[scrolls.length - 1], maxScroll()) : 0);
-  return { posts, errors, receive, created, root: doc.documentElement, scrolls, scrollAt, lastScroll, height, els, timers };
+  const fire = (type) => [].concat(L[type] || [], doc.listeners[type] || []).forEach((f) => { try { f({ type }); } catch (err) { errors.push(err); } });
+  return { posts, errors, receive, created, root: doc.documentElement, scrolls, scrollAt, scrollInside, resize, flushFrames, lastScroll, height, els, timers, fire };
 };
 const settle = (a) => {
   const fr = richFrame(a.srcdoc());
@@ -1585,7 +1639,7 @@ group('改动列表：切状态后 N 随当前状态变', () => {
   const a = load(chgData());
   a.pick('statePick', 1);
   settle(a);
-  ok(has(a, '本次改动 0 处'), '无改动状态：「本次改动 0 处」');
+  ok(!has(a, '本次改动'), '无改动状态：不显示标题');
   ok(has(a, '这个状态没有改动'), '无改动状态：「这个状态没有改动」');
   a.pick('statePick', 0);
   settle(a);
@@ -1628,7 +1682,7 @@ group('改动列表：data-round 不触发填写有误、不画标记', () => {
     settle(a);
     ok(!a.broken(), `${html}：不报填写有误`);
     eq(a.txt('frameTitle'), '页 · 态', `${html}：框标题正常`);
-    ok(has(a, '本次改动 0 处'), `${html}：不进改动列表`);
+    ok(has(a, '这个状态没有改动') && !has(a, '本次改动'), `${html}：不进改动列表`);
     ok(!a.srcdoc().includes('#6366F1'), `${html}：不画标记`);
   });
 });
@@ -1739,7 +1793,7 @@ group('改动标记：框根元素随开关变化', () => {
   eq(fr.errors.length, 0, '框处理开关消息不报错');
 });
 
-group('改动列表：标记关着时点新增、修改条目照样闪', () => {
+group('改动列表：标记关着时点新增、修改条目照样出遮罩', () => {
   ['导出按钮', '保存按钮改色'].forEach((note) => {
     const a = load(chgData());
     const fr = settle(a);
@@ -1754,38 +1808,41 @@ group('改动列表：标记关着时点新增、修改条目照样闪', () => {
     if (e) e.click();
     a.sent().slice(sentBefore).forEach((m) => fr.receive(m));
     const fresh = fr.created.slice(createdBefore);
-    ok(fresh.length >= 1, `${note}：框里新增了闪烁色块元素`);
+    ok(fresh.length >= 1, `${note}：框里新增了遮罩元素`);
     ok(fresh.every((x) => {
       for (let n = x; n; n = n.parent) {
         if (String(n.className || '').split(/\s+/).some((c) => hidden.has(c))) return false;
       }
       return true;
-    }), `${note}：色块及其祖先不在标记关时被隐藏的层里`);
+    }), `${note}：遮罩元素及其祖先不在标记关时被隐藏的层里`);
     eq(fr.errors.length, 0, `${note}：框处理定位消息不报错`);
   });
 });
 
-group('改动列表：标记关着时提示紧跟删除条目', () => {
+group('改动列表：标记关着时提示只在标题行里写一次', () => {
   const HINT = '标记关着，占位条不显示';
-  const hintAfter = (e) => {
-    const sibs = e.parent ? e.parent.children : [];
-    const next = sibs[sibs.indexOf(e) + 1];
-    return !!next && norm(next).includes(HINT) && !next.children.some((c) => norm(c).includes('删'));
-  };
+  const titleRow = (a, title, desc) => walkAll(a).find((e) => norm(e).includes(title) && norm(e).includes(HINT) && !norm(e).includes(desc));
   const a = load(chgData());
   a.pick('statePick', 4);
   settle(a);
+  ok(!has(a, HINT), '标记开着时没有提示');
   flip(a);
-  ok(hintAfter(entryEl(a, '删甲')), '本次删除条目的下一个元素是提示');
-  ok(!entryEl(a, '轮删') && !entryEl(a, '轮丙'), 'data-round 的元素不进列表');
-  eq(walkAll(a).filter((e) => norm(e) === HINT).length, 1, '只有一条删除条目，一行提示');
+  ok(!!titleRow(a, '本次改动 2 处', '删甲'), '提示和「本次改动 N 处」在同一行，这一行里没有小块');
+  eq(entryCount(a, HINT), 1, '只有一条删除，提示 1 处');
+  const del = entryEl(a, '删甲');
+  ok(del && !norm(del).includes(HINT), '删除小块里没有提示');
+  const sibs = del && del.parent ? del.parent.children : [];
+  ok(!sibs.some((c) => norm(c).includes(HINT)), '删除小块旁边没有单独一行提示');
+  ok(!!del && isDisabled(del), '删除小块点了没有反应');
+  ok(canClick(entryEl(a, '加乙')), '新增小块照常可点');
   const b = load(chgData());
   b.pick('statePick', 5);
   settle(b);
   flip(b);
-  ok(hintAfter(entryEl(b, '删一')), '第一条删除条目后面有提示');
-  ok(hintAfter(entryEl(b, '删二')), '第二条删除条目后面有提示');
-  eq(walkAll(b).filter((e) => norm(e) === HINT).length, 2, '两条删除各一行提示，共 2 行');
+  eq(entryCount(b, HINT), 1, '两条删除，提示仍只在标题行出现 1 次');
+  ok(!!titleRow(b, '本次改动 2 处', '删一') && !!titleRow(b, '本次改动 2 处', '删二'), '提示在标题行里');
+  flip(b);
+  ok(!has(b, HINT), '标记打开后提示消失');
 });
 
 group('改动标记：属性写法', () => {
@@ -2014,11 +2071,9 @@ group('并排：改动标记与改动列表', () => {
   const cells = cellsOf(a);
   eq(cells.length, 3, '有改动的状态也是 3 格');
   ok(C(cells, 0).f.srcdoc.includes('#6366F1') && C(cells, 1).f.srcdoc.includes('#6366F1'), '有改动的格带标记样式');
-  ok(walkAll(a).some((e) => norm(e) === '本次改动'), '并排时标题只写「本次改动」');
-  ok(!/本次改动 \d/.test(listText(a)), '标题不带总数');
-  ok(has(a, '方案 A · 2 处'), '按方案分段：「方案 A · 2 处」');
-  ok(has(a, '方案 B · 1 处'), '按方案分段：「方案 B · 1 处」');
-  ok(entryEl(a, 'A块二') && norm(entryEl(a, 'A块二')).includes('修改'), '每段列明细');
+  ok(walkAll(a).some((e) => norm(e) === '本次改动 2 处') && walkAll(a).some((e) => norm(e) === '本次改动 1 处'), '并排时每格列表各写自己的标题「本次改动 2 处」「本次改动 1 处」');
+  ok(!/·\s*\d+\s*处/.test(listText(a)), '不按方案分段：没有「<短名> · N 处」');
+  ok(entryEl(a, 'A块二') && norm(entryEl(a, 'A块二')).includes('修改'), '每格列明细');
   const before = cells.map((c) => c.win.sent.length);
   if (entryEl(a, 'A块二')) entryEl(a, 'A块二').click();
   ok(C(cells, 0).win.sent.length > before[0], '点 A 段的条目：A 格收到定位消息');
@@ -2029,7 +2084,6 @@ group('并排：改动标记与改动列表', () => {
   zoomButtons(a)[1]?.click();
   cellsOf(a);
   ok(has(a, '本次改动 1 处'), '单个视图：标题是本方案的改动数');
-  ok(!has(a, '方案 A · '), '单个视图不再分段');
   ok(!!entryEl(a, 'B块一') && !has(a, 'A块一'), '单个视图只列这个方案的条目');
 });
 
@@ -2106,6 +2160,72 @@ group('并排：隐藏的 #stage 不加载内容', () => {
   ok(a.$('stage').srcdoc.includes('SAME_ONE'), '#stage 里是这份内容');
   a.pick('statePick', 0);
   ok(a.$('stage').srcdoc === '', '回到并排后 #stage 的 srcdoc 清空');
+});
+
+const traceStageChain = (a) => {
+  const stage = a.$('stage');
+  const box = a.$('stageBox');
+  const single = a.$('single');
+  box.parent = single;
+  stage.parent = box;
+  const chain = [stage, box, single];
+  const log = [];
+  chain.forEach((e) => {
+    let hid = e.hidden;
+    Object.defineProperty(e, 'hidden', { get: () => hid, set: (v) => {
+      if (hid && !v) log.push({ kind: 'show' });
+      hid = v;
+    } });
+    ['offsetWidth', 'offsetHeight', 'clientWidth', 'clientHeight'].forEach((k) => {
+      Object.defineProperty(e, k, { get: () => { log.push({ kind: 'read' }); return 800; } });
+    });
+    e.getBoundingClientRect = () => { log.push({ kind: 'read' }); return { top: 0, left: 0, right: 800, bottom: 800, width: 800, height: 800, x: 0, y: 0 }; };
+  });
+  let held = stage.srcdoc;
+  Object.defineProperty(stage, 'srcdoc', { get: () => held, set: (v) => {
+    log.push({ kind: 'srcdoc', visible: !hiddenUpEl(stage) });
+    held = v;
+  } });
+  return log;
+};
+const judgeStageWrite = (log, label) => {
+  const writeAt = log.map((x) => x.kind).lastIndexOf('srcdoc');
+  ok(writeAt >= 0, `${label}：给 #stage 设置了 srcdoc`);
+  if (writeAt < 0) return;
+  ok(log[writeAt].visible, `${label}：设置 srcdoc 时 #stage 及其祖先都已显示`);
+  const showAt = log.slice(0, writeAt).map((x) => x.kind).lastIndexOf('show');
+  ok(showAt >= 0, `${label}：设置 srcdoc 之前 #stage 或其祖先从隐藏改成了显示`);
+  ok(log.slice(showAt + 1, writeAt).some((x) => x.kind === 'read'),
+    `${label}：最后一次取消隐藏之后、设置 srcdoc 之前读过一次框或其祖先的布局尺寸`);
+};
+
+group('并排切回单个视图：设置 srcdoc 前先读一次布局', () => {
+  const viaZoom = loadRaw(mkSide(SIDE3));
+  cellsOf(viaZoom);
+  const zoomLog = traceStageChain(viaZoom);
+  zoomButtons(viaZoom)[1].click();
+  judgeStageWrite(zoomLog, '点放大');
+
+  const viaPick = loadRaw(mkSide(SIDE3));
+  cellsOf(viaPick);
+  const pickLog = traceStageChain(viaPick);
+  viaPick.pick('schemePick', 2);
+  judgeStageWrite(pickLog, '并排时点右上角方案');
+
+  const viaToggle = loadRaw(mkSide(SIDE3));
+  cellsOf(viaToggle);
+  const toggleLog = traceStageChain(viaToggle);
+  sideToggleEl(viaToggle).click();
+  judgeStageWrite(toggleLog, '点「并排：开」');
+
+  const broken = mkSide(SIDE3);
+  broken.pages[0].states.push({ id: 'miss', name: '缺内容', html: { a: '<p>SIDE_A</p>', b: '<p>SIDE_B</p>' } });
+  const viaError = loadRaw(broken);
+  cellsOf(viaError);
+  const errorLog = traceStageChain(viaError);
+  viaError.pick('statePick', 3);
+  ok(viaError.broken(), '并排时切到缺某个方案内容的状态，进入报错页');
+  judgeStageWrite(errorLog, '并排时出现填写错误');
 });
 
 group('并排：位置不被短页面清零', () => {
@@ -2274,11 +2394,6 @@ group('并排：各方案相同的状态下窗口变宽不重载框', () => {
   Object.defineProperty(stage, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
   a.resize(1500);
   eq(writes, 0, '只显示一份时窗口宽度变化，#stage 的 srcdoc 不被重新赋值');
-  const b = loadRaw(mkSide(SIDE3));
-  const before = b.frames();
-  b.resize(1500);
-  const after = b.frames();
-  ok(after.length === 3 && after.every((f, i) => f !== before[i]), '真正画着并排格子时宽度变化照常重画');
 });
 
 group('改动标记：框根元素原有的 class 保留', () => {
@@ -2394,7 +2509,7 @@ group('填写有误之后旧格子晚到的消息不被接受', () => {
   const b = loadRaw(mkSide(SIDE3));
   b.pick('statePick', 2);
   const cb = cellsOf(b);
-  ok(has(b, '方案 A · 2 处'), '出错前左栏有改动列表');
+  ok(has(b, '本次改动 2 处'), '出错前有改动列表');
   b.fireError('boom');
   const snap2 = snapshot(b, cb);
   const mark = C(cb, 0).fr.posts.length;
@@ -2408,7 +2523,7 @@ group('填写有误之后旧格子晚到的消息不被接受', () => {
   b.pick('statePick', 2);
   const again = cellsOf(b);
   eq(again.length, 3, '再点有改动的状态，仍是 3 格');
-  ok(has(b, '方案 A · 2 处') && has(b, '方案 B · 1 处'), '新格子的改动回报正常进左栏');
+  ok(has(b, '本次改动 2 处') && has(b, '本次改动 1 处'), '新格子的改动回报正常进列表');
 });
 
 group('改动标记：角标带无障碍标签', () => {
@@ -2418,7 +2533,7 @@ group('改动标记：角标带无障碍标签', () => {
   eq(badge('新增') && badge('新增').getAttribute('aria-label'), '新增：导出按钮', '新增角标的 aria-label');
   eq(badge('修改') && badge('修改').getAttribute('aria-label'), '修改：保存按钮改色', '修改角标的 aria-label');
 });
-const layerRect = (e) => (/^mk-(flash-)?layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 } : null);
+const layerRect = (e) => (/^mk-(mask-)?layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 } : null);
 const boxAt = (note, r) => (e) => (e.attributes && e.attributes['data-note'] === note
   ? { top: r.top, left: r.left, right: r.right, bottom: r.bottom, width: r.right - r.left, height: r.bottom - r.top } : null);
 const placeBadge = (box, extra) => {
@@ -2438,6 +2553,186 @@ group('改动标记：角标位置', () => {
   ok(near(nearTop.left, 98), '放在下方时左边仍对齐');
   const edge = placeBadge({ top: 200, left: 980, right: 1000, bottom: 240 });
   ok(near(edge.left + edge.w, 1002), `会伸出页面右边时角标右边和标记框右边对齐（含 2px），实际右边 ${edge.left + edge.w}`);
+});
+
+const near2 = (got, want, label) => Object.keys(want).forEach((k) => ok(Math.abs(got[k] - want[k]) <= 2, `${label}：${k} 预期约 ${want[k]}，实际 ${got[k]}`));
+
+const scrollPage = (cfg) => {
+  const S = Object.assign({ top: 60, right: 800, h: 600, scrollTop: 0, off: 300, nodeLeft: 300, nodeW: 200, nodeH: 40, shift: 0, sh: 2000, ov: 'auto', kind: 'add', tipW: 60, count: 1, measureCollapsed: false, marksOff: false, outer: false, oh: 300, outerScroll: 0 }, cfg);
+  S.outerRight = S.outerRight ?? S.right;
+  const badgeText = S.kind === 'mod' ? '修改' : '新增';
+  const noteOf = (i) => (i ? 'NA' + i : 'NA');
+  const html = Array.from({ length: S.count }, (_, i) => (S.kind === 'mod' ? `<p data-chg="mod" data-was="旧" data-note="${noteOf(i)}">x</p>` : `<p data-chg="add" data-note="${noteOf(i)}">x</p>`)).join('');
+  const a = load(oneState(html));
+  if (S.marksOff) { flip(a); a.pick('statePick', 0); }
+  let scroller;
+  let outer;
+  let rootEl;
+  const rectOf = (e) => {
+    if (layerRect(e)) return layerRect(e);
+    if (e.attributes && /^NA\d*$/.test(e.attributes['data-note'] || '')) {
+      const idx = Number(e.attributes['data-note'].slice(2) || 0);
+      const top = S.top + S.off + idx * 60 - S.scrollTop - S.outerScroll;
+      const left = S.nodeLeft + S.shift;
+      return { top, left, right: left + S.nodeW, bottom: top + S.nodeH, width: S.nodeW, height: S.nodeH, x: left, y: top };
+    }
+    if (/^原来：/.test(String(e.textContent))) return { top: 0, left: 0, right: S.tipW, bottom: 18, width: S.tipW, height: 18 };
+    if (String(e.textContent) !== badgeText) return null;
+    if (S.measureCollapsed && (() => {
+      const off = rootEl && String(rootEl.className).split(/\s+/).includes('marks-off');
+      for (let n = e; n; n = n.parent) {
+        if (n.style.display === 'none' || n.hidden === true || n.getAttribute('hidden') !== null) return true;
+        if (off && String(n.className).split(/\s+/).includes('mk-layer')) return true;
+      }
+      return false;
+    })()) {
+      return { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    }
+    const l = parseFloat(e.style.left) || 0;
+    const t = parseFloat(e.style.top) || 0;
+    return { top: t, left: l, right: l + 40, bottom: t + 18, width: 40, height: 18 };
+  };
+  const computedOf = (el) => (el === outer
+    ? { overflow: 'auto', overflowX: 'auto', overflowY: 'auto', position: 'static', display: 'block' }
+    : el === scroller
+    ? { overflow: S.ox || S.oy ? `${S.ox || 'hidden'} ${S.oy || S.ov}` : S.ov, overflowX: S.ox || 'hidden', overflowY: S.oy || S.ov, position: 'static', display: 'block' }
+    : { overflow: 'visible', overflowX: 'visible', overflowY: 'visible', position: 'static', display: 'block' });
+  const setup = ({ doc, els, stubEl }) => {
+    rootEl = doc.documentElement;
+    scroller = stubEl('div');
+    Object.assign(scroller, { scrollTop: S.scrollTop, scrollLeft: 0, scrollHeight: S.sh, clientHeight: S.h, scrollWidth: S.right - 200, clientWidth: S.right - 200, clientTop: 0, clientLeft: 0 });
+    if (S.ox || S.oy) Object.assign(scroller.style, { overflowX: S.ox || 'hidden', overflowY: S.oy || S.ov });
+    else Object.assign(scroller.style, { overflow: S.ov, overflowY: S.ov });
+    scroller.getBoundingClientRect = () => {
+      const top = S.top - S.outerScroll;
+      return { top, left: 200, right: S.right, bottom: top + S.h, width: S.right - 200, height: S.h, x: 200, y: top };
+    };
+    let up = doc.body;
+    if (S.outer) {
+      outer = stubEl('div');
+      Object.assign(outer, { scrollTop: S.outerScroll, scrollLeft: 0, scrollHeight: S.h + 400, clientHeight: S.oh, scrollWidth: S.outerRight - 200, clientWidth: S.outerRight - 200, clientTop: 0, clientLeft: 0 });
+      Object.assign(outer.style, { overflow: 'auto', overflowY: 'auto' });
+      outer.getBoundingClientRect = () => ({ top: S.top, left: 200, right: S.outerRight, bottom: S.top + S.oh, width: S.outerRight - 200, height: S.oh, x: 200, y: S.top });
+      outer.parent = doc.body;
+      outer.parentElement = doc.body;
+      outer.parentNode = doc.body;
+      outer.contains = (n) => { for (let x = n; x; x = x.parent) if (x === outer) return true; return false; };
+      up = outer;
+    }
+    scroller.parent = up;
+    scroller.parentElement = up;
+    scroller.parentNode = up;
+    scroller.contains = (n) => { for (let x = n; x; x = x.parent) if (x === scroller) return true; return false; };
+    els.forEach((n) => { n.parent = scroller; n.parentElement = scroller; n.parentNode = scroller; });
+    doc.body.parentElement = doc.documentElement;
+  };
+  const fr = richFrame(a.srcdoc(), { innerWidth: 1000, rectOf, computedOf, setup, raf: true, rootClass: S.marksOff ? 'marks-off' : '' });
+  fr.flushFrames();
+  const badge = fr.created.find((e) => String(e.textContent) === badgeText);
+  const tip = fr.created.find((e) => /^原来：/.test(String(e.textContent)));
+  const at = () => ({ left: parseFloat(badge.style.left), top: parseFloat(badge.style.top) });
+  const scrollTo = (y) => { S.scrollTop = y; fr.scrollInside(scroller, y); fr.flushFrames(); };
+  const outerScrollTo = (y) => { S.outerScroll = y; fr.scrollInside(outer, y); fr.flushFrames(); };
+  const chain = () => { const out = []; for (let n = badge; n; n = n.parent) out.push(n); return out; };
+  const shownNone = (n) => n.style.display === 'none' || n.hidden === true || n.getAttribute('hidden') !== null;
+  const collapsed = () => chain().some(shownNone);
+  const invisible = () => collapsed() || chain().some((n) => n.style.visibility === 'hidden' || n.style.opacity === '0' || n.style.opacity === 0);
+  const clipsOverflow = () => chain().some((n) => n.style.clipPath || n.style.clip || n.style.overflow === 'hidden' || n.style.overflow === 'clip');
+  return { S, fr, badge, tip, scroller, at, scrollTo, outerScrollTo, a, badges: () => fr.created.filter((e) => String(e.textContent) === badgeText), collapsed, invisible, clipped: () => invisible() || clipsOverflow(), contained: () => collapsed() || clipsOverflow() };
+};
+
+group('角标跟着页面内部滚动区：滚动后位置跟着元素走', () => {
+  const p = scrollPage({});
+  near2(p.at(), { left: 298, top: 340 }, '滚动前在元素左上角外面');
+  p.scrollTo(100);
+  near2(p.at(), { left: 298, top: 240 }, '内容区滚动 100 后，仍在元素左上角外面');
+  p.scrollTo(150);
+  near2(p.at(), { left: 298, top: 190 }, '再滚动到 150，仍跟着元素');
+});
+
+group('角标跟着页面内部滚动区：页面尺寸变化后位置跟着元素走', () => {
+  const p = scrollPage({ off: 10 });
+  ok(p.at().top >= 110, `滚动区内容最上沿 10px 处的元素：角标放到左下角外面，实际顶边 ${p.at().top}`);
+  p.S.shift = 50;
+  p.fr.resize();
+  p.fr.flushFrames();
+  near2({ left: p.at().left }, { left: 348 }, '尺寸变化后左边跟着元素');
+  ok(p.at().top >= 110, `尺寸变化后仍在元素下方，实际顶边 ${p.at().top}`);
+  const q = scrollPage({});
+  q.S.scrollTop = 100;
+  q.fr.resize();
+  q.fr.flushFrames();
+  near2(q.at(), { left: 298, top: 240 }, '滚动区已滚动 100 时尺寸变化，角标仍贴着元素');
+});
+
+group('角标跟着页面内部滚动区：「顶」按滚动区内容顶算', () => {
+  const near = scrollPage({ off: 10 });
+  ok(near.at().top >= 110, `距滚动区内容顶 10px（页面坐标已超过 24）：放左下角外面，实际顶边 ${near.at().top}`);
+  near2({ left: near.at().left }, { left: 298 }, '放下方时左边对齐');
+  const far = scrollPage({ top: 0, off: 100, scrollTop: 80 });
+  near2(far.at(), { left: 298, top: 0 }, '距滚动区内容顶 100px、屏幕上离顶只有 20px：仍放左上角外面');
+  const scrolled = scrollPage({ off: 10 });
+  scrolled.scrollTo(0);
+  ok(scrolled.at().top >= 110, '滚动事件之后判定不变');
+});
+
+group('角标跟着页面内部滚动区：「右边」按滚动区右边算', () => {
+  const p = scrollPage({ nodeLeft: 770, nodeW: 20 });
+  near2({ left: p.at().left + 40 }, { left: 792 }, '会伸出滚动区右边（800）时角标右边和标记框右边对齐');
+});
+
+group('角标跟着页面内部滚动区：被滚动区可见范围裁掉', () => {
+  const part = scrollPage({ off: 300, scrollTop: 290 });
+  ok(part.clipped(), '角标上半截（50 到 68）超出滚动区顶（60）：被裁或收起');
+  const gone = scrollPage({});
+  gone.scrollTo(1000);
+  ok(gone.invisible(), '元素整个滚出内容区上方：角标收起');
+  gone.scrollTo(0);
+  ok(!gone.invisible(), '滚回来后角标重新显示');
+  near2(gone.at(), { left: 298, top: 340 }, '滚回来后位置对');
+  const below = scrollPage({ off: 1500 });
+  ok(below.contained(), '元素在内容区可见范围下方：角标收起或被裁剪容器包住，不让整页多出滚动高度');
+  below.scrollTo(1200);
+  ok(!below.collapsed(), '滚到可见范围里后显示');
+  near2(below.at(), { left: 298, top: 360 - 20 }, '滚进来后位置对');
+});
+
+group('角标跟着页面内部滚动区：内容没超出滚动区时同样按这个区域算', () => {
+  [['auto', 'overflow:auto'], ['hidden', 'overflow:hidden']].forEach(([ov, name]) => {
+    const top = scrollPage({ sh: 600, ov, off: 10 });
+    ok(top.at().top >= 110, `${name} 且内容没超出：距内容顶 10px，角标放左下角外面，实际顶边 ${top.at().top}`);
+  });
+  const right = scrollPage({ sh: 600, nodeLeft: 770, nodeW: 20 });
+  near2({ left: right.at().left + 40 }, { left: 792 }, '内容没超出：按区域右边（800）右对齐');
+  const part = scrollPage({ sh: 600, off: 300, scrollTop: 290 });
+  ok(part.clipped(), '内容没超出：超出区域可见范围的部分被裁或收起');
+});
+
+group('「修改」角标被内容区边缘裁掉时，悬停提示不被角标方框裁掉', () => {
+  const insetOf = (p) => {
+    const raw = p.badge.style.clipPath || p.badge.style['clip-path'] || '';
+    const m = /inset\(\s*(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s*\)/.exec(raw);
+    return m ? m.slice(1).map(Number) : null;
+  };
+  const p = scrollPage({ kind: 'mod', off: 300, scrollTop: 290 });
+  const inset = insetOf(p);
+  ok(inset !== null, `角标顶部超出内容区时设了 inset 形式的裁剪区域，实际 ${JSON.stringify(p.badge.style.clipPath)}`);
+  if (inset) {
+    ok(Math.abs(inset[0] - 10) <= 2, `上边按内容区顶（60）换算为约 10，实际 ${inset[0]}`);
+    ok(inset[1] < 0 && inset[2] < 0 && inset[3] < 0, `右、下、左边为负数（方框外的提示可见），实际 ${inset.slice(1)}`);
+  }
+  const side = scrollPage({ kind: 'mod', nodeLeft: 760 });
+  (side.badge.listeners.mouseenter || []).forEach((f) => f({ type: 'mouseenter', target: side.badge }));
+  ok(String(side.tip.className).split(/\s+/).includes('mk-left'), `角标右边到内容区右边（800）放不下提示时放左边（窗口宽 1000 放得下也一样），实际 ${side.tip.className}`);
+});
+
+group('「修改」角标提示按所在区域的左右边摆放', () => {
+  const p = scrollPage({ kind: 'mod', nodeLeft: 760, tipW: 600 });
+  (p.badge.listeners.mouseenter || []).forEach((f) => f({ type: 'mouseenter', target: p.badge }));
+  const cls = String(p.tip.className).split(/\s+/);
+  ok(cls.includes('mk-below') && !cls.includes('mk-left'), `右边放不下，窗口左边放得下但区域左边（200）放不下：放到下面，实际 ${p.tip.className}`);
+  const w = parseFloat(p.tip.style.width);
+  ok(w > 0 && w <= 800 - p.at().left - 4 + 2, `放下面时宽度不超出区域右边（800），实际宽 ${p.tip.style.width}，角标左边 ${p.at().left}`);
 });
 
 group('改动标记：修改角标提示放在右边或左边', () => {
@@ -2475,7 +2770,7 @@ group('改动标记：新增角标没有提示', () => {
   ok(!add.listeners.focus && !add.listeners.mouseenter, '新增角标不监听悬停和聚焦');
 });
 
-group('改动标记：点条目后框里平滑滚到元素并闪烁', () => {
+group('改动标记：点条目后框里平滑滚到元素并居中', () => {
   const run = (reducedMotion) => {
     const a = load(chgData());
     settle(a);
@@ -2489,18 +2784,8 @@ group('改动标记：点条目后框里平滑滚到元素并闪烁', () => {
     a.sent().slice(n).forEach((m) => fr.receive(m));
     return { fr, calls, a };
   };
-  const { fr, calls } = run(false);
-  eq(calls.map((c) => [c.behavior, c.block]), [['smooth', 'center']], '平滑滚动并居中');
-  const flash = fr.created.find((e) => e.style.width === '200px');
-  ok(!!flash, '元素位置出现闪烁色块');
-  ok(flash && flash.style.left === '50px' && flash.style.top === '300px' && flash.style.height === '40px', '色块盖在元素位置');
-  const t = fr.timers.find((x) => x.ms >= 1200 && x.ms <= 1400);
-  ok(!!t, '约 1300 毫秒后移除色块');
-  if (t) t.fn();
-  ok(flash && flash.removed === true, '到时间色块被移除');
-  const reduced = run(true);
-  eq(reduced.calls.map((c) => c.behavior), ['auto'], '开了减少动态效果时直接跳');
-  ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*\.mk-flash\s*\{[^}]*animation:\s*none/.test(styleOf(load(chgData()).srcdoc())), '减少动态效果的媒体查询下色块没有动画');
+  eq(run(false).calls.map((c) => [c.behavior, c.block]), [['smooth', 'center']], '平滑滚动并居中');
+  eq(run(true).calls.map((c) => c.behavior), ['instant'], '开了减少动态效果时直接跳，用 instant（auto 会沿用页面 CSS 的 smooth）');
 });
 
 group('并排：角标按缩小比例反向放大', () => {
@@ -2515,6 +2800,1091 @@ group('并排：角标按缩小比例反向放大', () => {
   ok(badges.every((b) => b.style.transformOrigin === '0 0'), '角标 transform-origin 为 0 0');
   const single = richFrame(load(chgData()).srcdoc());
   ok(single.created.filter((e) => String(e.textContent) === '新增').every((b) => !b.style.transform), '单个视图的角标不缩放');
+});
+const SHELL_CSS = (/<style>([\s\S]*?)<\/style>/.exec(HTML) || ['', ''])[1];
+const WSCHEMES = [{ id: 'a', label: '方案 A', desc: '表格' }, { id: 'b', label: '方案 B', desc: '卡片' }];
+const wPage = (id, name, extra) => Object.assign({
+  id, name,
+  states: [
+    { id: 'diff', name: '有差异', html: { a: `<p>${id}_A</p>`, b: `<p>${id}_B</p>` } },
+    { id: 'same', name: '相同', html: `<p>${id}_SAME</p>` },
+  ],
+}, extra || {});
+const wData = (pages) => ({
+  title: '设计宽度', version: 1, schemes: WSCHEMES.map((s) => ({ ...s })),
+  pages: pages || [wPage('m', '手机页', { width: 390 }), wPage('d', '电脑页', { width: 1280 }), wPage('n', '无宽页'), wPage('t', '终端页', { terminal: true, width: 600 })],
+});
+const PG = { m: 0, d: 1, n: 2, t: 3 };
+const boxOf = (w) => Math.max(w, 960) - 252;
+const openSingle = (w, page, data) => {
+  const a = enterSingleA(loadHtml(withData(data || wData()), null, w));
+  if (page) a.pick('pagePick', PG[page]);
+  return a;
+};
+const openSide = (w, page, data) => {
+  const a = loadHtml(withData(data || wData()), null, w);
+  if (page) a.pick('pagePick', PG[page]);
+  return a;
+};
+const pxOf = (v) => (v === undefined || v === null || v === '' ? NaN : parseFloat(v));
+const scaleOf = (e) => { const m = /scale\(([\d.]+)\)/.exec(String(e.style.transform || '')); return m ? Number(m[1]) : 1; };
+const isFill = (e) => [undefined, '', '100%'].includes(e.style.width) && scaleOf(e) === 1;
+const chainOf = (e) => { const out = []; for (let n = e; n; n = n.parent) out.push(n); return out; };
+const styleText = (e) => Object.entries(e.style).map(([k, v]) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()) + ':' + v).join(';');
+const declsOf = (e) => {
+  const tokens = String(e.className || '').split(/\s+/).filter(Boolean).map((t) => '.' + t).concat(e.id ? ['#' + e.id] : []);
+  return rulesOf(SHELL_CSS).filter((r) => r.parts.some((p) => tokens.includes(p))).map((r) => r.body).concat([styleText(e)]).join(';');
+};
+const isCentered = (e, boxW, visW) => {
+  const want = (boxW - visW) / 2;
+  const chain = chainOf(e);
+  const auto = chain.some((n) => /auto/.test(declsOf(n).match(/margin(-left)?:[^;]*/g)?.join(';') || ''));
+  const flex = chain.some((n) => /(justify-content|text-align|place-items)\s*:\s*center/.test(declsOf(n)));
+  const tx = /translate(?:X)?\((-?[\d.]+)px/.exec(String(e.style.transform || ''));
+  const offs = [pxOf(e.style.left), pxOf(e.style.marginLeft), tx ? Number(tx[1]) : NaN];
+  return auto || flex || offs.some((v) => Math.abs(v - want) <= 1);
+};
+const dashedBoxes = (a) => walkAll(a).filter((e) => !hiddenUpEl(e)).filter((e) => {
+  const d = declsOf(e);
+  return /(border|outline)\s*:[^;]*1px\s+dashed\s+var\(--accent\)/.test(d) && /(outline-offset|padding|margin)\s*:\s*2px/.test(d);
+});
+const scaleMsgs = (win, from = 0) => win.sent.slice(from).filter((m) => m && typeof m.scale === 'number');
+const cellOf = (f) => chainOf(f.parent).find((n) => /放大/.test(norm(n)));
+const approx = (got, want, tol, label) => ok(Math.abs(got - want) <= tol, `${label}：预期约 ${want}，实际 ${got}`);
+
+group('填写区说明：width 一行', () => {
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  const pagesAt = fill.indexOf('pages：');
+  ok(pagesAt >= 0 && /width/.test(fill.slice(pagesAt)), 'pages 说明里有 width');
+  ['width：', '设计宽度', '正整数', '布局与断点', 'DESIGN.md', '手机 390、内容最多 1080 宽居中的页面 1080', '会随窗口变宽而铺满的页面', '后台', '管理台', '终端页面不写', '缩放由外壳负责'].forEach((p) => ok(fill.includes(p), `填写区说明含「${p}」`));
+  ['手机页 390、电脑页 1280', '电脑页 1280'].forEach((p) => ok(!fill.includes(p), `填写区说明不含旧例子「${p}」`));
+});
+
+group('设计宽度：单个视图，宽度不超过框宽原尺寸居中', () => {
+  const a = openSingle(1440, 'm');
+  const s = a.$('stage');
+  eq(s.style.width, '390px', '#stage 宽 390px');
+  eq(scaleOf(s), 1, '缩放 1');
+  ok(isCentered(s, boxOf(1440), 390), '水平居中');
+  eq(a.txt('frameTitle'), '手机页 · 有差异', '标题只写页面名和状态名');
+  ok(s.srcdoc.includes('m_A'), '框里是方案 A 的内容');
+  ok(dashedBoxes(a).length >= 1, '页面四周有 1px 虚线框（var(--accent)），离页面 2px');
+  ok([undefined, '', '100%'].includes(s.style.height), `不缩小时高度占满区域，实际 ${s.style.height}`);
+});
+
+group('设计宽度：单个视图，宽度超过框宽等比缩小', () => {
+  const a = openSingle(1440, 'd');
+  const s = a.$('stage');
+  const box = boxOf(1440);
+  eq(s.style.width, '1280px', '#stage 按设计宽度排版');
+  approx(scaleOf(s), box / 1280, 0.001, '缩放比例');
+  approx(1280 * scaleOf(s), box, 0.5, '缩小后宽度正好等于框宽');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 93%', '标题带缩到 93%');
+  ok(dashedBoxes(a).length >= 1, '虚线框存在');
+  const h = String(s.style.height || '');
+  ok(h.endsWith('%') ? Math.abs(parseFloat(h) - 100 / scaleOf(s)) < 0.5 : false, `排版高度 = 区域高度 ÷ 缩放比例（百分比写法），实际 ${h}`);
+});
+
+group('设计宽度：单个视图的取整与边界', () => {
+  const at = (width, w) => { const d = wData([wPage('m', '页', { width })]); return openSingle(w, null, d); };
+  const eqBox = at(1188, 1440);
+  eq(scaleOf(eqBox.$('stage')), 1, '设计宽度等于框宽按原尺寸');
+  eq(eqBox.txt('frameTitle'), '页 · 有差异', '等于框宽标题不带缩到');
+  eq(at(1300, 1440).txt('frameTitle'), '页 · 有差异 · 缩到 91%', '1300 放进 1188 取整 91%');
+  eq(at(1189, 1440).txt('frameTitle'), '页 · 有差异 · 缩到 100%', '1189 放进 1188 四舍五入 100%');
+  eq(at(2400, 2560).txt('frameTitle'), '页 · 有差异 · 缩到 96%', '2400 放进 2308 取整 96%');
+});
+
+group('设计宽度：没写宽度和终端页面按没写处理', () => {
+  ['n', 't'].forEach((k) => {
+    const a = openSingle(1440, k);
+    const s = a.$('stage');
+    ok(isFill(s), `${k} 页面铺满整个框，实际 width=${s.style.width} transform=${s.style.transform}`);
+    ok(!/缩到/.test(a.txt('frameTitle')), `${k} 标题无缩放文字`);
+    eq(dashedBoxes(a).length, 0, `${k} 没有居中虚线框`);
+  });
+  eq(openSingle(1440, 'n').txt('frameTitle'), '无宽页 · 有差异', '没写宽度标题');
+  eq(openSingle(1440, 't').txt('frameTitle'), '终端页 · 有差异', '终端页标题（width 被忽略）');
+});
+
+group('设计宽度：并排，宽度不超过格宽原尺寸居中', () => {
+  const a = openSide(2560, 'm');
+  const frames = a.frames();
+  eq(frames.length, 2, '2 格');
+  frames.forEach((f, i) => {
+    const cell = cellOf(f);
+    eq(f.style.width, '390px', `第 ${i + 1} 格 iframe 宽 390px`);
+    eq(scaleOf(f), 1, `第 ${i + 1} 格缩放 1`);
+    ok(isCentered(f, 1145, 390), `第 ${i + 1} 格页面水平居中`);
+    ok(cell && /100%/.test(norm(cell)) && !/缩到/.test(norm(cell)), `第 ${i + 1} 格格子头写「100%」`);
+    ok(cell && norm(cell).includes(WSCHEMES[i].label + '：' + WSCHEMES[i].desc), `第 ${i + 1} 格格子头左边是「${WSCHEMES[i].label}：${WSCHEMES[i].desc}」`);
+  });
+  eq(a.txt('frameTitle'), '手机页 · 有差异', '并排标题');
+});
+
+group('设计宽度：并排，宽度超过格宽等比缩小', () => {
+  const a = openSide(2560, 'd');
+  const want = 1145 / 1280;
+  a.frames().forEach((f, i) => {
+    const cell = cellOf(f);
+    eq(f.style.width, '1280px', `第 ${i + 1} 格按设计宽度排版`);
+    approx(scaleOf(f), want, 0.001, `第 ${i + 1} 格缩放`);
+    approx(1280 * scaleOf(f), 1145, 0.5, `第 ${i + 1} 格缩小后正好放下`);
+    ok(cell && /缩到 89%/.test(norm(cell)) && !/100%/.test(norm(cell)), `第 ${i + 1} 格格子头写「缩到 89%」`);
+  });
+});
+
+group('设计宽度：并排，没写宽度和终端页面按格宽排版', () => {
+  ['n', 't'].forEach((k) => {
+    const a = openSide(2560, k);
+    const scale = (2308 - 4 - 14) / (2 * 2308);
+    a.frames().forEach((f, i) => {
+      eq(f.style.width, '2308px', `${k} 第 ${i + 1} 格按整个框的宽度排版`);
+      approx(scaleOf(f), scale, 0.001, `${k} 第 ${i + 1} 格缩放`);
+      const cell = cellOf(f);
+      ok(cell && /缩到 50%/.test(norm(cell)), `${k} 第 ${i + 1} 格格子头写「缩到 50%」`);
+    });
+  });
+});
+
+group('设计宽度：并排放大和选顶栏方案进入单个视图排版一致', () => {
+  const direct = openSingle(1440, 'd');
+  const viaZoom = openSide(1440, 'd');
+  zoomButtons(viaZoom)[1]?.click();
+  const viaPick = openSide(1440, 'd');
+  viaPick.pick('schemePick', 1);
+  [['放大', viaZoom], ['顶栏方案', viaPick]].forEach(([name, a]) => {
+    const s = a.$('stage');
+    eq(s.style.width, direct.$('stage').style.width, `${name}：设计宽度不变`);
+    approx(scaleOf(s), scaleOf(direct.$('stage')), 0.001, `${name}：缩放一致`);
+    eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 93%', `${name}：标题一致`);
+    ok(s.srcdoc.includes('d_B'), `${name}：是方案 B 的内容`);
+  });
+});
+
+group('设计宽度：各方案相同的状态按单个视图规则显示', () => {
+  const m = openSide(1440, 'm');
+  m.pick('statePick', 1);
+  eq(m.frames().length, 1, '只显示一份');
+  eq(m.$('stage').style.width, '390px', '手机页宽 390px');
+  eq(scaleOf(m.$('stage')), 1, '缩放 1');
+  ok(isCentered(m.$('stage'), boxOf(1440), 390), '居中');
+  const d = openSide(1440, 'd');
+  d.pick('statePick', 1);
+  eq(d.$('stage').style.width, '1280px', '电脑页宽 1280px');
+  approx(scaleOf(d.$('stage')), boxOf(1440) / 1280, 0.001, '缩放按框宽');
+  ok(/缩到 93%/.test(d.txt('frameTitle')), `标题含缩到 93%，实际 ${d.txt('frameTitle')}`);
+});
+
+group('设计宽度：拉伸窗口，单个视图只重算缩放和位置', () => {
+  const a = openSingle(1440, 'd');
+  const s = a.$('stage');
+  let writes = 0;
+  let held = s.srcdoc;
+  Object.defineProperty(s, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
+  const mark = a.sent().length;
+  a.resize(2560);
+  eq(writes, 0, '拉宽后 srcdoc 不被重新赋值');
+  ok(a.$('stage') === s, '#stage 未被替换');
+  eq(s.style.width, '1280px', '设计宽度不变');
+  eq(scaleOf(s), 1, '拉到放得下后缩放 1');
+  ok(isCentered(s, boxOf(2560), 1280), '重新居中');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异', '标题缩放文字去掉');
+  const up = scaleMsgs(a.$('stage').contentWindow, mark);
+  eq(up.length, 1, '缩放变了给 iframe 发一条 { scale }');
+  eq(up[0] && up[0].scale, 1, '消息里是新缩放 1');
+  const mark2 = a.sent().length;
+  a.resize(1440);
+  eq(writes, 0, '缩窄后 srcdoc 仍未被重新赋值');
+  const down = scaleMsgs(s.contentWindow, mark2);
+  eq(down.length, 1, '缩窄后再发一条 { scale }');
+  ok(down[0] && down[0].scale > 0 && down[0].scale <= 1, '0 < scale ≤ 1');
+  approx(down[0] ? down[0].scale : NaN, boxOf(1440) / 1280, 0.001, '消息里是新缩放');
+  approx(scaleOf(s), boxOf(1440) / 1280, 0.001, '#stage 缩放同步');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 93%', '标题缩放文字回来');
+});
+
+group('设计宽度：拉伸窗口，缩放没变的框不收消息，没写宽度的框铺满', () => {
+  const m = openSingle(1440, 'm');
+  const mm = m.sent().length;
+  m.resize(2560);
+  eq(scaleMsgs(m.$('stage').contentWindow, mm).length, 0, '手机页缩放仍是 1，不发 { scale }');
+  ok(isCentered(m.$('stage'), boxOf(2560), 390), '手机页重新居中');
+  const n = openSingle(1440, 'n');
+  const s = n.$('stage');
+  let writes = 0;
+  let held = s.srcdoc;
+  Object.defineProperty(s, 'srcdoc', { get: () => held, set: (v) => { writes++; held = v; } });
+  n.resize(2560);
+  eq(writes, 0, '没写宽度的页面拉伸后 srcdoc 不被重新赋值');
+  ok(isFill(s), '仍铺满');
+});
+
+group('设计宽度：拉伸窗口，并排不重建格子', () => {
+  const a = openSide(2560, 'd');
+  const framesBefore = a.frames();
+  const cellsBefore = framesBefore.map(cellOf);
+  const gridBefore = a.$('sideGrid').children.slice();
+  const counters = framesBefore.map((f) => {
+    const c = { writes: 0, held: f.srcdoc };
+    Object.defineProperty(f, 'srcdoc', { get: () => c.held, set: (v) => { c.writes++; c.held = v; } });
+    return c;
+  });
+  const marks = framesBefore.map((f) => f.contentWindow.sent.length);
+  a.resize(1800);
+  const framesAfter = a.frames();
+  ok(framesAfter.length === 2 && framesAfter.every((f, i) => f === framesBefore[i]), 'iframe 还是原来那两个');
+  ok(framesAfter.every((f, i) => cellOf(f) === cellsBefore[i]), '格子元素没被替换');
+  ok(a.$('sideGrid').children.length === gridBefore.length && a.$('sideGrid').children.every((c, i) => c === gridBefore[i]), '#sideGrid 的子元素没被替换');
+  eq(counters.map((c) => c.writes), [0, 0], 'srcdoc 没被重新赋值');
+  const want = (1548 - 4 - 14) / 2 / 1280;
+  framesAfter.forEach((f, i) => {
+    approx(scaleOf(f), want, 0.001, `第 ${i + 1} 格新缩放`);
+    const msgs = scaleMsgs(f.contentWindow, marks[i]);
+    eq(msgs.length, 1, `第 ${i + 1} 格收到一条 { scale }`);
+    approx(msgs[0] ? msgs[0].scale : NaN, want, 0.001, `第 ${i + 1} 格消息里的缩放`);
+    ok(/缩到 60%/.test(norm(cellOf(f))), `第 ${i + 1} 格格子头写「缩到 60%」`);
+  });
+});
+
+group('设计宽度：拉伸窗口，并排里放得下的格和没写宽度的格', () => {
+  const m = openSide(2560, 'm');
+  const fm = m.frames();
+  const marks = fm.map((f) => f.contentWindow.sent.length);
+  m.resize(1800);
+  fm.forEach((f, i) => {
+    eq(scaleMsgs(f.contentWindow, marks[i]).length, 0, `手机页第 ${i + 1} 格缩放仍是 1，不发 { scale }`);
+    ok(isCentered(f, 765, 390), `手机页第 ${i + 1} 格在新格宽里居中`);
+    ok(/100%/.test(norm(cellOf(f))), `手机页第 ${i + 1} 格格子头仍写「100%」`);
+  });
+  const n = openSide(2560, 'n');
+  const fn = n.frames();
+  const marksN = fn.map((f) => f.contentWindow.sent.length);
+  n.resize(1800);
+  fn.forEach((f, i) => {
+    eq(f.style.width, '1548px', `无宽页第 ${i + 1} 格按新框宽排版`);
+    eq(scaleMsgs(f.contentWindow, marksN[i]).length, 1, `无宽页第 ${i + 1} 格收到 { scale }`);
+    ok(/缩到 49%/.test(norm(cellOf(f))), `无宽页第 ${i + 1} 格格子头写「缩到 49%」`);
+  });
+});
+
+group('设计宽度：框内脚本收到 { scale } 调整角标和标记框线宽', () => {
+  const html = '<p data-chg="add" data-note="NA">甲</p><p data-chg="mod" data-was="旧" data-note="NB">乙</p>';
+  const data = wData([wPage('d', '电脑页', { width: 1280, states: [{ id: 'x', name: '态', html }] })]);
+  const a = openSingle(1440, null, data);
+  const fr = richFrame(a.srcdoc());
+  const badges = () => fr.created.filter((e) => ['新增', '修改'].includes(String(e.textContent)));
+  ok(badges().length === 2, '框里有两个角标');
+  fr.receive({ scale: 0.5 });
+  ok(badges().every((b) => scaleOf(b) === 2 && b.style.transformOrigin === '0 0'), '收到 scale 0.5 后角标缩放为 2');
+  const dump = JSON.stringify([fr.root.style, ...fr.created.map((e) => [e.style, e.textContent]), ...fr.els.map((e) => e.style)]);
+  ok(/(^|[^\d.])4(\.0+)?px/.test(dump), '标记框线宽调成 4px（2px ÷ 0.5）');
+  eq(fr.errors.length, 0, '框内脚本不报错');
+  fr.receive({ scale: 1 });
+  ok(badges().every((b) => scaleOf(b) === 1), '收到 scale 1 后角标回到原尺寸');
+  fr.receive({ scale: 0.25 });
+  ok(badges().every((b) => scaleOf(b) === 4), '收到 scale 0.25 后角标缩放为 4');
+});
+const errData = () => wData([
+  wPage('b', '坏页', { width: 1280, states: [{ id: 'x', name: '态', html: '<p data-chg="change" data-note="n">x</p>' }] }),
+  wPage('d', '电脑页', { width: 1280 }),
+]);
+const isErrPage = (a, label) => {
+  const s = a.$('stage');
+  eq(a.txt('frameTitle'), '原型填写有误', `${label}：标题`);
+  ok(s.srcdoc.includes('原型填写有误，这不是正式页面'), `${label}：#stage 显示红字报错页`);
+  ok(isFill(s), `${label}：报错页铺满框，实际 width=${s.style.width} transform=${s.style.transform}`);
+  eq(dashedBoxes(a).length, 0, `${label}：没有居中虚线框样式`);
+};
+
+group('填写有误：写了 width 的页面报错后铺满框，拉伸不带缩放', () => {
+  const a = openSingle(1440, null, errData());
+  settle(a);
+  isErrPage(a, '报错');
+  const mark = a.sent().length;
+  a.resize(1800);
+  isErrPage(a, '拉伸后');
+  eq(scaleMsgs(a.$('stage').contentWindow, mark).length, 0, '不给 #stage 发 { scale }');
+});
+
+group('填写有误：从写了 width 的单个视图切到并排渲染出错的状态', () => {
+  const d = wData([wPage('d', '电脑页', { width: 1280, states: [
+    { id: 'ok', name: '正常', html: { a: '<p>OK_A</p>', b: '<p>OK_B</p>' } },
+    { id: 'bad', name: '缺方案', html: { a: '<p>only a</p>' } },
+  ] })]);
+  const a = openSingle(1440, null, d);
+  approx(scaleOf(a.$('stage')), boxOf(1440) / 1280, 0.001, '出错前按设计宽度缩小');
+  a.pick('statePick', 1);
+  eq(a.errors.length, 0, '单个视图只看当前方案，不报错');
+  sideToggleEl(a)?.click();
+  isErrPage(a, '并排渲染出错');
+  const mark = a.sent().length;
+  a.resize(1800);
+  isErrPage(a, '并排出错后拉伸');
+  eq(scaleMsgs(a.$('stage').contentWindow, mark).length, 0, '拉伸时不给 #stage 发 { scale }');
+});
+
+group('填写有误：报错后切到正常的页面恢复，拉伸照常重算', () => {
+  const a = openSingle(1440, null, errData());
+  settle(a);
+  a.resize(1500);
+  a.pick('pagePick', 1);
+  const s = a.$('stage');
+  eq(s.style.width, '1280px', '恢复后按设计宽度排版');
+  approx(scaleOf(s), boxOf(1500) / 1280, 0.001, '恢复后缩放');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异 · 缩到 98%', '恢复后标题');
+  const mark = a.sent().length;
+  a.resize(2560);
+  eq(scaleOf(s), 1, '拉伸后缩放重算为 1');
+  ok(isCentered(s, boxOf(2560), 1280), '拉伸后重新居中');
+  eq(a.txt('frameTitle'), '电脑页 · 有差异', '拉伸后标题更新');
+  eq(scaleMsgs(s.contentWindow, mark).length, 1, '拉伸后给 #stage 发 { scale }');
+
+  const d = wData([wPage('d', '电脑页', { width: 1280, states: [
+    { id: 'bad', name: '缺方案', html: { a: '<p>only a</p>' } },
+    { id: 'ok', name: '正常', html: { a: '<p>OK_A</p>', b: '<p>OK_B</p>' } },
+  ] })]);
+  const b = openSide(2560, null, d);
+  isErrPage(b, '并排缺方案');
+  b.pick('statePick', 1);
+  const frames = b.frames();
+  eq(frames.length, 2, '切到正常状态后恢复 2 格');
+  const marks = frames.map((f) => f.contentWindow.sent.length);
+  b.resize(1800);
+  ok(b.frames().length === 2 && b.frames().every((f, i) => f === frames[i]), '恢复后拉伸不重建格子');
+  frames.forEach((f, i) => eq(scaleMsgs(f.contentWindow, marks[i]).length, 1, `恢复后拉伸第 ${i + 1} 格收到 { scale }`));
+});
+
+group('设计宽度：拉伸窗口，滚动位置不变', () => {
+  [['单个视图', (w) => openSingle(w, 'd')], ['并排', (w) => openSide(w, 'd')]].forEach(([name, open]) => {
+    const a = open(2560);
+    const cells = cellsOf(a);
+    C(cells, 0).fr.scrollAt(1500);
+    pump(a, cells);
+    const before = cells.map((c) => [c.fr.lastScroll(), c.fr.scrolls.length]);
+    const marks = cells.map((c) => c.win.sent.length);
+    a.resize(1800);
+    pump(a, cells);
+    ok(a.frames().length === cells.length && a.frames().every((f, i) => f === cells[i].f), `${name}：拉伸后还是原来的 iframe`);
+    cells.forEach((c, i) => {
+      const extra = c.win.sent.slice(marks[i]);
+      ok(extra.every((m) => typeof m.scale === 'number' && !('scrollRatio' in m)), `${name}：第 ${i + 1} 框拉伸时只收到 { scale }，没有 scrollRatio`);
+      eq([c.fr.lastScroll(), c.fr.scrolls.length], before[i], `${name}：第 ${i + 1} 框滚动位置和滚动次数不变`);
+    });
+  });
+});
+const inAside = (e) => chainOf(e).some((n) => ['sideTitle', 'schemeCurrent', 'pagePick', 'statePick', 'stateLabel'].includes(n.id));
+const titlesOf = (a, text) => walkAll(a).filter((e) => norm(e) === text && !e.children.some((c) => norm(c) === text));
+const listBoxOf = (a, title, notes) => {
+  const t = titlesOf(a, title)[0];
+  return t && chainOf(t).find((n) => notes.every((s) => norm(n).includes(s)));
+};
+const heightOfList = (box, other) => {
+  const stop = chainOf(box).find((n) => n !== box && other && norm(n).includes(norm(other)));
+  const chain = chainOf(box).slice(0, stop ? chainOf(box).indexOf(stop) : undefined);
+  const h = chain.map((n) => n.style.height || n.style.minHeight).find((v) => pxOf(v) > 0);
+  return h;
+};
+const bulk = (n, tag) => Array.from({ length: n }, (_, i) => `<p data-chg="add" data-note="${tag}块${i + 1}">x</p>`).join('');
+const mk2Chg = (extra) => {
+  const d = mkSide(SIDE3.slice(0, 2));
+  d.pages[0].states[2].html = { a: '<p>SIDE_A</p>' + bulk(2, 'A'), b: '<p>SIDE_B</p>' + bulk(5, 'B') };
+  if (extra) d.pages[0].states.push(extra);
+  return d;
+};
+
+group('改动列表在框下面：左栏没有改动列表', () => {
+  const aside = (/<aside[\s\S]*?<\/aside>/.exec(HTML) || [''])[0];
+  ok(!aside.includes('id="changeList"'), '<aside> 里没有 id="changeList"');
+  ok(!aside.includes('本次改动'), '<aside> 里没有「本次改动」');
+  const at = (s) => HTML.indexOf(s);
+  ok(at('id="changeList"') > at('id="stage"') && at('id="changeList"') < at('</main>'), '#changeList 在 #stage 后面、<main> 里面');
+  const a = load(chgData());
+  settle(a);
+  eq(walkAll(a).filter((e) => inAside(e) && /本次改动|chg-/.test(norm(e) + String(e.className || ''))).length, 0, '运行时左栏里没有改动标题和条目');
+  ok(titlesOf(a, '本次改动 3 处').length === 1 && !inAside(titlesOf(a, '本次改动 3 处')[0]), '标题「本次改动 3 处」只有一个，不在左栏');
+  ok(chainOf(titlesOf(a, '本次改动 3 处')[0] || a.$('stage')).includes(a.$('changeList')), '标题在 #changeList 里');
+});
+
+group('改动列表在框下面：填写区说明', () => {
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  ['在框下面列出改动', '框下面的改动列表显示这句话'].forEach((p) => ok(fill.includes(p), `含「${p}」`));
+  ['在左栏列出改动', '左栏改动列表'].forEach((p) => ok(!fill.includes(p), `不含「${p}」`));
+});
+
+group('改动列表在框下面：单个视图无改动只占一行、整页新增', () => {
+  const a = load(chgData());
+  a.pick('statePick', 1);
+  settle(a);
+  eq(norm(a.$('changeList')), '这个状态没有改动', '列表只有一行「这个状态没有改动」');
+  eq(titlesOf(a, '本次改动 0 处').length, 0, '没有标题');
+  a.pick('pagePick', 1);
+  settle(a);
+  eq(norm(a.$('changeList')).replace(/\s+/g, ''), '本次改动1处新增整页新增', '整页新增：标题加一条「新增 整页新增」');
+  ok(!canClick(entryEl(a, '整页新增')), '这一条不可点');
+});
+
+
+group('改动列表和页面同时出现：单个视图加载时就列出', () => {
+  const a = load(chgData());
+  const list = () => norm(a.$('changeList'));
+  a.pick('statePick', 0);
+  const early = list();
+  ok(early.includes('本次改动 3 处'), `框里页面还没报告时已有标题，实际 ${early}`);
+  ['导出按钮', '保存按钮改色', '打印按钮'].forEach((n) => ok(early.includes(n), `框里页面还没报告时已列出「${n}」`));
+  ok(early.indexOf('导出按钮') < early.indexOf('保存按钮改色') && early.indexOf('保存按钮改色') < early.indexOf('打印按钮'), '条目顺序和页面里一致');
+  const fr = settle(a);
+  eq(list(), early, '框里页面报告到了且相同：列表不变');
+  const rep = fr.posts.find((m) => Array.isArray(m.changes));
+  a.send({ ...rep, changes: [...rep.changes, { id: 3, kind: 'add', note: '脚本另加的块' }] });
+  ok(list().includes('本次改动 4 处') && list().includes('脚本另加的块'), `报告里多出条目：列表按报告更新，实际 ${list()}`);
+
+  a.pick('statePick', 2);
+  ok(list().includes('本次改动 2 处') && list().includes('筛选栏') && list().includes('标题文字'), `切状态时就列出，实际 ${list()}`);
+  a.pick('pagePick', 2);
+  ok(list().includes('本次改动 2 处') && list().includes('提示那句话') && list().includes('旧提示行'), `切页面时就列出（终端页），实际 ${list()}`);
+  a.pick('pagePick', 0);
+  a.pick('statePick', 1);
+  eq(list(), '这个状态没有改动', '没有改动的状态规则不变');
+  a.pick('schemePick', 1);
+  a.pick('statePick', 0);
+  ok(list().includes('本次改动 3 处'), `切方案时就列出，实际 ${list()}`);
+});
+
+group('改动列表和页面同时出现：并排每格加载时就列出', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  const text = () => walkAll(a).map(norm).join('\n');
+  const early = text();
+  ok(early.includes('本次改动 2 处') && early.includes('A块一') && early.includes('A块二'), '方案 A 格：框里页面还没报告时已列出 2 条');
+  ok(early.includes('本次改动 1 处') && early.includes('B块一'), '方案 B 格：已列出 1 条');
+  const before = a.frames().map((f) => f.srcdoc.length);
+  ok(before.length === 3, '仍是 3 格');
+  const cells = pump(a, a.frames().map((f) => startCell(f)));
+  eq(cells.length, 3, '框里页面加载并报告后仍是 3 格');
+  ok(text() === early, '报告到了且相同：各格列表不变');
+});
+
+group('改动列表和页面同时出现：先列出的和浏览器解析后的结果一致', () => {
+  const html = [
+    '<p data-chg="add" data-note="A&mdash;B">甲</p>',
+    '<p data-chg="add" data-note="C&nbsp;D">乙</p>',
+    '<p data-chg="add" data-note="E&#x27;F">丙</p>',
+    '<p data-chg="add" data-note="G&apos;H">丁</p>',
+    '<!-- <p data-chg="add" data-note="注释里的"></p> -->',
+    "<p data-chg='mod' data-was='旧' data-note='单引号写法'>戊</p>",
+    '<p data-chg=del data-note=无引号写法></p>',
+    '<p data-chg="add" data-note="第一个" data-note="第二个">己</p>',
+  ].join('');
+  const a = load(oneState(html));
+  const early = norm(a.$('changeList')).replace(/\s+/g, '');
+  const want = ['新增A—B', '新增C D', "新增E'F", "新增G'H", '修改单引号写法', '删除无引号写法', '新增第一个'];
+  const wantText = ('本次改动 7 处' + want.join('')).replace(/\s+/g, '');
+  ok(early === wantText, `框里页面还没报告时，列表和浏览器解析结果一致：预期 ${wantText}，实际 ${early}`);
+});
+
+group('改动列表在框下面：单个视图只列当前方案、页面、状态', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  a.pick('schemePick', 0);
+  pump(a, cellsOf(a));
+  const list = () => norm(a.$('changeList'));
+  ok(list().includes('本次改动 2 处') && list().includes('A块一') && list().includes('A块二') && !list().includes('B块一'), `方案 A：只列自己的 2 条，实际 ${list()}`);
+  a.pick('schemePick', 1);
+  pump(a, cellsOf(a));
+  ok(list().includes('本次改动 1 处') && list().includes('B块一') && !list().includes('A块'), `切到方案 B 后跟着换，实际 ${list()}`);
+  a.pick('statePick', 0);
+  pump(a, cellsOf(a));
+  eq(list(), '这个状态没有改动', '切到无改动的状态后跟着换');
+});
+
+const contentHeight = (root) => {
+  let h = 0;
+  const rec = (n) => n.children.forEach((c) => {
+    if (c.tagName === 'H3' || c.tagName === 'P') h += 22;
+    else if (c.tagName === 'BUTTON' || /(^|\s)chg-item(\s|$)/.test(String(c.className))) h += 28;
+    if (c.tagName !== 'BUTTON') rec(c);
+  });
+  rec(root);
+  return h;
+};
+const withContentHeights = (fn) => {
+  Object.defineProperty(El.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return contentHeight(this); },
+    set(v) { Object.defineProperty(this, 'scrollHeight', { value: v, writable: true, configurable: true }); },
+  });
+  try { fn(); } finally { delete El.prototype.scrollHeight; }
+};
+group('改动列表在框下面：并排每格下面各一条列表', () => {
+  withContentHeights(() => {
+    const a = loadRaw(mk2Chg());
+    a.pick('statePick', 2);
+    const cells = cellsOf(a);
+    eq(cells.length, 2, '2 格');
+    const A = listBoxOf(a, '本次改动 2 处', ['A块1', 'A块2']);
+    const B = listBoxOf(a, '本次改动 5 处', ['B块1', 'B块5']);
+    ok(!!A && !!B, '两格各有自己的标题「本次改动 2 处」「本次改动 5 处」');
+    ok(A && !/B块/.test(norm(A)), 'A 格列表不含方案 B 的条目');
+    ok(B && !/A块/.test(norm(B)), 'B 格列表不含方案 A 的条目');
+    ok(!/·\s*\d+\s*处/.test(listText(a)), '不出现「<短名> · N 处」分段行');
+    [[A, 0], [B, 1]].forEach(([box, i]) => {
+      const col = chainOf(cells[i].f).find((n) => box && norm(n).includes(norm(box)));
+      ok(!!col && !(i === 0 ? /B块/ : /A块/).test(norm(col)), `第 ${i + 1} 格的页面和它的列表在同一列里，不含另一格的列表`);
+    });
+    const hA = A && heightOfList(A, B);
+    const hB = B && heightOfList(B, A);
+    ok(hA !== undefined && hA === hB, `两条列表被设成同一个高度值，实际 ${hA} / ${hB}`);
+    if (A) entryEl(a, 'A块2')?.click();
+    ok(cells[0].win.sent.length > 0 && cells[0].win.sent.some((m) => typeof m.locate === 'number'), '点 A 格的条目：A 格收到定位消息');
+  });
+});
+
+group('改动列表在框下面：并排各方案相同只显示一份时只有一条列表', () => {
+  const a = loadRaw(mk2Chg({ id: 'sc', name: '共用', html: '<p data-chg="add" data-note="共用块">x</p>' }));
+  a.pick('statePick', 3);
+  pump(a, cellsOf(a));
+  eq(a.frames().length, 1, '只显示一份页面');
+  eq(titlesOf(a, '本次改动 1 处').length, 1, '只有一个标题');
+  eq(entryCount(a, '共用块'), 1, '条目只出现一次');
+  const b = loadRaw(mk2Chg());
+  b.pick('statePick', 1);
+  pump(b, cellsOf(b));
+  eq(entryCount(b, '这个状态没有改动'), 1, '没有改动时也只有一行说明');
+});
+
+group('改动列表：每条改动是一个小块，一行放多个', () => {
+  const long = '这是一句很长很长的改动描述，一直写到超过三百二十像素宽的小块放不下的地方为止，还要再多写几个字';
+  const a = load(oneState(`<p data-chg="add" data-note="短描述">x</p><p data-chg="mod" data-was="旧" data-note="${long}">y</p><p data-chg="del" data-note="删了它"></p>`));
+  settle(a);
+  const first = entryEl(a, '短描述');
+  const second = entryEl(a, long.slice(0, 10));
+  ok(first && second && first !== second, '每条改动一个小块');
+  ok(norm(first).includes('新增') && norm(first).includes('短描述'), '小块左边是类型标签、右边是描述');
+  const box = first && first.parent;
+  ok(box && box === second.parent && !norm(box).includes('本次改动'), '所有小块在同一个容器里，标题行不在容器里');
+  const boxDecls = box ? declsOf(box) : '';
+  ok(/flex-wrap\s*:\s*wrap/.test(boxDecls) || /display\s*:\s*grid/.test(boxDecls) || /display\s*:\s*inline/.test(boxDecls), `容器让小块一行放多个、放不下换行，实际 ${boxDecls}`);
+  const itemDecls = first ? declsOf(first) : '';
+  ok(/max-width\s*:\s*(320px|min\(\s*320px\s*,\s*100%\s*\))/.test(itemDecls), `小块最宽 320px（列表比 320 窄时占满一行），实际 ${itemDecls}`);
+  ok(!/(^|[;\s])width\s*:\s*100%/.test(itemDecls), '小块不是整行宽');
+  const descEl = (b, text) => chainDown(b).find((e) => norm(e) === text && !e.children.length) || null;
+  const chainDown = (e) => [e, ...e.children.flatMap(chainDown)];
+  const d = second ? descEl(second, long) : null;
+  const dDecls = d ? declsOf(d) : '';
+  ok(/text-overflow\s*:\s*ellipsis/.test(dDecls) && /white-space\s*:\s*nowrap/.test(dDecls) && /overflow\s*:\s*hidden/.test(dDecls), `描述单行、超出用省略号，实际 ${dDecls}`);
+  ok(second && chainDown(second).some((e) => e.getAttribute('title') === long), '鼠标停在小块上显示完整描述（title 属性）');
+  const heads = titlesOf(a, '本次改动 3 处');
+  ok(heads.length === 1, '第一行单独写「本次改动 3 处」');
+  flip(a);
+  const del = entryEl(a, '删了它');
+  ok(del && isDisabled(del), '标记关着时删除小块点了没有反应');
+  ok(rulesOf(SHELL_CSS).some((r) => r.parts.some((x) => /chg-item.*:disabled|:disabled/.test(x)) && /opacity\s*:/.test(r.body)), '删除小块半透明（disabled 样式带 opacity）');
+});
+
+group('改动列表在框下面：标记关着', () => {
+  const d = mk2Chg();
+  d.pages[0].states[2].html = {
+    a: '<p>SIDE_A</p><p data-chg="add" data-note="A新增">x</p><div data-chg="del" data-note="A删除"></div>',
+    b: '<p>SIDE_B</p><p data-chg="add" data-note="B新增一">x</p><p data-chg="mod" data-was="旧" data-note="B修改">y</p>',
+  };
+  const a = loadRaw(d);
+  a.pick('statePick', 2);
+  pump(a, cellsOf(a));
+  flip(a);
+  ok(isDisabled(entryEl(a, 'A删除')), '删除条目 disabled');
+  ok(canClick(entryEl(a, 'A新增')) && canClick(entryEl(a, 'B修改')), '新增、修改条目照常可点');
+  eq(entryCount(a, '标记关着，占位条不显示'), 1, '提示只出现一次');
+  const A = listBoxOf(a, '本次改动 2 处', ['A新增', 'A删除']);
+  ok(A && norm(A).includes('标记关着，占位条不显示'), '提示在含删除条目的那一格列表里');
+});
+
+group('改动列表在框下面：30 处改动时限高并在列表内滚动', () => {
+  const html = bulk(30, 'N');
+  const a = load(oneState(html));
+  settle(a);
+  const first = entryEl(a, 'N块1');
+  ok(!!first, '30 条都列出');
+  eq(walkAll(a).filter((e) => /^新增N块\d+$/.test(norm(e)) && canClick(e)).length, 30, '30 条都可点');
+  const chain = chainOf(first || a.$('stage'));
+  const upto = chain.slice(0, chain.indexOf(a.$('changeList')) + 1);
+  const decls = upto.map(declsOf).join(';');
+  ok(upto.length > 1 && /overflow(-y)?\s*:\s*(auto|scroll)/.test(decls), '列表可在内部上下滚动（overflow-y: auto）');
+  ok(/max-height\s*:[^;]*(25%|25vh|0?\.25)/.test(decls), '最高为区域高度的 25%（max-height）');
+});
+
+group('改动列表间距和空状态字号与确认的预览一致', () => {
+  const body = (sel) => rulesOf(SHELL_CSS).filter((r) => r.parts.includes(sel)).map((r) => r.body).join(';');
+  ok(/margin-top\s*:\s*8px/.test(body('#changeList')), '列表离框 8 像素');
+  ok(/margin\s*:\s*0 0 4px/.test(body('#changeList h3')), '标题离第一行小块 4 像素');
+  ok(/font-size\s*:\s*12px/.test(body('.chg-hint:only-child')), '「这个状态没有改动」字号 12 像素');
+});
+
+group('改动列表在框下面：有改动列表时设计宽度排版和缩放仍成立', () => {
+  const d = wData([wPage('d', '电脑页', { width: 1280, states: [{ id: 'x', name: '态', html: bulk(3, 'W') }] })]);
+  const a = openSingle(1440, null, d);
+  settle(a);
+  eq(a.$('stage').style.width, '1280px', '按设计宽度排版');
+  approx(scaleOf(a.$('stage')), boxOf(1440) / 1280, 0.001, '缩放');
+  a.resize(2560);
+  eq(scaleOf(a.$('stage')), 1, '拉伸后重算缩放');
+  eq(titlesOf(a, '本次改动 3 处').length, 1, '列表仍在');
+});
+const sideLists = (a) => {
+  const hints = titlesOf(a, '这个状态没有改动').map((h) => h.parent);
+  const A = listBoxOf(a, '本次改动 2 处', ['A块1']);
+  const B = listBoxOf(a, '本次改动 5 处', ['B块1']);
+  return { hints, A, B };
+};
+
+group('改动列表在框下面：并排同高等于条数最多那格的内容高度', () => {
+  withContentHeights(() => {
+    const a = loadRaw(mk2Chg(), null, 1440);
+    a.$('sideGrid').clientHeight = 2000;
+    a.pick('statePick', 2);
+    pump(a, cellsOf(a));
+    const { A, B } = sideLists(a);
+    ok(!!A && !!B, '两格列表都在');
+    eq([contentHeight(A), contentHeight(B)], [78, 162], '假内容高度：2 条 78、5 条 162');
+    eq([A && A.style.height, B && B.style.height], ['162px', '162px'], '两格列表高度都等于内容最多那格的 162px，没超上限');
+
+    const b = loadRaw(mk2Chg(), null, 1440);
+    b.$('sideGrid').clientHeight = 2000;
+    b.pick('statePick', 0);
+    pump(b, cellsOf(b));
+    const hints = titlesOf(b, '这个状态没有改动').map((h) => h.parent);
+    eq(hints.length, 2, '两格都没有改动：各一行说明');
+    eq(hints.map((l) => l.style.height), ['22px', '22px'], '两格都没有改动时高度就是内容高度 22px，不是更大的固定值');
+  });
+});
+
+group('改动列表在框下面：窗口高度变小后并排列表重新对齐到上限', () => {
+  withContentHeights(() => {
+    const a = loadRaw(mk2Chg(), null, 1440);
+    a.$('sideGrid').clientHeight = 2000;
+    a.pick('statePick', 2);
+    pump(a, cellsOf(a));
+    const before = sideLists(a);
+    eq([before.A.style.height, before.B.style.height], ['162px', '162px'], '区域高时都是 162px');
+    a.$('sideGrid').clientHeight = 400;
+    a.resize(1440);
+    const after = sideLists(a);
+    eq([after.A.style.height, after.B.style.height], ['100px', '100px'], '区域高度 400 → 上限 100px，两格都等于新的上限');
+    a.$('sideGrid').clientHeight = 2000;
+    a.resize(1440);
+    const back = sideLists(a);
+    eq([back.A.style.height, back.B.style.height], ['162px', '162px'], '区域变高后回到内容高度');
+  });
+});
+
+group('改动列表在框下面：报错页下面不留旧改动列表', () => {
+  const bad = { id: 'bad', name: '缺方案', html: { a: '<p>only a</p>' } };
+  const a = loadRaw(mk2Chg(bad));
+  a.pick('schemePick', 0);
+  a.pick('statePick', 2);
+  pump(a, cellsOf(a));
+  ok(norm(a.$('changeList')).includes('本次改动 2 处'), '出错前单个视图列表显示「本次改动 2 处」');
+  a.pick('statePick', 3);
+  sideToggleEl(a)?.click();
+  eq(a.txt('frameTitle'), '原型填写有误', '开并排后并排渲染出错：标题');
+  eq(norm(a.$('changeList')), '', '#changeList 为空');
+  ok(!has(a, '本次改动'), '没有「本次改动」');
+  eq(walkAll(a).filter((e) => canClick(e) && /^(新增|修改|删除)/.test(norm(e))).length, 0, '没有可点的改动条目');
+
+  const b = loadRaw(mk2Chg());
+  b.pick('schemePick', 0);
+  b.pick('statePick', 2);
+  pump(b, cellsOf(b));
+  ok(norm(b.$('changeList')).includes('本次改动 2 处'), '运行时报错前列表显示');
+  b.fireError('boom');
+  eq(b.txt('frameTitle'), '原型填写有误', '运行时报错：标题');
+  eq(norm(b.$('changeList')), '', '运行时报错：#changeList 为空');
+});
+const MASK_RECTS = {
+  导出按钮: { top: 300, left: 50, right: 250, bottom: 340 },
+  保存按钮改色: { top: 600, left: 80, right: 180, bottom: 620 },
+};
+const maskRectOf = (e) => (/^mk-mask-layer$/.test(String(e.className)) ? { top: -500, left: 30, right: 30, bottom: -500, width: 0, height: 0 }
+  : /^mk-layer$/.test(String(e.className)) ? { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }
+  : (e.attributes && MASK_RECTS[e.attributes['data-note']] ? boxAt(e.attributes['data-note'], MASK_RECTS[e.attributes['data-note']])(e) : null));
+const masksOf = (fr) => fr.created.filter((e) => /(^|\s)mk-mask(\s|$)/.test(String(e.className)) && !e.removed);
+const clockOf = (fr) => {
+  let now = 0;
+  const due = new Map();
+  const stamp = () => fr.timers.forEach((t) => { if (!due.has(t)) due.set(t, { at: now + t.ms, ran: false }); });
+  const to = (target) => {
+    for (;;) {
+      stamp();
+      const next = [...due.entries()].filter(([t, d]) => !d.ran && !t.cleared && d.at <= target).sort((x, y) => x[1].at - y[1].at)[0];
+      if (!next) break;
+      now = next[1].at;
+      next[1].ran = true;
+      next[0].fn();
+    }
+    now = target;
+    stamp();
+  };
+  const recv = (msg) => { fr.receive(msg); stamp(); };
+  return { to, recv };
+};
+const locateRun = (reducedMotion) => {
+  const a = load(chgData());
+  settle(a);
+  const fr = richFrame(a.srcdoc(), { rectOf: maskRectOf, reducedMotion });
+  const calls = [];
+  fr.els.forEach((e) => { e.scrollIntoView = (o) => calls.push({ note: e.attributes['data-note'], ...o }); });
+  return { a, fr, calls, clock: clockOf(fr) };
+};
+
+group('点改动盖遮罩：固定文案与 CSS', () => {
+  const css = styleOf(load(chgData()).srcdoc());
+  ['rgba(0, 0, 0, .6)', '120ms', '1300ms', '200ms'].forEach((p) => ok(HTML.includes(p), `外壳文本含「${p}」`));
+  ['mk-flash', 'rgba(99, 102, 241, .35)'].forEach((p) => ok(!HTML.includes(p), `外壳文本不含「${p}」`));
+  const maskRules = rulesOf(css).filter((r) => r.parts.some((x) => /\.mk-mask\b/.test(x)));
+  ok(maskRules.some((r) => /pointer-events:\s*none/.test(r.body)), '遮罩或遮罩层写了 pointer-events: none');
+  ok(maskRules.some((r) => /position:\s*fixed/.test(r.body)), '.mk-mask 是 position: fixed');
+  ok(/animation:[^;}]*120ms/.test(css), '遮罩有 120ms 淡入动画');
+  ok(/animation:[^;}]*(1300ms|1\.3s)/.test(css) || /(delay|animation)[^;}]*1300ms/.test(css), '1300ms 起淡出');
+  ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*\.mk-mask\s*\{[^}]*animation:\s*none/.test(css), '减少动态效果时遮罩 animation: none');
+});
+
+group('点改动盖遮罩：位置、不挡鼠标、没有紫色色块', () => {
+  const { fr, calls } = locateRun(false);
+  fr.receive({ locate: 0 });
+  eq(calls.map((c) => [c.note, c.behavior, c.block]), [['导出按钮', 'smooth', 'center']], '平滑滚动并竖直居中');
+  const masks = masksOf(fr);
+  eq(masks.length, 1, '遮罩层里恰好一个遮罩');
+  const m = masks[0];
+  ok(m && m.parent && /mk-mask-layer/.test(String(m.parent.className)), '遮罩在 .mk-mask-layer 里');
+  eq(m && [parseFloat(m.style.left), parseFloat(m.style.top), parseFloat(m.style.width), parseFloat(m.style.height)], [46, 296, 208, 48], '位置是目标矩形四周各外扩 4px');
+  const inlineNone = m && m.style.pointerEvents === 'none';
+  const layer = m && m.parent;
+  const cssNone = rulesOf(styleOf(load(chgData()).srcdoc())).some((r) => r.parts.some((x) => /\.mk-mask(-layer)?$/.test(x)) && /pointer-events:\s*none/.test(r.body));
+  ok(inlineNone || (layer && layer.style.pointerEvents === 'none') || cssNone, '遮罩不挡鼠标');
+  eq(fr.created.filter((e) => /99,\s*102,\s*241/.test(JSON.stringify(e.style)) || /mk-flash/.test(String(e.className))).length, 0, '没有紫色半透明色块和 mk-flash');
+  eq(fr.errors.length, 0, '框内脚本不报错');
+});
+
+group('点改动盖遮罩：时间（不减少动态效果）', () => {
+  const { fr, clock } = locateRun(false);
+  clock.recv({ locate: 0 });
+  eq(masksOf(fr).length, 1, '点击后遮罩存在');
+  clock.to(1499);
+  eq(masksOf(fr).length, 1, '1499ms 时遮罩还在（淡出 200ms 还没结束）');
+  clock.to(1500);
+  eq(masksOf(fr).length, 0, '1500ms 后遮罩元素不存在');
+});
+
+group('点改动盖遮罩：时间（减少动态效果）', () => {
+  const { fr, calls, clock } = locateRun(true);
+  clock.recv({ locate: 0 });
+  eq(calls.map((c) => c.behavior), ['instant'], '直接跳到目标位置，用 instant');
+  eq(masksOf(fr).length, 1, '遮罩直接出现');
+  clock.to(1299);
+  eq(masksOf(fr).length, 1, '1299ms 时遮罩还在');
+  clock.to(1300);
+  eq(masksOf(fr).length, 0, '1300ms 遮罩直接消失');
+});
+
+group('点改动盖遮罩：遮罩还在时再点另一条', () => {
+  const { fr, calls, clock } = locateRun(false);
+  clock.recv({ locate: 0 });
+  const first = masksOf(fr)[0];
+  clock.to(1000);
+  clock.recv({ locate: 1 });
+  eq(calls.map((c) => c.note), ['导出按钮', '保存按钮改色'], '两次滚动对应两个目标');
+  ok(first && first.removed === true, '旧遮罩立即去掉');
+  const masks = masksOf(fr);
+  eq(masks.length, 1, '遮罩层里仍只有一个遮罩');
+  eq(masks[0] && [parseFloat(masks[0].style.left), parseFloat(masks[0].style.top), parseFloat(masks[0].style.width), parseFloat(masks[0].style.height)], [76, 596, 108, 28], '对应第二个目标');
+  clock.to(1600);
+  eq(masksOf(fr).length, 1, '旧遮罩的计时不会去掉新遮罩（1600ms 时新遮罩还在）');
+  clock.to(2499);
+  eq(masksOf(fr).length, 1, '从第二次点击起算：2499ms 还在');
+  clock.to(2500);
+  eq(masksOf(fr).length, 0, '从第二次点击重新计时：2500ms 消失');
+});
+
+group('点改动盖遮罩：并排只盖所属方案那一格', () => {
+  const a = loadRaw(mkSide(SIDE3));
+  a.pick('statePick', 2);
+  const cells = cellsOf(a);
+  const marks = cells.map((c) => c.win.sent.length);
+  entryEl(a, 'A块二').click();
+  pump(a, cells);
+  const got = cells.map((c, i) => c.win.sent.slice(marks[i]).filter((m) => typeof m.locate === 'number').length);
+  eq(got, [1, 0, 0], '只有方案 A 那格的框收到 locate');
+  eq(cells.map((c) => masksOf(c.fr).length), [1, 0, 0], '只有方案 A 那格出现遮罩');
+  eq(walkAll(a).filter((e) => /mk-mask/.test(String(e.className))).length, 0, '外壳里没有遮罩元素，两格以外和外壳深色底不变暗');
+});
+group('点改动盖遮罩：遮罩按视口坐标摆放，页面内部滚动或窗口变化时重摆', () => {
+  const rects = { 导出按钮: { top: 300, left: 50, right: 250, bottom: 340 } };
+  const a = load(chgData());
+  settle(a);
+  const rectOf = (e) => (e.attributes && rects[e.attributes['data-note']] ? boxAt(e.attributes['data-note'], rects[e.attributes['data-note']])(e) : null) || maskRectOf(e);
+  const fr = richFrame(a.srcdoc(), { rectOf });
+  fr.receive({ locate: 0 });
+  const m = masksOf(fr)[0];
+  const pos = () => m && [parseFloat(m.style.left), parseFloat(m.style.top), parseFloat(m.style.width), parseFloat(m.style.height)];
+  eq(pos(), [46, 296, 208, 48], '遮罩层有偏移时仍按目标在视口里的位置减 4（不减遮罩层 rect）');
+  rects.导出按钮 = { top: 100, left: 60, right: 260, bottom: 150 };
+  fr.fire('scroll');
+  eq(pos(), [56, 96, 208, 58], '页面内部容器滚动后遮罩跟到新位置');
+  rects.导出按钮 = { top: 120, left: 20, right: 120, bottom: 160 };
+  fr.fire('resize');
+  eq(pos(), [16, 116, 108, 48], '窗口大小变化后遮罩重摆');
+  eq(fr.errors.length, 0, '框内脚本不报错');
+});
+
+group('点改动盖遮罩：遮罩去掉后不再响应滚动和窗口变化', () => {
+  const rects = { 导出按钮: { top: 300, left: 50, right: 250, bottom: 340 }, 保存按钮改色: { top: 600, left: 80, right: 180, bottom: 620 } };
+  const rectOf = (e) => (e.attributes && rects[e.attributes['data-note']] ? boxAt(e.attributes['data-note'], rects[e.attributes['data-note']])(e) : null) || maskRectOf(e);
+  const setup = () => {
+    const a = load(chgData());
+    settle(a);
+    const fr = richFrame(a.srcdoc(), { rectOf });
+    return { fr, clock: clockOf(fr) };
+  };
+  const total = (fr) => fr.created.filter((e) => /(^|\s)mk-mask(\s|$)/.test(String(e.className))).length;
+  const A = setup();
+  A.clock.recv({ locate: 0 });
+  const m = masksOf(A.fr)[0];
+  A.clock.to(1500);
+  const n = total(A.fr);
+  rects.导出按钮 = { top: 10, left: 10, right: 110, bottom: 60 };
+  A.fr.fire('scroll');
+  A.fr.fire('resize');
+  eq(masksOf(A.fr).length, 0, '1500ms 后滚动、窗口变化不会再出现遮罩');
+  eq(total(A.fr), n, '没有新建遮罩元素');
+  eq(m && [m.style.left, m.style.top], ['46px', '296px'], '已去掉的遮罩位置不再被改');
+
+  rects.导出按钮 = { top: 300, left: 50, right: 250, bottom: 340 };
+  const B = setup();
+  B.clock.recv({ locate: 0 });
+  const first = masksOf(B.fr)[0];
+  B.clock.recv({ locate: 1 });
+  const second = masksOf(B.fr)[0];
+  rects.导出按钮 = { top: 10, left: 10, right: 110, bottom: 60 };
+  rects.保存按钮改色 = { top: 500, left: 90, right: 190, bottom: 530 };
+  B.fr.fire('scroll');
+  eq(first && [first.style.left, first.style.top], ['46px', '296px'], '再点另一条后旧遮罩不再被重摆');
+  eq(second && [parseFloat(second.style.left), parseFloat(second.style.top)], [86, 496], '新遮罩按新目标重摆');
+  eq(masksOf(B.fr).length, 1, '仍只有一个遮罩');
+});
+
+const MARK_HTML = '<p data-chg="add" data-note="NA">甲</p><p data-chg="mod" data-was="旧" data-note="NB">乙</p>';
+const markWData = () => wData([wPage('d', '电脑页', { width: 1280, states: [{ id: 'x', name: '态', html: { a: MARK_HTML, b: MARK_HTML + '<p>乙方案多一段</p>' } }] })]);
+const lastScaleAfter = (win, from) => { const m = scaleMsgs(win, from); return m.length ? m[m.length - 1].scale : undefined; };
+
+group('框里页面加载途中缩放变了：单个视图就绪后按最新比例', () => {
+  const data = markWData();
+  const a = openSingle(1440, null, data);
+  const fr = richFrame(a.srcdoc());
+  const badges = () => fr.created.filter((e) => ['新增', '修改'].includes(String(e.textContent)));
+  const want = scaleOf(openSingle(1000, null, data).$('stage'));
+  a.resize(1000);
+  const mark = a.sent().length;
+  fr.posts.forEach((m) => a.send(m));
+  const got = lastScaleAfter(a.$('stage').contentWindow, mark);
+  approx(got === undefined ? NaN : got, want, 0.002, '页面报告就绪后外壳把最新比例发给这个框');
+  a.sent().slice(mark).forEach((m) => fr.receive(m));
+  ok(badges().length === 2 && badges().every((b) => Math.abs(scaleOf(b) - 1 / want) <= 0.02), `角标按最新比例放大，预期约 ${1 / want}，实际 ${badges().map(scaleOf)}`);
+});
+
+group('框里页面加载途中缩放变了：并排各格就绪后按最新比例', () => {
+  const data = markWData();
+  const a = openSide(1440, null, data);
+  const cells = a.frames().map((f) => startCell(f));
+  const want = scaleOf(openSide(2000, null, data).frames()[0]);
+  a.resize(2000);
+  cells.forEach((c) => {
+    const mark = c.win.sent.length;
+    while (c.posted < c.fr.posts.length) a.sendFrom(c.win, c.fr.posts[c.posted++]);
+    const got = lastScaleAfter(c.win, mark);
+    approx(got === undefined ? NaN : got, want, 0.002, `第 ${cells.indexOf(c) + 1} 格就绪后收到最新比例`);
+    c.win.sent.slice(mark).forEach((m) => c.fr.receive(m));
+    const bs = c.fr.created.filter((e) => ['新增', '修改'].includes(String(e.textContent)));
+    ok(bs.length === 2 && bs.every((b) => Math.abs(scaleOf(b) - 1 / want) <= 0.02), `第 ${cells.indexOf(c) + 1} 格角标按最新比例放大`);
+  });
+});
+
+group('报错页之后旧页面晚到的改动报告不被接收', () => {
+  const lateOf = (fr) => fr.posts.find((m) => Array.isArray(m.changes));
+  const clean = (a, label) => {
+    eq(norm(a.$('changeList')), '', `${label}：改动列表保持为空`);
+    ok(!has(a, '本次改动'), `${label}：没有「本次改动」`);
+  };
+  const a = load(chgData());
+  const old = richFrame(a.srcdoc());
+  const late = lateOf(old);
+  ok(!!late, '旧框有改动报告');
+  a.fireError('boom');
+  eq(a.txt('frameTitle'), '原型填写有误', '运行时报错进入报错页');
+  a.send(late);
+  clean(a, '运行时报错后晚到的报告');
+  flip(a);
+  clean(a, '再点「标出改动」开关');
+
+  const bad = chgData({ pages: [{ id: 'p1', name: '页', states: [
+    { id: 'ok', name: '好', html: CHG_ALL },
+    { id: 'bad', name: '坏', html: '<p data-chg="change" data-note="n">x</p>' },
+  ] }] });
+  const b = load(bad);
+  const oldB = richFrame(b.srcdoc());
+  const lateB = lateOf(oldB);
+  b.pick('statePick', 1);
+  const badFrame = richFrame(b.srcdoc());
+  const markError = badFrame.posts.find((m) => typeof m.markError === 'string');
+  ok(!!markError, '坏状态的框报告了填写有误');
+  b.send(markError);
+  ok(b.broken(), '进入报错页');
+  b.send(lateB);
+  clean(b, '框报错后晚到的旧报告');
+  flip(b);
+  clean(b, '框报错后点「标出改动」开关');
+});
+
+group('列表在框里页面就绪前就可点：就绪后补发定位', () => {
+  const a = load(chgData());
+  const calls = [];
+  const fr = richFrame(a.srcdoc(), { rectOf: maskRectOf });
+  fr.els.forEach((e) => { e.scrollIntoView = () => calls.push(e.attributes['data-note']); });
+  ok(canClick(entryEl(a, '导出按钮')), '框里页面还没报告时小块已可点');
+  entryEl(a, '导出按钮').click();
+  const mark = a.sent().length;
+  fr.posts.forEach((m) => a.send(m));
+  const locs = a.sent().slice(mark).filter((m) => typeof m.locate === 'number');
+  eq(locs.map((m) => m.locate), [0], '页面就绪后外壳把这次定位发过去');
+  locs.forEach((m) => fr.receive(m));
+  eq(calls, ['导出按钮'], '页面滚到那处改动');
+  eq(masksOf(fr).length, 1, '出遮罩');
+
+  const b = load(chgData());
+  const frB = richFrame(b.srcdoc(), { rectOf: maskRectOf });
+  const markB = b.sent().length;
+  frB.posts.forEach((m) => b.send(m));
+  eq(b.sent().slice(markB).filter((m) => typeof m.locate === 'number').length, 0, '没点就不发定位');
+
+  const c = loadRaw(mkSide(SIDE3));
+  c.pick('statePick', 2);
+  const cells = c.frames().map((f) => startCell(f));
+  entryEl(c, 'A块二').click();
+  const marks = cells.map((x) => x.win.sent.length);
+  cells.forEach((x) => { while (x.posted < x.fr.posts.length) c.sendFrom(x.win, x.fr.posts[x.posted++]); });
+  eq(cells.map((x, i) => x.win.sent.slice(marks[i]).filter((m) => typeof m.locate === 'number').length), [1, 0, 0], '并排：只有被点的那一格就绪后收到定位');
+});
+
+const insetOfBadge = (p) => {
+  const raw = p.badge.style.clipPath || p.badge.style['clip-path'] || '';
+  const m = /inset\(\s*(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s*\)/.exec(raw);
+  return m ? m.slice(1).map(Number) : null;
+};
+
+group('角标在内外两层滚动区里：外层可见范围也算', () => {
+  const p = scrollPage({ outer: true, off: 100 });
+  ok(!p.invisible(), '元素在两层可见范围里：角标显示');
+  p.outerScrollTo(200);
+  ok(p.clipped(), '外层滚动把元素滚出外层可见范围（内层仍看得见）：角标收起或被裁掉');
+  const below = scrollPage({ outer: true, off: 330 });
+  ok(below.clipped(), '元素在外层可见范围下方（内层仍看得见）：角标收起或被裁掉');
+  const tip = scrollPage({ outer: true, kind: 'mod', off: 100, outerRight: 600, nodeLeft: 560 });
+  (tip.badge.listeners.mouseenter || []).forEach((f) => f({ type: 'mouseenter', target: tip.badge }));
+  ok(String(tip.tip.className).split(/\s+/).includes('mk-left'), `提示按内外两层可见范围的交集（右边 600）摆放，右边放不下放左边，实际 ${tip.tip.className}`);
+});
+
+group('祖先只在一个方向裁剪：另一个方向不裁', () => {
+  const noVertical = (p) => { const i = insetOfBadge(p); return !i || (i[0] <= 0 && i[2] <= 0); };
+  const noHorizontal = (p) => { const i = insetOfBadge(p); return !i || (i[1] <= 0 && i[3] <= 0); };
+  const below = scrollPage({ ox: 'clip', oy: 'visible', sh: 600, off: 1500 });
+  ok(!below.invisible() && noVertical(below), 'overflow-x: clip：元素超出底部，角标照常显示、纵向不裁');
+  const right = scrollPage({ ox: 'clip', oy: 'visible', sh: 600, nodeLeft: 850 });
+  ok(right.clipped(), 'overflow-x: clip：元素超出右边，角标按右边裁掉');
+  const left = scrollPage({ ox: 'clip', oy: 'visible', sh: 600, nodeLeft: 190 });
+  const li = insetOfBadge(left);
+  ok(li && Math.abs(li[3] - 12) <= 2 && li[0] <= 0 && li[2] <= 0, `overflow-x: clip：角标左半截超出左边（200）只裁左边，实际 ${JSON.stringify(li)}`);
+  const sideOut = scrollPage({ ox: 'visible', oy: 'clip', sh: 600, nodeLeft: 850 });
+  ok(!sideOut.invisible() && noHorizontal(sideOut), 'overflow-y: clip：元素超出右边，角标照常显示、横向不裁');
+  const downOut = scrollPage({ ox: 'visible', oy: 'clip', sh: 600, off: 1500 });
+  ok(downOut.clipped(), 'overflow-y: clip：元素超出底部，角标按底边裁掉');
+});
+
+group('框里页面的 body 带偏移：遮罩和角标仍对齐元素', () => {
+  const run = (shift, label) => {
+    const rects = { 导出按钮: { top: 300, left: 50, right: 250, bottom: 340 } };
+    const rectOf = (e) => {
+      const cls = String(e.className);
+      if (cls === 'mk-layer' || cls === 'mk-mask-layer') return { top: shift.y, left: shift.x, right: shift.x, bottom: shift.y, width: 0, height: 0 };
+      if (/(^|\s)mk-mask(\s|$)/.test(cls)) {
+        const l = (parseFloat(e.style.left) || 0) + shift.x;
+        const t = (parseFloat(e.style.top) || 0) + shift.y;
+        const w = parseFloat(e.style.width) || 0;
+        const h = parseFloat(e.style.height) || 0;
+        return { top: t, left: l, right: l + w, bottom: t + h, width: w, height: h };
+      }
+      if (e.attributes && rects[e.attributes['data-note']]) return boxAt(e.attributes['data-note'], rects[e.attributes['data-note']])(e);
+      if (String(e.textContent) === '新增') {
+        const l = (parseFloat(e.style.left) || 0) + shift.x;
+        const t = (parseFloat(e.style.top) || 0) + shift.y;
+        return { top: t, left: l, right: l + 40, bottom: t + 18, width: 40, height: 18 };
+      }
+      return null;
+    };
+    const computedOf = (el) => (el.tagName === 'BODY' ? Object.assign({ transform: shift.transform || 'none', willChange: shift.willChange || 'auto', position: 'static', display: 'block' }, shift.css) : {});
+    const a = load(chgData());
+    settle(a);
+    const fr = richFrame(a.srcdoc(), { rectOf, computedOf });
+    const badge = fr.created.find((e) => String(e.textContent) === '新增');
+    const bl = shift.x + parseFloat(badge.style.left);
+    const bt = shift.y + parseFloat(badge.style.top);
+    ok(Math.abs(bl - 48) <= 2 && bt + 18 <= 300, `${label}：角标贴在元素左上角外面，实际 (${bl}, ${bt})`);
+    fr.receive({ locate: 0 });
+    const m = masksOf(fr)[0];
+    const got = m && [shift.x + parseFloat(m.style.left), shift.y + parseFloat(m.style.top), parseFloat(m.style.width), parseFloat(m.style.height)];
+    eq(got, [46, 296, 208, 48], `${label}：遮罩挖空的位置和目标元素对齐`);
+  };
+  run({ x: 40, y: 0, transform: 'matrix(1, 0, 0, 1, 40, 0)', willChange: 'auto' }, 'body translateX(40px)');
+  run({ x: 0, y: -200, transform: 'none', willChange: 'transform' }, 'body will-change: transform 且页面已滚 200');
+  run({ x: 30, y: -150, css: { filter: 'blur(0px)' } }, 'body filter: blur(0)');
+  run({ x: 30, y: -150, css: { perspective: '100px' } }, 'body perspective: 100px');
+  run({ x: 30, y: -150, css: { contain: 'paint' } }, 'body contain: paint');
+});
+
+group('每次滚动重摆角标：先读完再统一写，同一帧多次滚动只摆一次', () => {
+  const p = scrollPage({ count: 3, off: 300 });
+  const log = [];
+  [...p.fr.created, ...p.fr.els, p.scroller].forEach((e) => {
+    const g = e.getBoundingClientRect;
+    e.getBoundingClientRect = (...args) => { log.push({ k: 'r' }); return g(...args); };
+    e.style = new Proxy(e.style, { set(t, key, v) { log.push({ k: 'w', key, el: e }); t[key] = v; return true; } });
+  });
+  [30, 60, 90].forEach((y) => { p.S.scrollTop = y; p.fr.scrollInside(p.scroller, y); });
+  p.fr.flushFrames();
+  const firstWrite = log.findIndex((x) => x.k === 'w');
+  ok(firstWrite >= 0, '滚动后角标被重新摆放（有样式写入）');
+  ok(firstWrite >= 0 && !log.slice(firstWrite).some((x) => x.k === 'r'), '一次摆放里写了样式之后没有再读位置');
+  const badges = p.badges();
+  eq(badges.length, 3, '三个角标');
+  eq(badges.map((b) => log.filter((x) => x.k === 'w' && x.key === 'top' && x.el === b).length), [1, 1, 1], '同一帧里三次滚动，每个角标只摆一次');
+  eq(badges.map((b) => Math.round(parseFloat(b.style.top))), [250, 310, 370], '摆放结果按最后一次滚动的位置');
+});
+
+group('标记关着加载、打开开关后一次滚到底：角标贴在元素左上角外面', () => {
+  const p = scrollPage({ off: 1500, marksOff: true, measureCollapsed: true });
+  p.fr.receive({ marks: false });
+  p.scrollTo(100);
+  p.S.shift = 10;
+  p.fr.resize();
+  p.fr.flushFrames();
+  p.S.shift = 0;
+  ok(p.collapsed(), '前提：关着时元素在可见范围外，角标被写成 display:none');
+  p.fr.receive({ marks: true });
+  p.fr.flushFrames();
+  p.scrollTo(1200);
+  const nodeTop = p.S.top + p.S.off - 1200;
+  const at = p.at();
+  ok(at.top + 18 <= nodeTop - 2 + 1, `角标下边在元素上边往上 2px（按真实高度 18 算），元素上边 ${nodeTop}，角标顶 ${at.top}、底 ${at.top + 18}`);
+  ok(!p.collapsed(), '元素滚进可见范围后角标显示');
+  near2({ left: at.left }, { left: 298 }, '角标左边对齐元素');
 });
 console.log('RESULT ' + pass + ' ' + fail);
 JSEOF
