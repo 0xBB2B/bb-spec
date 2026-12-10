@@ -67,7 +67,7 @@
 `list.json` 不存在时生成。
 
 1. 收集材料：
-   - PRD：运行 `${CLAUDE_PLUGIN_ROOT}/scripts/branch-prds.sh <基线>`；多仓库工作区对每个代码仓库各跑一次 `branch-prds.sh <这个仓库的基线> <仓库目录>`，结果合并去重。`new=` 和 `merged=` 行的目录都读（在 `prd_dir` 下），读 OVERVIEW 和全部子文档。一个都没有时出题材料写"没有 PRD"。
+   - PRD：运行 `${CLAUDE_PLUGIN_ROOT}/scripts/branch-prds.sh <基线>`；多仓库工作区对每个代码仓库各跑一次 `branch-prds.sh <这个仓库的基线> <仓库目录>`，结果合并去重。`new=` 和 `merged=` 行的目录都读（在 `prd_dir` 下），读 OVERVIEW 和全部子文档；目录里有 TECH.md 时也读，它记的是技术决策，不是子需求。一个都没有时出题材料写"没有 PRD"。
    - 代码改动：`git diff --stat <基线>...HEAD` 和 `git diff <基线>...HEAD`；多仓库工作区对每个代码仓库各跑一次。
    - commit 正文：`git log <基线>..HEAD --format='%h %s%n%b'`。
    - 不读 plan，也不从 git 历史里取回 plan。plan 只是"打算怎么做"，代码可能偏离它。

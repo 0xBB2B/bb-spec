@@ -33,14 +33,15 @@ inputs:
 ## 指令
 
 1. 运行 `git -C {repo_path} log {base_branch}..HEAD --oneline` 与 `git -C {repo_path} diff {base_branch}...HEAD --stat`，再按文件查看 diff（重点审生产代码，测试抽查）
-2. 读取 {agents_md} 的「项目约束」节，以及 {prd_dirs} 下每个目录的 OVERVIEW 与全部子文档（约束与验收）；两者同级
+2. 读取 {agents_md} 的「项目约束」节，以及 {prd_dirs} 下每个目录的 OVERVIEW 与全部子文档（约束与验收）；两者同级；目录里的 TECH.md 是技术决策，不是子文档，不按第 4 条逐条找实现
 3. 逐条比对改动与项目约束、PRD 约束：以规范为准，不以习惯为准
 4. **逐条查有没有做**：对 {prd_dirs} 下每条约束与验收，找对应的实现（在本分支代码里找，可以在 diff 之外，现有代码已满足也算）和测试（在 diff 里找）。两样都找不到 = 未实现 = 违规，`file:line` 写 PRD 子文档里这条约束所在的行；找到实现、找不到测试 = 测试缺口，写进报告「测试缺口」一节，不计入违规，不影响 PASS|FAIL
 5. **按改动说明核对**：{change_notes} 里写了"改前 / 改后 / 为什么"的 commit，改后行为就是这次的期望行为，diff 和它不符 → 违规。再读 {merged_prd_dirs} 下的 OVERVIEW 与子文档，只看本分支 diff 改到的行为：
    - 偏离已合并 PRD，改动说明写了原因 → 不算违规（已合并 PRD 冻结不改，偏离是预期内的）
    - 偏离已合并 PRD，改动说明没提 → 违规（悄悄改了别的行为），`file:line` 指向代码
    - 基线上就已偏离、本分支没改到 → 不管
-6. 规范来源**仅限** {agents_md}「项目约束」节与 {prd_dirs}、{change_notes}、{merged_prd_dirs} 下内容，禁止引入外部最佳实践；规范未覆盖的问题最多写进备注，不计入违规
+6. **核对新技术**：本分支 diff 在依赖文件和配置文件（如 `go.mod`、`package.json`、`Dockerfile`、`compose.yaml`、`.github/workflows/*`）里引入的新技术（判定按 version-policy：项目里原来没有的外部东西），都应在 {prd_dirs} 下某个 TECH.md 里定下；不在的 → 违规，`file:line` 指向依赖文件里那一行。{prd_dirs} 为空时跳过这一项
+7. 规范来源**仅限** {agents_md}「项目约束」节与 {prd_dirs}、{change_notes}、{merged_prd_dirs} 下内容，禁止引入外部最佳实践；规范未覆盖的问题最多写进备注，不计入违规
 
 ## 产出报告
 
