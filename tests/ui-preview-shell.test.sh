@@ -3413,6 +3413,13 @@ group('改动列表在框下面：30 处改动时限高并在列表内滚动', (
   ok(/max-height\s*:[^;]*(25%|25vh|0?\.25)/.test(decls), '最高为区域高度的 25%（max-height）');
 });
 
+group('改动列表间距和空状态字号与确认的预览一致', () => {
+  const body = (sel) => rulesOf(SHELL_CSS).filter((r) => r.parts.includes(sel)).map((r) => r.body).join(';');
+  ok(/margin-top\s*:\s*8px/.test(body('#changeList')), '列表离框 8 像素');
+  ok(/margin\s*:\s*0 0 4px/.test(body('#changeList h3')), '标题离第一行小块 4 像素');
+  ok(/font-size\s*:\s*12px/.test(body('.chg-hint:only-child')), '「这个状态没有改动」字号 12 像素');
+});
+
 group('改动列表在框下面：有改动列表时设计宽度排版和缩放仍成立', () => {
   const d = wData([wPage('d', '电脑页', { width: 1280, states: [{ id: 'x', name: '态', html: bulk(3, 'W') }] })]);
   const a = openSingle(1440, null, d);
