@@ -260,7 +260,7 @@ line_has du-原则1 "$DU" '1. 代码是事实，文档追平代码' 'DESIGN.md �
 line_has du-C类 "$DU" '| C | `code-violation`' '不按 A 类改成代码的样子' '任何和代码不一致的地方都归 C 类'
 line_has du-核对 "$DU" '- DESIGN.md 核对：' '文件:行号' 'DESIGN.md 里的值'
 if grep -qE '^4b\.' "$DU" 2>/dev/null; then fail "doc-update 不应有行首 4b. 这种渲染不成列表的编号"; else pass; fi
-line_has 审查员第6条 "$RVW" '**DESIGN.md 对照**（设计规范不为空时）' 'file:line' '算作需要修的问题'
+line_has 审查员第6条 "$RVW" '6. DESIGN.md 对照（设计规范不为空时）：' 'file:line' '算作需要修的问题'
 line_has 审查员总结 "$RVW" 'PRD 合规 N/M 条' '设计规范为空时省略这一项'
 in_text impl-engineer '计划或测试要求的样式值不在 DESIGN.md 里' "$(cat "$IMPL" 2>/dev/null)"
 R3A="$(file_section "$REV" '#### 3a.' '^#### ' | awk '/^3\. /{on=1; print; next} on && /^[0-9]+\. /{exit} on{print}')"; R3B="$(file_section "$REV" '#### 3b.' '^#### ')"

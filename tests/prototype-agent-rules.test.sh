@@ -42,6 +42,7 @@ hasall '这一轮改了什么' '依据' '假数据和假操作' '可能不准' '
 echo "[等答复]"
 hasall '拿到主对话转来的用户答复之后才做' '新建 DESIGN.md' '修改 DESIGN.md' '不达标项' \
   '加不加进 DESIGN.md' '选哪个' '要不要把项目跑起来' '完整命令' '用不用现有的服务'
+hasall '用户不接受某条修改建议 → 在草稿「无障碍」一节的「例外」表记下哪一项、实际值、用户确认的日期'
 
 echo "[接着改]"
 hasall '原型文件已存在，接着改' '只改用户提到的地方' '其他内容保持原样'
@@ -78,7 +79,7 @@ echo "[搬来的做法：终端原型]"
 hasall 'DESIGN.md「终端界面」' '实际运行命令看输出' 'terminalCss' '外壳默认终端配色只在项目没有命令行输出代码时使用'
 
 echo "[外壳与模板]"
-hasall 'PROTOTYPE-START' 'PROTOTYPE-END' '外壳一律不改' '框里禁止放说明或切换控件' \
+hasall 'PROTOTYPE-START' 'PROTOTYPE-END' '外壳不得改' '框里不得放说明或切换控件' \
   '{templates_dir}/ui-preview-shell.html' '{templates_dir}/DESIGN.md'
 
 section() {
@@ -136,7 +137,7 @@ hasall '每一处本次改动' '整页都是新加的页面在页面上写 `isNe
 STEP7="$(section '## 出原型' | grep -E '^7\. ' || true)"
 STEP10="$(section '## 出原型' | grep -E '^10\. ' || true)"
 if printf '%s\n' "$STEP7" | grep -F -- '本轮' >/dev/null; then fail "「出原型」第 7 步不应含：本轮"; else pass; fi
-for t in '对照现在产品重新核对' '改回和现在产品一样的地方去掉声明' \
+for t in '对照现在产品重新核对' \
   '修改的「原来」始终写现在产品里的样子' '页面上都要有对应的改动声明'; do
   if printf '%s\n' "$STEP10" | grep -F -- "$t" >/dev/null; then pass; else fail "「出原型」第 10 步应含：${t}"; fi
 done
@@ -145,11 +146,10 @@ lacks '上一版的样子'
 
 echo "[改动标记：对比与确认清单]"
 if section '## 对比' | grep -F -- '改动标记和删除占位条也不参与对比' >/dev/null; then pass; else fail "「## 对比」一节应含：改动标记和删除占位条也不参与对比"; fi
-if section '## 对比' | grep -F -- '不存在算一致，存在算不一致' >/dev/null; then pass; else fail "「## 对比」一节应含：不存在算一致，存在算不一致"; fi
 if section '## 确认内容清单' | grep -F -- '不写成产品要做的功能' >/dev/null; then pass; else fail "「## 确认内容清单」一节应含：不写成产品要做的功能"; fi
 
 echo "[设计宽度与改动列表位置]"
-hasall '设计宽度 `width`' '宽度固定或有最大宽度' '会随窗口变宽而铺满' '不写设计宽度' '手机页 390' \
+hasall '设计宽度 `width`' '手机页 390' \
   '缩放由外壳负责' '不得在页面里写按窗口宽度放大或缩小页面的脚本'
 lacks '电脑页 1280'
 if section '## 对比' | grep -F -- '框下面（并排时每格下面）的改动列表不参与对比' >/dev/null; then pass; else fail "「## 对比」一节应含：框下面（并排时每格下面）的改动列表不参与对比"; fi
@@ -172,6 +172,38 @@ has '不声明方案之间的差别'
 echo "[出原型：编号连续]"
 NUMS="$(section '## 出原型' | grep -oE '^[0-9]+\. ' | tr -d '. ' | tr '\n' ' ' || true)"
 if [[ "$NUMS" == "1 2 3 4 5 6 7 8 9 10 " ]]; then pass; else fail "「## 出原型」编号应为 1 到 10 连续，实际：${NUMS}"; fi
+
+echo "[二选一判断写成代码块：复制模板、跑项目]"
+cb_line() {
+  section "$1" | awk "$MD_CB_AWK"'cb && !($0 ~ /^[ \t]*```/) { sub(/^[ \t]+/, ""); print }' | grep -E -- "^$2" | head -n1 || true
+}
+check_cb_line() {
+  local sec="$1" prefix="$2" line t
+  line="$(cb_line "$sec" "$prefix")"
+  if [[ -z "$line" ]]; then fail "「${sec}」一节的代码块里应有以「${prefix}」开头的行"; return; fi
+  shift 2
+  for t in "$@"; do
+    if printf '%s\n' "$line" | grep -F -- "$t" >/dev/null; then pass; else fail "「${sec}」代码块里「${prefix}」行应含：${t}"; fi
+  done
+}
+check_cb_line '## 出原型' '文件不存在' '{templates_dir}/ui-preview-shell.html' '→'
+check_cb_line '## 出原型' '文件已存在' '直接改它' '用户确认过的内容留着' '→'
+check_cb_line '## 对比' '用户同意' '→' '才跑'
+check_cb_line '## 对比' '用户不同意' '→' '没跑起来' '写明原因'
+if md_grep_n <(section '## 对比') '^- 需要跑项目时，按「要等用户答复的事」问过' | grep . >/dev/null; then pass; else fail "「## 对比」一节代码块外应有以「- 需要跑项目时，按「要等用户答复的事」问过」开头的列表项"; fi
+check_cb_line '## 出原型' '宽度固定或有最大宽度的页面' '→' '`width`' '布局与断点'
+check_cb_line '## 出原型' '随窗口变宽而铺满的页面' '→' '不写设计宽度'
+check_cb_line '## 出原型' '这一轮改出来、和现在产品不一样' '→' '补上声明'
+check_cb_line '## 出原型' '改回和现在产品一样' '→' '去掉声明'
+check_cb_line '## 对比' '声明为删除的元素在实际界面里不存在' '→' '一致'
+check_cb_line '## 对比' '声明为删除的元素在实际界面里存在' '→' '不一致'
+outside_cb() {
+  section "$1" | awk "$MD_CB_AWK"'!cb { print }'
+}
+if outside_cb '## 对比' | grep -E -- '^- 需要跑项目时，按「要等用户答复的事」问过.*拿到用户同意的答复才跑' >/dev/null; then fail "「## 对比」一节代码块外的列表项不应再含：拿到用户同意的答复才跑"; else pass; fi
+for t in '文件不存在时，把' '用户不同意时返回' '不存在算一致' '会随窗口变宽而铺满' '改回和现在产品一样的地方去掉声明'; do
+  if { outside_cb '## 出原型'; outside_cb '## 对比'; } | grep -F -- "$t" >/dev/null; then fail "代码块外不应含旧散文句：${t}"; else pass; fi
+done
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

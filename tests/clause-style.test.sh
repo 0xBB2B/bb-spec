@@ -60,6 +60,14 @@ REQUIRED=(
   plugins/bb-spec-workflow/skills/test-api/references/test-only-endpoints.md
   plugins/bb-spec-workflow/skills/test-webview/SKILL.md
   plugins/bb-spec-workflow/skills/test-webview/references/webview-testcase-format.md
+  plugins/bb-spec-workflow/agents/code-investigator.md
+  plugins/bb-spec-workflow/agents/impl-engineer.md
+  plugins/bb-spec-workflow/agents/prd-reviewer.md
+  plugins/bb-spec-workflow/agents/pre-reviewer.md
+  plugins/bb-spec-workflow/agents/prototype-designer.md
+  plugins/bb-spec-workflow/agents/script-runner.md
+  plugins/bb-spec-workflow/agents/test-engineer.md
+  plugins/bb-spec-workflow/agents/webview-test-runner.md
 )
 
 # 正文里的违规行，输出 行号:内容。跳过：frontmatter、「用词」一节（到下一个任意级别标题前）、代码块、❌/✅ 开头的行；行内代码先去掉
@@ -118,6 +126,16 @@ while IFS= read -r f; do
     fail "${rel}:${h%%:*}: ${h#*:}"
   done <<<"$hits"
 done <<<"$LIST"
+
+echo "[缩进代码块里的加粗和禁用词不报违规]"
+INDENT_TMP="$(mktemp)"
+trap 'rm -f "$INDENT_TMP"' EXIT
+printf '%s\n' '## 用词' '应 = 必须做' '## 做法' '- 步骤' '   ```md' '   **加粗** 禁止' '   ```' '正文' >"$INDENT_TMP"
+indent_hits="$(body_violations "$INDENT_TMP")"
+if [[ -z "$indent_hits" ]]; then pass; else fail "缩进代码块里的行被报违规：${indent_hits//$'\n'/ ⏎ }"; fi
+printf '%s\n' '## 做法' '- 步骤' '  ```' '**加粗**' '  ```' '**块外加粗**' >"$INDENT_TMP"
+indent_hits="$(body_violations "$INDENT_TMP")"
+if [[ "$indent_hits" == "6:**块外加粗**" ]]; then pass; else fail "缩进代码块外的违规应只报第 6 行，实际「${indent_hits//$'\n'/ ⏎ }」"; fi
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

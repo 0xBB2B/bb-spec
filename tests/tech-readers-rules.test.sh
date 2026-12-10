@@ -47,11 +47,11 @@ else
 fi
 
 echo "[pre-reviewer：核对新技术]"
-for t in '**核对新技术**' '都应在 {prd_dirs} 下某个 TECH.md 里定下' '目录里的 TECH.md 是技术决策，不是子文档'; do
+for t in '核对新技术：' '都应在 {prd_dirs} 下某个 TECH.md 里定下' '目录里的 TECH.md 是技术决策，不是子文档'; do
   has "$PRE" "$t"
 done
 
-pre_item="$(grep -F -- '**核对新技术**' "$WF/$PRE" | head -1 || true)"
+pre_item="$(grep -F -- '核对新技术：' "$WF/$PRE" | head -1 || true)"
 if [[ -z "$pre_item" ]]; then fail "${PRE} 缺少「核对新技术」条目"
 else
   for t in '不在的 → 违规' '指向依赖文件里那一行' '{prd_dirs} 为空时跳过这一项'; do

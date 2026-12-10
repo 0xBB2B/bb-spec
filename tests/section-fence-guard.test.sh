@@ -177,7 +177,7 @@ check ui-preview-rules-步骤行 "$d" ui-preview-rules
 
 echo "[场景 17：ui-preview-rules 在取证顺序里找编号条目，嵌套代码块里的第 3 条副本放在第 1 条之前]"
 d="$(new_copy s17)"
-inject_before "$d/$WF/agents/prototype-designer.md" '1. **DESIGN.md**：' nested '3. **问用户要不要跑**：'
+inject_before "$d/$WF/agents/prototype-designer.md" '1. DESIGN.md：' nested '3. 问用户要不要跑：'
 check ui-preview-rules-编号条目 "$d" ui-preview-rules
 
 echo ""

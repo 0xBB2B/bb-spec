@@ -240,6 +240,14 @@ LIMITS=(
   "bb-spec-workflow/skills/test-api/references/test-only-endpoints.md|9200"
   "bb-spec-workflow/skills/test-webview/SKILL.md|12300"
   "bb-spec-workflow/skills/test-webview/references/webview-testcase-format.md|5300"
+  "bb-spec-workflow/agents/code-investigator.md|4500"
+  "bb-spec-workflow/agents/impl-engineer.md|7700"
+  "bb-spec-workflow/agents/prd-reviewer.md|9400"
+  "bb-spec-workflow/agents/pre-reviewer.md|8200"
+  "bb-spec-workflow/agents/prototype-designer.md|32300"
+  "bb-spec-workflow/agents/script-runner.md|5100"
+  "bb-spec-workflow/agents/test-engineer.md|7100"
+  "bb-spec-workflow/agents/webview-test-runner.md|9800"
 )
 for e in "${LIMITS[@]}"; do
   rel="plugins/${e%%|*}"

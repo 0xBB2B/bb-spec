@@ -84,6 +84,12 @@ section_has() {
   if grep -qF -- "$text" <<<"$body"; then pass; else fail "${file} 的「${head}」节缺少：${text}"; fi
 }
 
+echo "[等待脚本：每次调用最多等 9 分钟]"
+section_has "$RUN" '## 指令' '每次调用最多等 9 分钟'
+section_has "$RUN" '## 指令' 'Bash 的 timeout 设成 600000。'
+RUN_INSTR="$(md_section "$PL/$RUN" '## 指令' '^## ' | tail -n +2 || true)"
+if grep -qF -- '最多等 10 分钟' <<<"$RUN_INSTR"; then fail "${RUN} 的「## 指令」节不应含：最多等 10 分钟"; else pass; fi
+
 
 for s in exec revise git-push; do
   for t in '超过 2 分钟或拿不准   → 派 bb-spec-workflow:script-runner' 'bb-spec-workflow:script-runner'; do

@@ -26,6 +26,7 @@ new_copy() {
   for s in doc-update exec git-clone git-push plan prd prototype quiz revise test-api test-webview; do
     cp -R "$ROOT/plugins/bb-spec-workflow/skills/$s" "$dst/plugins/bb-spec-workflow/skills/"
   done
+  cp -R "$ROOT/plugins/bb-spec-workflow/agents" "$dst/plugins/bb-spec-workflow/"
   for s in bb-spec-core bb-spec-frontend bb-spec-backend; do
     mkdir -p "$dst/plugins/$s" && cp -R "$ROOT/plugins/$s/skills" "$dst/plugins/$s/"
   done

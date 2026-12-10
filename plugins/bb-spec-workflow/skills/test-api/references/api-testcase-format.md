@@ -13,7 +13,7 @@
 
 每个用例一个 md，落盘到 `${DOCS_DIR}/test/api/<scope>/<category>/<用例>.md`（`<scope>` = INDEX `env.backends` 服务名，顶层永远按 scope 分，即便只有一个后端）：
 
-```markdown
+````markdown
 ---
 name: <kebab-case>
 description: <一句话>
@@ -53,7 +53,7 @@ category: <category>
 ```
 ## 如何验收
 - [ ] <验收项>
-```
+````
 
 ## JSON 流字段约定
 
