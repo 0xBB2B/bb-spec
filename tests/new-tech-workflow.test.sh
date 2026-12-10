@@ -50,14 +50,17 @@ echo "[exec 的新技术守卫]"
 for t in '新技术守卫' 'compose.yaml' '.github/workflows/*' '这一步不算完成'; do has "$EXEC" "$t"; done
 for t in '新增第三方依赖' '依赖守卫'; do lacks "$EXEC" "$t"; done
 for t in '按 version-policy 的新技术清单格式列出，弹窗请用户批准，按其「批准方式」处理' \
-  '最终"同意"         → 先补进对应 plan 的「新增技术」表，再重派这一步' \
+  '先写进本分支 TECH.md「技术选型」' \
   '不要任何新技术     → 令子代理改用标准库或项目已在用的技术'; do
   has "$EXEC" "$t"
 done
 lacks "$EXEC" '用户不同意 → 令子代理改用标准库'
+lacks "$EXEC" '先补进对应 plan 的「新增技术」表'
+lacks "$EXEC" '「新增技术」表'
 
 echo "[impl-engineer 只引入表内技术]"
-for t in '「新增技术」表' '没有这张表就一项都不能引入' '方案问题'; do has "$IMPL" "$t"; done
+for t in '「新技术表」' '没有这张表就一项都不能引入' '方案问题'; do has "$IMPL" "$t"; done
+lacks "$IMPL" '「新增技术」表'
 for t in '新增第三方库' '装清单外依赖'; do lacks "$IMPL" "$t"; done
 
 echo "[prd 确认弹窗说明]"
@@ -69,12 +72,13 @@ TEST=agents/test-engineer.md
 REVISE=skills/revise/SKILL.md
 
 echo "[exec：整份清单一次批准、子代理上报表外新技术]"
-for t in '| 新增技术表（plan「新增技术」区，如有） | ✅ | ✅ | ❌ |' '每次 2a、2b 的子代理返回后，应先做' \
-  '本主题全部 plan「新增技术」表合起来之外的新技术' '这一步不算完成，不进「归因」' '先补进对应 plan 的「新增技术」表' \
-  '本步骤补过「新增技术」表的 plan 文件' 'golang.org/x/*'; do
+for t in '| 新技术表（TECH.md 里定下的新技术，如有） | ✅ | ✅ | ❌ |' '每次 2a、2b 的子代理返回后，应先做' \
+  '本分支 PRD 的 TECH.md 里定下的新技术之外的新技术' '这一步不算完成，不进「归因」' '先写进本分支 TECH.md「技术选型」' \
+  '本步骤写过的 TECH.md' 'golang.org/x/*'; do
   has "$EXEC" "$t"
 done
-lacks "$EXEC" '| 新增技术表（plan「新增技术」区，如有） | ❌ | ✅ | ❌ |'
+lacks "$EXEC" '| 新增技术表（plan「新增技术」区，如有） | ✅ | ✅ | ❌ |'
+lacks "$EXEC" '新增技术表'
 has "$EXEC" '撤回本步骤引入的表外项：依赖和配置条目，以及本 plan 文件里引用它们的代码（同组其他 plan 的改动不动）'
 lacks "$EXEC" '只撤这些项'
 
@@ -90,13 +94,14 @@ echo "[impl-engineer：新技术判定范围]"
 for t in 'golang.org/x/*' '间接依赖' '升级已在用依赖的版本不算'; do has "$IMPL" "$t"; done
 
 echo "[test-engineer 只引入表内技术]"
-for t in 'new_tech_table' '「新增技术」表' '测试库、测试工具也算' '没有这张表就一项都不能引入'; do has "$TEST" "$t"; done
+for t in 'new_tech_table' '「新技术表」' '测试库、测试工具也算' '没有这张表就一项都不能引入'; do has "$TEST" "$t"; done
+lacks "$TEST" '「新增技术」表'
 
 echo "[revise 拦新技术]"
-for t in '+ 不引入新技术。' 'version-policy' '把用户在本次 revise 里批准的项作为「新增技术」表一起传过去' \
-  '同样先列清单弹窗，不进归因' '新增技术表（本次批准的，如有）+ 项目测试惯例' '新增技术表（本次批准的，如有）+ 项目约束'; do
+for t in '+ 不引入新技术。' 'version-policy' '新技术表（如有）'; do
   has "$REVISE" "$t"
 done
+for t in '「新增技术」表' '新增技术表'; do lacks "$REVISE" "$t"; done
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

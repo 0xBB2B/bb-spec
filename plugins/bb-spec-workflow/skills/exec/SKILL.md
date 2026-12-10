@@ -11,7 +11,8 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 - **执行组**（简称组）：一次并行推进的若干 plan，编法见步骤 1。
 - **本 plan 测试**：本 plan 测试文件，加上修复时新加或改过用例的测试文件。
-- **表外新技术**：本主题全部 plan「新增技术」表合起来之外的新技术，按 `version-policy` 判定（`golang.org/x/*` 这类官方扩展库、代码里直接引用的间接依赖算）。
+- **表外新技术**：本分支 PRD 的 TECH.md 里定下的新技术之外的新技术，按 `version-policy` 判定（`golang.org/x/*` 这类官方扩展库、代码里直接引用的间接依赖算）。
+- **新技术表**：主对话从本分支 TECH.md 摘出的定下的新技术（名称和七项说明），派工时传给 Test、Impl。
 - **细节文件目录**：`${CACHE_DIR}/reports/`，派工时交给子代理放细节。
 - 应 = 必须做；不得 = 禁止做；可 = 允许做。
 
@@ -64,7 +65,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 | 行为预期（plan「验证方式」区） | ✅ | ❌ | ✅ |
 | 函数清单 + 文件路径 | ❌ | ✅ | ❌ |
 | 成品定义（plan「成品定义」区，如有） | ❌ | ✅ | ❌ |
-| 新增技术表（plan「新增技术」区，如有） | ✅ | ✅ | ❌ |
+| 新技术表（TECH.md 里定下的新技术，如有） | ✅ | ✅ | ❌ |
 | 协作关系 | ❌ | ✅ | ❌ |
 | 项目约束（语言/框架/架构） | ✅ | ✅ | ❌ |
 | 项目级约束（项目根 `AGENTS.md`「项目约束」节，如有） | ✅ | ✅ | ✅ |
@@ -145,11 +146,11 @@ git worktree list --porcelain
     这一步不算完成，不进「归因」
     撤回本步骤引入的表外项：依赖和配置条目，以及本 plan 文件里引用它们的代码（同组其他 plan 的改动不动）
     按 version-policy 的新技术清单格式列出，弹窗请用户批准，按其「批准方式」处理：
-        最终"同意"         → 先补进对应 plan 的「新增技术」表，再重派这一步
+        最终"同意"         → 先写进本分支 TECH.md「技术选型」（不存在就按 /prd 的 TECH.md 模板新建）（决策人：Claude 提议的为「用户采纳 AI 建议」，用户点名替换的为「用户指定」），再重派这一步
         不要任何新技术     → 令子代理改用标准库或项目已在用的技术重跑；做不到标 blocked 上报
 ```
 
-2a. Test — Red：派 test-engineer，传「业务规则」+「验证方式」+ 新增技术表（如有）+ 项目测试惯例。
+2a. Test — Red：派 test-engineer，传「业务规则」+「验证方式」+ 新技术表（如有）+ 项目测试惯例。
 
 ```
 编译通过 + 断言失败 → ✅ 进 2b
@@ -158,7 +159,7 @@ git worktree list --porcelain
 报「方案问题」（约束矛盾、无法写成可判定测试） → 带证据进「归因」
 ```
 
-2b. Impl — Green：派 impl-engineer，传「函数清单 + 文件路径 + 协作关系 + 成品定义（如有）+ 新增技术表（如有）」+ 测试文件路径。
+2b. Impl — Green：派 impl-engineer，传「函数清单 + 文件路径 + 协作关系 + 成品定义（如有）+ 新技术表（如有）」+ 测试文件路径。
 
 ```
 全部通过 → 审视简洁性（有无 plan 未要求的抽象/防御/功能）
@@ -219,7 +220,7 @@ prd-defect / requirement-change / 归因存疑或证据不足 → 设计判断�
 ```
 当前分支是 main        → 跳过自动 commit，提示按 git-workflow 先建分支
 blocked / 未通过的步骤 → 不 commit
-否则 → 逐个路径 git add：实现 + 测试 + PROGRESS.md + 本步骤补过「新增技术」表的 plan 文件
+否则 → 逐个路径 git add：实现 + 测试 + PROGRESS.md + 本步骤写过的 TECH.md
 ```
 
 - 不得 `git add .` / `git add -A`：工作区有同组其他 plan 的半成品。
@@ -236,7 +237,7 @@ blocked / 未通过的步骤 → 不 commit
 全部完成   → ①~⑦
 ```
 
-① 全量测试确认无回归（按「跑脚本」分流） ② 界面对比（见下） ③ 调用 `Skill bb-spec-workflow:doc-update`，参数 `--tail`（让本次 PRD 与 README、AGENTS.md 等文档追平交付，其他 PRD 不碰） ④ 先读出 PROGRESS.md「重试与自修」「无关发现」两区，再 `git rm -r` 删除本主题 plan 目录（多仓库在文档仓库执行；plan 复述 PRD，历史靠 git），再删本次的细节文件 ⑤ 把 doc-update 改动与 plan 删除做一次本地 commit（守卫同步骤 3）⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个都要问时放进同一次 AskUserQuestion
+① 全量测试确认无回归（按「跑脚本」分流） ② 界面对比（见下） ③ 调用 `Skill bb-spec-workflow:doc-update`，参数 `--tail`（让本次 PRD 与 README、AGENTS.md 等文档追平交付，其他 PRD 不碰） ④ 先把各 plan「成品定义」里上一行写着「决策人：…」的代码块原文搬进本次 PRD 的 TECH.md「数据结构」一节（按类别分组，标题写「### [<类别>] <名字> — <决策人>」；TECH.md 不存在就按 /prd 的 TECH.md 模板新建；没有「决策人：」行的内容不搬），再读出 PROGRESS.md「重试与自修」「无关发现」两区，再 `git rm -r` 删除本主题 plan 目录（多仓库在文档仓库执行；plan 复述 PRD，历史靠 git），再删本次的细节文件 ⑤ 把 doc-update 改动、TECH.md 与 plan 删除做一次本地 commit（守卫同步骤 3）⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个都要问时放进同一次 AskUserQuestion
 
 界面对比：`${CACHE_DIR}/ui-preview/<本次 PRD 目录名>.html` 存在时，调用 `Skill bb-spec-workflow:prototype`，参数 `--compare <预览页路径>`：
 
