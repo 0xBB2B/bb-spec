@@ -82,6 +82,12 @@ has "$FBT" '同样按它请用户选定，不进归因'
 lacks "$FBT" '先停下按新技术清单列出、弹窗请用户批准'
 has "$REVISE" '记进它的「决策记录」，每条标决策人'
 
+echo "[GLOSSARY：技术决策术语]"
+GLOSSARY="$ROOT/.bb-spec/docs/prd/GLOSSARY.md"
+has "$GLOSSARY" '| tech-decision |'
+has "$GLOSSARY" '| tech-doc |'
+has "$GLOSSARY" '新技术在 /prd「技术方案讨论」里选定'
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

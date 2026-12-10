@@ -130,6 +130,13 @@ has "$WF" '没有技术决策不建'
 has "$WF" '改的是技术决策时，按 references/tech-discussion.md 重问这一项，同步改 TECH.md，决策人重新判定'
 lacks_dir '要引入新技术时先问你'
 
+echo "[tech-discussion.md：只供 /prd、/plan、/revise 调用]"
+has_in "tech-discussion.md 第 1 行" '/plan、/revise 遇到 TECH.md 以外的技术或算法时' "$(head -n 1 "$TD")"
+call_sec="$(md_section "$TD" '## 从别的流程调用')"
+has_in "「从别的流程调用」一节" '/plan、/revise 发现要用 TECH.md 以外的技术或算法时' "$call_sec"
+has_in "「从别的流程调用」一节" '继续<写 plan / 修复>' "$call_sec"
+lacks "$TD" '/plan、/exec、/revise'
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

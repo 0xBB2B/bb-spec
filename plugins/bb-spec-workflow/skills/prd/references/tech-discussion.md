@@ -1,4 +1,4 @@
-> 用在 /prd 步骤 5b：技术方案讨论的范围、简报、弹窗、决策人判定和决策清单；/plan、/exec、/revise 遇到 TECH.md 以外的技术或算法时，也按本文件只讨论超出的几项。
+> 用在 /prd 步骤 5b：技术方案讨论的范围、简报、弹窗、决策人判定和决策清单；/plan、/revise 遇到 TECH.md 以外的技术或算法时，也按本文件只讨论超出的几项。
 
 ## 用词
 
@@ -117,4 +117,4 @@ N 项放在一个弹窗里问完。
 
 ## 从别的流程调用
 
-/plan、/exec、/revise 发现要用 TECH.md 以外的技术或算法时，按本文件只讨论超出的几项：简报、弹窗、决策人判定照上面写。决策清单标题写「技术决策清单（N 项，写进本分支 TECH.md）」，最后一行写「下一步：写进本分支 TECH.md，继续<写 plan / 执行 / 修复>」，其余照上面写。选定后按 `${CLAUDE_PLUGIN_ROOT}/skills/prd/references/templates.md` 的 TECH.md 模板写进本分支 PRD 目录的 TECH.md（没有就新建），再回到原流程。
+/plan、/revise 发现要用 TECH.md 以外的技术或算法时，按本文件只讨论超出的几项：简报、弹窗、决策人判定照上面写。决策清单标题写「技术决策清单（N 项，写进本分支 TECH.md）」，最后一行写「下一步：写进本分支 TECH.md，继续<写 plan / 修复>」，其余照上面写。选定后按 `${CLAUDE_PLUGIN_ROOT}/skills/prd/references/templates.md` 的 TECH.md 模板写进本分支 PRD 目录的 TECH.md（没有就新建），再回到原流程。
