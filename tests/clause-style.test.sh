@@ -127,6 +127,16 @@ while IFS= read -r f; do
   done <<<"$hits"
 done <<<"$LIST"
 
+echo "[缩进代码块里的加粗和禁用词不报违规]"
+INDENT_TMP="$(mktemp)"
+trap 'rm -f "$INDENT_TMP"' EXIT
+printf '%s\n' '## 用词' '应 = 必须做' '## 做法' '- 步骤' '   ```md' '   **加粗** 禁止' '   ```' '正文' >"$INDENT_TMP"
+indent_hits="$(body_violations "$INDENT_TMP")"
+if [[ -z "$indent_hits" ]]; then pass; else fail "缩进代码块里的行被报违规：${indent_hits//$'\n'/ ⏎ }"; fi
+printf '%s\n' '## 做法' '- 步骤' '  ```' '**加粗**' '  ```' '**块外加粗**' >"$INDENT_TMP"
+indent_hits="$(body_violations "$INDENT_TMP")"
+if [[ "$indent_hits" == "6:**块外加粗**" ]]; then pass; else fail "缩进代码块外的违规应只报第 6 行，实际「${indent_hits//$'\n'/ ⏎ }」"; fi
+
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

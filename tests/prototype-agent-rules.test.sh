@@ -174,9 +174,8 @@ NUMS="$(section '## 出原型' | grep -oE '^[0-9]+\. ' | tr -d '. ' | tr '\n' ' 
 if [[ "$NUMS" == "1 2 3 4 5 6 7 8 9 10 " ]]; then pass; else fail "「## 出原型」编号应为 1 到 10 连续，实际：${NUMS}"; fi
 
 echo "[二选一判断写成代码块：复制模板、跑项目]"
-# 列表项里的代码块带缩进，MD_CB_AWK 只认顶格围栏，这里自己识别带缩进的围栏
 cb_line() {
-  section "$1" | awk '/^[ \t]*```/ { inb = !inb; next } inb { sub(/^[ \t]+/, ""); print }' | grep -E -- "^$2" | head -n1 || true
+  section "$1" | awk "$MD_CB_AWK"'cb && !($0 ~ /^[ \t]*```/) { sub(/^[ \t]+/, ""); print }' | grep -E -- "^$2" | head -n1 || true
 }
 check_cb_line() {
   local sec="$1" prefix="$2" line t
@@ -199,7 +198,7 @@ check_cb_line '## 出原型' '改回和现在产品一样' '→' '去掉声明'
 check_cb_line '## 对比' '声明为删除的元素在实际界面里不存在' '→' '一致'
 check_cb_line '## 对比' '声明为删除的元素在实际界面里存在' '→' '不一致'
 outside_cb() {
-  section "$1" | awk '/^[ \t]*```/ { inb = !inb; next } !inb { print }'
+  section "$1" | awk "$MD_CB_AWK"'!cb { print }'
 }
 if outside_cb '## 对比' | grep -E -- '^- 需要跑项目时，按「要等用户答复的事」问过.*拿到用户同意的答复才跑' >/dev/null; then fail "「## 对比」一节代码块外的列表项不应再含：拿到用户同意的答复才跑"; else pass; fi
 for t in '文件不存在时，把' '用户不同意时返回' '不存在算一致' '会随窗口变宽而铺满' '改回和现在产品一样的地方去掉声明'; do

@@ -191,4 +191,104 @@ eq "每行的 cb" "0 1 1 1 1 1 0 1 1 1 0 " "$cb_out"
 cb_text="$(awk "${MD_CB_AWK}"$'\n''{ print }' "$TMP/cb.md")"
 eq 不输出也不跳过行 "$(cat "$TMP/cb.md")" "$cb_text"
 
+echo "[缩进围栏]"
+mk indent3.md \
+  '## 甲' \
+  '- 项' \
+  '   ```bash' \
+  '## 假标题' \
+  '   ```' \
+  '甲尾' \
+  '## 乙' \
+  '乙1'
+eq 缩进3格代码块里的假标题不截断 "$(printf '%s\n' '## 甲' '- 项' '   ```bash' '## 假标题' '   ```' '甲尾')" "$(run md_section "$TMP/indent3.md" '## 甲')"
+eq 缩进代码块里的假标题不当结束正则 "$(printf '%s\n' '## 甲' '- 项' '   ```bash' '## 假标题' '   ```' '甲尾')" "$(run md_section "$TMP/indent3.md" '## 甲' '^## ')"
+eq 缩进代码块里的行不当起始行 '' "$(run md_section "$TMP/indent3.md" '## 假标题')"
+eq md_line跳过缩进代码块里的行 '' "$(run md_line "$TMP/indent3.md" '## 假标题')"
+eq md_line缩进代码块后的行号 6 "$(run md_line "$TMP/indent3.md" '甲尾' exact)"
+
+mk indentgrep.md \
+  '- 项' \
+  '  ```' \
+  '  代码词' \
+  '  ```' \
+  '外词'
+eq md_grep_n找不到缩进代码块里的词 '5:外词' "$(run md_grep_n "$TMP/indentgrep.md" '词')"
+eq md_grep_n只有缩进代码块里有的词 '' "$(run md_grep_n "$TMP/indentgrep.md" '代码词')"
+
+mk indentnested.md \
+  '## N' \
+  '- 项' \
+  '    ````markdown' \
+  '    ```bash' \
+  '## in1' \
+  '    ```' \
+  '## in2' \
+  '    ````' \
+  'n2' \
+  '## After'
+eq 缩进嵌套里的内层围栏不关闭外层 "$(printf '%s\n' '## N' '- 项' '    ````markdown' '    ```bash' '## in1' '    ```' '## in2' '    ````' 'n2')" "$(run md_section "$TMP/indentnested.md" '## N')"
+
+mk indentfewer.md \
+  '## S' \
+  '    ````' \
+  '  ```' \
+  '## in' \
+  '    ````' \
+  's2' \
+  '## E'
+eq 缩进代码块里反引号更少的行不关闭 "$(printf '%s\n' '## S' '    ````' '  ```' '## in' '    ````' 's2')" "$(run md_section "$TMP/indentfewer.md" '## S')"
+
+mk indenttext.md \
+  '## S' \
+  '  ```' \
+  '  ```bash' \
+  '## in' \
+  '  ```' \
+  's2' \
+  '## E'
+eq 缩进代码块里带文字的围栏行不关闭 "$(printf '%s\n' '## S' '  ```' '  ```bash' '## in' '  ```' 's2')" "$(run md_section "$TMP/indenttext.md" '## S')"
+
+mk indentclose.md \
+  '## S' \
+  '  ```' \
+  '## in' \
+  '  ```  ' \
+  's2' \
+  '## E'
+eq 缩进关闭行带尾随空格 "$(printf '%s\n' '## S' '  ```' '## in' '  ```  ' 's2')" "$(run md_section "$TMP/indentclose.md" '## S')"
+
+mk indentcloseless.md \
+  '    ```' \
+  '代码词' \
+  '  ```' \
+  '外词'
+eq 关闭行缩进比打开行少也能关闭 '4:外词' "$(run md_grep_n "$TMP/indentcloseless.md" '词')"
+
+mk indentclosemore.md \
+  '  ```' \
+  '代码词' \
+  '    ```' \
+  '后词'
+eq 关闭行缩进比打开行多关不上 '' "$(run md_grep_n "$TMP/indentclosemore.md" '词')"
+
+mk indentcb.md \
+  '外' \
+  '  ```bash' \
+  '内' \
+  '  ```' \
+  '外2'
+cb_indent="$(awk "${MD_CB_AWK}"$'\n''{ print cb }' "$TMP/indentcb.md" | tr '\n' ' ')"
+eq "缩进围栏的每行 cb" "0 1 1 1 0 " "$cb_indent"
+
+mk topfence_indented_text.md \
+  '## S' \
+  '```' \
+  '  ```' \
+  '## in' \
+  '```' \
+  's2' \
+  '## E'
+eq 顶格代码块里的缩进围栏行不关闭 "$(printf '%s\n' '## S' '```' '  ```' '## in' '```' 's2')" "$(run md_section "$TMP/topfence_indented_text.md" '## S')"
+
 summary
