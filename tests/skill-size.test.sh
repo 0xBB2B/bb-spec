@@ -63,7 +63,7 @@ has_skill revise '## 三类归因'
 echo "[exec 大小与用词]"
 E="$SK/exec/SKILL.md"
 n="$(wc -c <"$E" | tr -d ' ')"
-if [[ "$n" -le 21000 ]]; then pass; else fail "exec/SKILL.md ${n} 字节 > 21000"; fi
+if [[ "$n" -le 21600 ]]; then pass; else fail "exec/SKILL.md ${n} 字节 > 21600"; fi
 for t in '**执行组**' '**本 plan 测试**' '**表外新技术**' '**细节文件目录**' '应 = 必须做；不得 = 禁止做；可 = 允许做'; do
   has_skill exec "$t"
 done
@@ -96,6 +96,7 @@ echo "[先读提示放在对应步骤]"
 section_has prd '### 步骤 7：落盘' 'references/write-files.md'
 section_has prd '### 步骤 7：落盘' 'references/templates.md'
 section_has prd '### 步骤 0：读取配置 + 现状扫描' 'references/repo-layout.md'
+section_has prd '### 步骤 5b：技术方案讨论' '走到这一步先读 `references/tech-discussion.md`'
 section_has revise '### 步骤 3' 'references/fix-by-type.md'
 has_skill git-push 'references/ocr-review.md'
 
@@ -147,8 +148,8 @@ for pair in "Test Agent:$test_row" "Impl Agent:$impl_row"; do
   who="${pair%%:*}"; row="${pair#*:}"
   col_visible="$(awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3 }' <<<"$row")"
   col_hidden="$(awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $4); print $4 }' <<<"$row")"
-  if grep -qF -- '新增技术表' <<<"$col_visible"; then pass; else fail "fix-by-type.md 隔离表 ${who} 行「可见」列缺少：新增技术表"; fi
-  if grep -qF -- '新增技术表' <<<"$col_hidden"; then fail "fix-by-type.md 隔离表 ${who} 行「不可见」列不应含：新增技术表"; else pass; fi
+  if grep -qF -- '新技术表' <<<"$col_visible"; then pass; else fail "fix-by-type.md 隔离表 ${who} 行「可见」列缺少：新技术表"; fi
+  if grep -qF -- '新技术表' <<<"$col_hidden"; then fail "fix-by-type.md 隔离表 ${who} 行「不可见」列不应含：新技术表"; else pass; fi
 done
 impl_dispatch="$(md_section "$fbt" '#### 3a.' | grep -F -- 'bb-spec-workflow:impl-engineer' || true)"
 if grep -qF -- '成品定义（如有）' <<<"$impl_dispatch"; then pass; else fail "fix-by-type.md 3a 派 impl-engineer 的 prompt 缺少：成品定义（如有）"; fi
@@ -192,7 +193,7 @@ LIMITS=(
   "bb-spec-core/skills/code-constraints/SKILL.md|11000"
   "bb-spec-core/skills/git-workflow/SKILL.md|8400"
   "bb-spec-core/skills/tdd-workflow/SKILL.md|2000"
-  "bb-spec-core/skills/version-policy/SKILL.md|8400"
+  "bb-spec-core/skills/version-policy/SKILL.md|8600"
   "bb-spec-frontend/skills/frontend-constraints/SKILL.md|1700"
   "bb-spec-frontend/skills/vue-constraints/SKILL.md|6500"
   "bb-spec-backend/skills/api-design/SKILL.md|2400"
@@ -204,7 +205,7 @@ LIMITS=(
   "bb-spec-backend/skills/golang-testing/SKILL.md|4900"
   "bb-spec-backend/skills/observability-constraints/SKILL.md|6900"
   "bb-spec-backend/skills/service-constraints/SKILL.md|3000"
-  "bb-spec-workflow/skills/doc-update/SKILL.md|12300"
+  "bb-spec-workflow/skills/doc-update/SKILL.md|13000"
   "bb-spec-workflow/skills/git-push/SKILL.md|11200"
   "bb-spec-workflow/skills/git-push/references/branch.md|2000"
   "bb-spec-workflow/skills/git-push/references/cleanup.md|3800"
@@ -214,20 +215,21 @@ LIMITS=(
   "bb-spec-workflow/skills/git-push/references/ocr-review.md|4700"
   "bb-spec-workflow/skills/git-push/references/pre-review.md|5900"
   "bb-spec-workflow/skills/git-push/references/unrelated-findings.md|2800"
-  "bb-spec-workflow/skills/plan/SKILL.md|18500"
-  "bb-spec-workflow/skills/prd/SKILL.md|16000"
+  "bb-spec-workflow/skills/plan/SKILL.md|19500"
+  "bb-spec-workflow/skills/prd/SKILL.md|16700"
   "bb-spec-workflow/skills/prd/references/repo-layout.md|1900"
+  "bb-spec-workflow/skills/prd/references/tech-discussion.md|7300"
   "bb-spec-workflow/skills/prd/references/source-import.md|7500"
-  "bb-spec-workflow/skills/prd/references/templates.md|4400"
-  "bb-spec-workflow/skills/prd/references/write-files.md|5700"
+  "bb-spec-workflow/skills/prd/references/templates.md|6000"
+  "bb-spec-workflow/skills/prd/references/write-files.md|6300"
   "bb-spec-workflow/skills/quiz/SKILL.md|10700"
   "bb-spec-workflow/skills/quiz/references/asking.md|12300"
-  "bb-spec-workflow/skills/quiz/references/question-list.md|9200"
+  "bb-spec-workflow/skills/quiz/references/question-list.md|9300"
   "bb-spec-workflow/skills/revise/SKILL.md|11700"
   "bb-spec-workflow/skills/revise/references/brief.md|3000"
   "bb-spec-workflow/skills/revise/references/collect.md|1200"
   "bb-spec-workflow/skills/revise/references/diagnose.md|5900"
-  "bb-spec-workflow/skills/revise/references/fix-by-type.md|7400"
+  "bb-spec-workflow/skills/revise/references/fix-by-type.md|8500"
   "bb-spec-workflow/skills/revise/references/locate.md|4100"
   "bb-spec-workflow/skills/revise/references/unrelated-findings.md|2800"
   "bb-spec-workflow/skills/git-clone/SKILL.md|8300"

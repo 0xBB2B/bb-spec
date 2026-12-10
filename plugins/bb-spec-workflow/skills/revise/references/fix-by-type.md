@@ -4,7 +4,7 @@
 
 - 应 = 必须做；不得 = 禁止做；可 = 允许做。
 - **一起修的位置**：步骤 2「同根因位置」表里处理为「一起修」的位置，和用户报的那一处是同一个问题。
-- **新增技术表**：用户在本次 revise 里批准的新技术清单，派工时以「新增技术」表传给子代理。
+- **新技术表**：本分支 TECH.md 里定下的新技术，加上用户在本次 revise 里批准的，派工时传给子代理。
 
 ## Agent 隔离规则
 
@@ -12,15 +12,25 @@
 
 | Agent | 可见 | 不可见 |
 |---|---|---|
-| Test Agent | 期望行为 + 验证预期 + 项目测试惯例 + 新增技术表（如有） | 函数清单、实现路径、现有实现代码 |
-| Impl Agent | 函数清单 + 文件路径 + 成品定义（如有）+ 新增技术表（如有）+ 测试文件 + 项目约束 + DESIGN.md（改动界面代码且有时） | PRD 原文 |
+| Test Agent | 期望行为 + 验证预期 + 项目测试惯例 + 新技术表（如有） | 函数清单、实现路径、现有实现代码 |
+| Impl Agent | 函数清单 + 文件路径 + 成品定义（如有）+ 新技术表（如有）+ 测试文件 + 项目约束 + DESIGN.md（改动界面代码且有时） | PRD 原文 |
 | Review Agent | 期望行为 + 验证预期 + AGENTS.md 项目级约束（如有）+ 所有变更文件 + DESIGN.md（改动界面代码且有时） | 不修改任何文件 |
 
 派发：涉及代码修改的修复路径（下方「轻量修复判断」通过的除外）应通过 `Agent` 工具派 `bb-spec-workflow:test-engineer` → `bb-spec-workflow:impl-engineer` → `bb-spec-workflow:prd-reviewer` 三个 subagent 串行完成，主 agent 不得直接动手写测试或实现代码。主 agent 只做：拆分输入、按隔离矩阵传 prompt、验证每步产物、衔接下一步。
 
 多 repo 派发节律（修复涉及 ≥ 2 个 repo 时）：以「单 repo 的 PRD/code/test 链路」为最小派发单元，按 repo 顺序逐个走完整 Test→Impl→Review 循环，不得把多 repo 路径塞进一个 subagent。全部完成后才进入步骤 4 回归验证。
 
-新技术：修复要用项目里原来没有的新技术（判定和清单格式按 `version-policy` skill）时，先停下按新技术清单列出、弹窗请用户批准，同意前不改依赖文件和配置文件。派 test-engineer、impl-engineer 时，把用户在本次 revise 里批准的项作为「新增技术」表一起传过去；子代理在「方案问题」里上报要用表外新技术时，同样先列清单弹窗，不进归因。
+新技术：修复要用 TECH.md 以外的技术（判定按 `version-policy` skill）时，按 `${CLAUDE_PLUGIN_ROOT}/skills/prd/references/tech-discussion.md`「从别的流程调用」请用户选定，选定前不改依赖文件和配置文件；选定的写进本分支 TECH.md「技术选型」，本分支没有 PRD 时写进 commit 正文「决策」段。派 test-engineer、impl-engineer 时把新技术表一起传过去；子代理在「方案问题」里上报要用表外新技术时，同样按它请用户选定，不进归因。
+
+算法：修复要换一种算法（换做法会让同样输入得出不同结果，或耗时、存储换一个量级），而新做法不在 TECH.md 里时，按 `${CLAUDE_PLUGIN_ROOT}/skills/prd/references/tech-discussion.md`「从别的流程调用」请用户选定，写进本分支 TECH.md；本分支没有 PRD 时写进 commit 正文「决策」段。
+
+技术变更：修复要新增或修改表、接口、数据格式、配置时，先按 /plan 步骤 8 的逐字段简报和弹窗请用户确认，确认前不改这些文件。确认后按下表记录，用户直接通过的决策人为「用户采纳 AI 建议」，按意见改过的为「用户指定」：
+
+| 情形 | 记到哪 |
+|---|---|
+| plan 还在执行中 | 改 plan「成品定义」和它上一行的「决策人：」，收尾时由 /exec 搬进 TECH.md |
+| plan 已删除、本分支有 PRD | 更新本分支 TECH.md「数据结构」对应项（TECH.md 不存在就按 /prd 的 TECH.md 模板新建，没有对应项就新加一项），在该项下加一行「<YYYY-MM-DD> /revise 改了：<改了什么>」 |
+| 本分支没有 PRD | 写进 commit 正文「决策」段 |
 
 同根因位置一起修：一起修的位置和用户报的那一处同一轮修完。
 
@@ -78,13 +88,13 @@ Impl Agent 在报告「表外同根因位置」里上报了位置
 1. 编辑本分支 PRD 修正约束 / 验收 / 用例，保持约束与验收一一对应，并在「决策记录」记一条：改了什么、为什么、否掉了哪些做法。
 2. 检查 plan 影响：有进行中的 plan 用到这条约束 → 原地修正其业务规则 / 验证方式，`done` 的步骤改回 `pending`；没有 → 跳过。
 3. TDD 修复实现（三 Agent 派发）：
-   - 派 `bb-spec-workflow:test-engineer`，prompt 传「期望行为 + 验证预期 + 新增技术表（本次批准的，如有）+ 项目测试惯例」→ 主 agent 验证 Red
-   - 派 `bb-spec-workflow:impl-engineer`，prompt 传「函数清单 + 文件路径 + 成品定义（如有）+ 测试文件路径 + 新增技术表（本次批准的，如有）+ 项目约束 + DESIGN.md 路径（改动界面代码且项目有 DESIGN.md 时）」→ 主 agent 验证 Green
+   - 派 `bb-spec-workflow:test-engineer`，prompt 传「期望行为 + 验证预期 + 新技术表（如有）+ 项目测试惯例」→ 主 agent 验证 Red
+   - 派 `bb-spec-workflow:impl-engineer`，prompt 传「函数清单 + 文件路径 + 成品定义（如有）+ 测试文件路径 + 新技术表（如有）+ 项目约束 + DESIGN.md 路径（改动界面代码且项目有 DESIGN.md 时）」→ 主 agent 验证 Green
    - 派 `bb-spec-workflow:prd-reviewer`，prompt 传「期望行为 + 验证预期 + AGENTS.md 项目级约束（如有）+ 所有变更文件路径 + DESIGN.md 路径（同上，要求报告里写「DESIGN.md 对照」）」→ 主 agent 处理 review 结果
 
 #### 3b. impl-defect（三 Agent 派发）
 
-1. 派 `bb-spec-workflow:test-engineer`，prompt 传「被违反的期望行为 + 验证预期 + 新增技术表（本次批准的，如有）+ 项目测试惯例」→ 主 agent 验证测试能暴露 bug（Red）
+1. 派 `bb-spec-workflow:test-engineer`，prompt 传「被违反的期望行为 + 验证预期 + 新技术表（如有）+ 项目测试惯例」→ 主 agent 验证测试能暴露 bug（Red）
 2. 派 `bb-spec-workflow:impl-engineer`、`bb-spec-workflow:prd-reviewer`，prompt 和验证同 3a 第 3 步
 
 #### 3c. requirement-change
