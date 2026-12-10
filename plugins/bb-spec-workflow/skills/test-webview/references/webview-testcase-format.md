@@ -13,7 +13,7 @@
 
 每个用例一个 md，落盘到 `${DOCS_DIR}/test/webview/<前端>/<类别>/<用例>.md`（`<前端>` = INDEX `env.frontends` 服务名，顶层按前端分，即便只有一个前端）：
 
-```markdown
+````markdown
 ---
 name: <kebab-case>
 description: <一句话>
@@ -47,7 +47,7 @@ category: <category>
 ```
 ## 如何验收
 - [ ] <验收项>
-```
+````
 
 ## JSON 流字段约定
 
