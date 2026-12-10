@@ -22,11 +22,11 @@ bb-spec 是一套 Claude Code 插件：用 PRD 驱动"需求 → 计划 → 实�
 | 测试 | 插件结构校验 + 规程规则测试 + 脚本行为测试 | `tests/` | `validate.sh`、`*.test.sh`、`lib/md.sh` |
 | 介绍主页 | GitHub Pages 静态站点 | `site/` | `index.html`、`style.css`、`app.js` |
 | CI 与发版 | 跑测试、部署主页、按 commit 类型自动发版 | `.github/workflows/`、`release-please-config.json` | `ci.yml`、`pages.yml`、`release-please.yml` |
-| 需求文档 | 本仓库自己的 PRD 与术语表 | `.bb-spec/docs/prd/` | `<日期>.<主题>/OVERVIEW.md`、`GLOSSARY.md` |
+| 需求文档 | 本仓库自己的 PRD 与术语表 | `.bb-spec/docs/prd/` | `<日期>.<主题>/OVERVIEW.md`、`<日期>.<主题>/TECH.md`、`GLOSSARY.md` |
 
 ## 关键流程
 ### 新需求交付
-`/prd`（`skills/prd`：澄清后写 PRD）→ `/plan`（`skills/plan`：写函数级 plan）→ `/exec`（`skills/exec`：派 `test-engineer` → `impl-engineer` → `prd-reviewer`）→ `/doc-update --tail`（`skills/doc-update`）→ 用户手动 `/git-push`（`skills/git-push`：先用 `scripts/gh-account.sh` 选定 GitHub 账号，测试后调 `/quiz` 做推送前理解检查，自查用 `pre-reviewer`，合并状态用 `skills/git-push/scripts/pr-status.sh`）
+`/prd`（`skills/prd`：澄清、请用户选定技术选型和算法后写 PRD 和 TECH.md）→ `/plan`（`skills/plan`：写函数级 plan）→ `/exec`（`skills/exec`：派 `test-engineer` → `impl-engineer` → `prd-reviewer`）→ `/doc-update --tail`（`skills/doc-update`）→ 用户手动 `/git-push`（`skills/git-push`：先用 `scripts/gh-account.sh` 选定 GitHub 账号，测试后调 `/quiz` 做推送前理解检查，自查用 `pre-reviewer`，合并状态用 `skills/git-push/scripts/pr-status.sh`）
 
 ### 理解检查
 `/quiz`（`skills/quiz`：按本分支 PRD、代码改动和 commit 正文出选择题；题目清单存在 `<cache_dir>/quiz/`，代码改没改用 `skills/quiz/scripts/quiz-changes.sh` 按文件内容判断）
