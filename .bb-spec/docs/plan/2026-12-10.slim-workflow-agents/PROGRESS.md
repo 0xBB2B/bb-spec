@@ -2,9 +2,9 @@
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
 | 01 | 01-rewrite-agents | done | 2026-12-10 |
-| 02 | 02-guard-tests | pending | — |
+| 02 | 02-guard-tests | done | 2026-12-10 |
 ## 当前
-准备执行 `02-guard-tests.md`。
+全部完成，收尾中。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）

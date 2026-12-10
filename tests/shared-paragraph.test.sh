@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# revise、git-push、prd、prototype、test-webview 的 SKILL.md 里和 exec 同名的段落，逐字和 exec 的一致
+# revise、git-push、prd、prototype、test-webview 的 SKILL.md 里和 exec 同名的段落，逐字和 exec 的一致；
+# 6 个子代理说明（agents/）里的「后台进程」一节，逐字和 code-investigator 的一致
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -62,6 +63,18 @@ echo "[和 exec 的同名段落逐字一致]"
 check 跑脚本 para_script revise git-push
 check 调查交给子代理 para_investigate revise prd
 check 子代理报告 para_report revise git-push prototype test-webview
+
+echo "[子代理说明的「后台进程」一节逐字一致]"
+AG="$ROOT/plugins/bb-spec-workflow/agents"
+bg_section() { md_section "$AG/$1.md" '## 后台进程' '^## '; }
+bg_ref="$(bg_section code-investigator)"
+if [[ -z "$bg_ref" ]]; then fail "「后台进程」在 code-investigator.md 找不到"; fi
+for a in code-investigator impl-engineer prd-reviewer pre-reviewer test-engineer webview-test-runner; do
+  got="$(bg_section "$a")"
+  if [[ -z "$got" ]]; then fail "「后台进程」在 ${a}.md 找不到"; continue; fi
+  if [[ -z "$bg_ref" ]]; then continue; fi
+  if [[ "$got" == "$bg_ref" ]]; then pass; else fail "「后台进程」${a}.md 和 code-investigator.md 不一致"; fi
+done
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

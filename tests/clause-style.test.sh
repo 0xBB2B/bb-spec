@@ -60,6 +60,14 @@ REQUIRED=(
   plugins/bb-spec-workflow/skills/test-api/references/test-only-endpoints.md
   plugins/bb-spec-workflow/skills/test-webview/SKILL.md
   plugins/bb-spec-workflow/skills/test-webview/references/webview-testcase-format.md
+  plugins/bb-spec-workflow/agents/code-investigator.md
+  plugins/bb-spec-workflow/agents/impl-engineer.md
+  plugins/bb-spec-workflow/agents/prd-reviewer.md
+  plugins/bb-spec-workflow/agents/pre-reviewer.md
+  plugins/bb-spec-workflow/agents/prototype-designer.md
+  plugins/bb-spec-workflow/agents/script-runner.md
+  plugins/bb-spec-workflow/agents/test-engineer.md
+  plugins/bb-spec-workflow/agents/webview-test-runner.md
 )
 
 # 正文里的违规行，输出 行号:内容。跳过：frontmatter、「用词」一节（到下一个任意级别标题前）、代码块、❌/✅ 开头的行；行内代码先去掉
