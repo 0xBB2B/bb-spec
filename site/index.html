@@ -32,16 +32,16 @@
     <div class="grid3">
       <article class="pane"><h3><span>01</span> <span data-i18n="problems.0.0">三 Agent 隔离执行</span></h3><p data-i18n="problems.0.1">写实现的 Agent 看不到 PRD，只看测试，没法“照着意图蒙混”。测试、实现、审查由互相看不见的三方分别完成。</p></article>
       <article class="pane"><h3><span>02</span> <span data-i18n="problems.1.0">磁盘文档是唯一交接物</span></h3><p data-i18n="problems.1.1">每个阶段交接的是文件，不是会话记忆。跨会话、/clear 之后，甚至换一个模型接手，都能无损续接。</p></article>
-      <article class="pane"><h3><span>03</span> <span data-i18n="problems.2.0">代码和 PRD 经 git 双向可查</span></h3><p data-i18n="problems.2.1">代码是唯一事实来源，PRD 只写为什么。每个 commit 带需求标记，从功能能找到代码，从函数能查回当时的需求与取舍。</p></article>
+      <article class="pane"><h3><span>03</span> <span data-i18n="problems.2.0">代码和 PRD 经 git 双向可查</span></h3><p data-i18n="problems.2.1">代码是唯一事实来源，PRD 只写为什么，TECH.md 记技术决策和是谁定的。每个 commit 带需求标记，从功能能找到代码，从函数能查回当时的需求与取舍。</p></article>
     </div>
   </section>
   <section class="sec" id="pipeline">
     <h2><span class="h">##</span> <span data-i18n="pipeTitle">流水线怎么走</span></h2>
-    <p class="sec-lead" data-i18n="pipeLead">你读完 PRD 批准需求；要用新技术时先问你，plan 里新增或修改表结构、接口、数据格式、配置时再确认一次，其余自动跑完。/git-push 由你手动触发。</p>
+    <p class="sec-lead" data-i18n="pipeLead">你选定技术选型和算法、读完 PRD 批准需求；plan 里新增或修改表结构、接口、数据格式、配置时再逐字段确认一次，其余自动跑完。/git-push 由你手动触发。</p>
     <div class="pipe">
-      <div class="node"><code data-i18n="stages.0.0">/prd</code><span class="role" data-i18n="stages.0.1">做什么</span><p data-i18n="stages.0.2">质疑、澄清、拆解，落盘 PRD，请你读完确认。</p></div>
+      <div class="node"><code data-i18n="stages.0.0">/prd</code><span class="role" data-i18n="stages.0.1">做什么</span><p data-i18n="stages.0.2">质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD 和 TECH.md，请你读完确认。</p></div>
       <div class="conn auto"><span>↓ <span data-i18n="auto">自动衔接</span></span></div>
-      <div class="node"><code data-i18n="stages.1.0">/plan</code><span class="role" data-i18n="stages.1.1">怎么做</span><p data-i18n="stages.1.2">把 PRD 变成函数级实施计划。要用新技术时先问你；新增或修改表结构、接口、数据格式、配置时，列成清单请你确认。</p></div>
+      <div class="node"><code data-i18n="stages.1.0">/plan</code><span class="role" data-i18n="stages.1.1">怎么做</span><p data-i18n="stages.1.2">把 PRD 变成函数级实施计划。只用 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。</p></div>
       <div class="conn auto"><span>↓ <span data-i18n="auto">自动衔接</span></span></div>
       <div class="node"><code data-i18n="stages.2.0">/exec</code><span class="role" data-i18n="stages.2.1">Red → Green → Review</span><p data-i18n="stages.2.2">三个互相隔离的 Agent 依次写测试、写实现、做审查。进度写进 PROGRESS.md，中断后能接着跑。</p></div>
       <div class="conn auto"><span>↓ <span data-i18n="auto">自动衔接</span></span></div>

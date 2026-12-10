@@ -30,40 +30,41 @@ echo "[write-files 弹窗说明]"
 has plugins/bb-spec-workflow/skills/prd/references/write-files.md '| 已阅读，通过并执行（标推荐） | 提交 PRD，然后自动跑 /plan → /exec → /doc-update；plan 里新增或修改表结构、接口、数据格式、配置时请你逐字段确认一次，要用 TECH.md 以外的技术或算法、遇到设计判断时也会停下问你 | 进步骤 10 |'
 
 echo "[README 新文字]"
-has README.md '落盘 PRD + AGENTS.md 后请你读完批准需求,通过就自动跑 plan → exec → doc-update;要用新技术、plan 有技术变更时再停下请你确认'
-has README.md ' ══► 自动衔接(引入新技术、plan 有技术变更或需设计裁决时停下)'
-has README.md '落盘 PRD 后弹窗请你读完**批准需求**,通过后自动跑 `/plan` → `/exec` → `/doc-update`;要引入新技术时先问你,plan 里新增或修改表结构、接口、数据格式、配置时再请你确认一次'
+has README.md '落盘 PRD + TECH.md + AGENTS.md 后请你读完批准需求'
+has README.md ' ══► 自动衔接(plan 有技术变更、要用 TECH.md 以外的技术或需设计裁决时停下)'
+has README.md '写进 PRD 目录的 TECH.md'
 has README.md '(DDL / API 契约 / 数据格式 / 配置)'
-has README.md '要**引入新技术**时在写 plan 前停下,逐项列出理由在一个弹窗里请你批准'
-has README.md '列出技术变更清单(每项带 `文件:行号` 指向成品定义)请你确认后再跑 `/exec`,没有技术变更就直接跑 `/exec`'
+has README.md '(在 `/prd` 技术方案讨论里选定、写进 TECH.md 的视为已批准)'
+has README.md '把每项的字段逐行列在简报里(修改的标出旧 → 新)请你逐字段确认后再跑 `/exec`'
 
-has README.zh-TW.md '請你讀完核可需求,核可就自動跑 plan → exec → doc-update;要用新技術、plan 有技術變更時再停下請你確認'
-has README.zh-TW.md ' ══► 自動銜接(引入新技術、plan 有技術變更或需設計裁決時停下)'
-has README.zh-TW.md '落盤 PRD 後彈窗請你讀完**核可需求**,核可後自動跑 `/plan` → `/exec` → `/doc-update`;要引入新技術時先問你,plan 裡新增或修改資料表結構、介面、資料格式、設定時再請你確認一次'
 has README.zh-TW.md '(DDL / API 契約 / 資料格式 / 設定)'
-has README.zh-TW.md '要**引入新技術**時在寫 plan 前停下,逐項列出理由在一個彈窗裡請你核准'
-has README.zh-TW.md '列出技術變更清單(每項帶 `檔案:行號` 指向成品定義)請你確認後再跑 `/exec`,沒有技術變更就直接跑 `/exec`'
+has README.zh-TW.md '把每項的欄位逐行列在簡報裡(修改的標出舊 → 新)請你逐欄位確認後再跑 `/exec`'
 
-has README.en.md 'writes the PRD + AGENTS.md for you to read and approve the requirement, then it auto-runs plan → exec → doc-update, pausing for your confirmation on new tech or plan tech changes'
-has README.en.md ' ══► chained automatically (pauses for new tech, plan tech changes, or design calls)'
-has README.en.md 'once the PRD is written a prompt asks you to read it and **approve the requirement**, then `/plan` → `/exec` → `/doc-update` run on their own; new tech is confirmed with you first, and any new or changed table schema, API, data format or config in the plan is confirmed once more'
 has README.en.md '(DDL / API contracts / data formats / config)'
-has README.en.md 'when **new tech** is needed it stops before writing the plan, listing each item with its reasons in one prompt for your approval'
-has README.en.md 'it lists the tech changes (each with a `file:line` pointing at the final-form definition) for you to confirm before running `/exec`, and with no tech change it runs `/exec` straight away'
+has README.en.md 'the summary lists every field of each item line by line (changes shown as old → new) for you to confirm before running `/exec`, and with no tech change it runs `/exec` straight away'
 
-has README.ja.md '読んで要件を承認すると plan → exec → doc-update を自動実行;新技術の導入や plan の技術変更がある時は止まって確認を求める'
-has README.ja.md ' ══► 自動で接続(新技術の導入、plan の技術変更、設計判断がある時は停止)'
-has README.ja.md 'ダイアログで読了と**要件の承認**を確認、承認後は `/plan` → `/exec` → `/doc-update` を自動実行;新技術を導入する時は先に確認し、plan でテーブル構造・API・データ形式・設定を追加または変更する時はもう一度確認を求める'
 has README.ja.md '(DDL / API 契約 / データ形式 / 設定)'
-has README.ja.md '**新技術の導入**が必要な時は plan を書く前に止まり、項目ごとに理由を挙げて一つのダイアログで承認を求め'
-has README.ja.md '技術変更リスト(各項目に成果物定義を指す `ファイル:行番号` 付き)を出して確認を取ってから `/exec` を実行、技術変更がなければそのまま `/exec` を実行'
+has README.ja.md '各項目のフィールドを 1 行ずつサマリーに並べ(変更は旧 → 新で示す)、フィールドごとに確認を取ってから `/exec` を実行'
 
-has README.ko.md '읽고 요구사항을 승인하면 plan → exec → doc-update를 자동 실행; 새 기술 도입이나 plan의 기술 변경이 있으면 멈추고 확인을 구함'
-has README.ko.md ' ══► 자동 연결(새 기술 도입, plan의 기술 변경, 설계 판단이 있으면 멈춤)'
-has README.ko.md '대화상자로 읽었는지와 **요구사항 승인** 여부를 확인하며, 승인 후 `/plan` → `/exec` → `/doc-update`를 자동 실행; 새 기술을 도입할 때는 먼저 묻고, plan에서 테이블 구조·API·데이터 형식·설정을 추가하거나 변경할 때 한 번 더 확인을 구함'
 has README.ko.md '(DDL / API 계약 / 데이터 형식 / 설정)'
-has README.ko.md '**새 기술 도입**이 필요하면 plan을 쓰기 전에 멈추고 항목별 이유를 나열해 하나의 대화상자에서 승인을 구하며'
-has README.ko.md '기술 변경 목록(각 항목에 산출물 정의를 가리키는 `파일:행번호` 포함)을 보여 주고 확인을 받은 뒤 `/exec`를 실행, 기술 변경이 없으면 바로 `/exec`를 실행'
+has README.ko.md '각 항목의 필드를 한 줄씩 요약에 나열하고(변경은 이전 → 이후로 표시) 필드별로 확인을 받은 뒤 `/exec`를 실행'
+
+echo "[五份 README 的 TECH.md 与旧说法]"
+for f in README.md README.zh-TW.md README.en.md README.ja.md README.ko.md; do
+  if [[ ! -r "$ROOT/$f" ]]; then fail "读不到 ${f}"; continue; fi
+  n="$( (grep -oF -- 'TECH.md' "$ROOT/$f" || true) | wc -l | tr -d ' ')"
+  if [[ "$n" -ge 6 ]]; then pass; else fail "${f} 中 TECH.md 只出现 ${n} 次，应不少于 6 次"; fi
+  for t in '新增技术」表' 'new-tech table' '要引入新技术时先问你' '要**引入新技术**时在写 plan 前停下' 'when **new tech** is needed it stops before writing the plan' '新技術」表' '新技術表' '新技術の導入や plan の技術変更' '새 기술 도입이나 plan의 기술 변경' '新技術、plan 有技術變更' '要用新技術、plan 有技術變更' 'new tech, plan tech changes'; do
+    if grep -qF -- "$t" "$ROOT/$f"; then fail "${f} 不应含：${t}"; else pass; fi
+  done
+done
+
+echo "[/plan 要点缩进]"
+for entry in 'README.md|由 `/prd` 自动调用' 'README.zh-TW.md|由 `/prd` 自動呼叫' 'README.en.md|Auto-invoked by `/prd`' 'README.ja.md|`/prd` から自動呼び出し' 'README.ko.md|`/prd`가 자동 호출'; do
+  f="${entry%%|*}"; t="${entry#*|}"
+  if [[ ! -r "$ROOT/$f" ]]; then fail "读不到 ${f}"; continue; fi
+  if grep -F -- "- ${t}" "$ROOT/$f" | grep -qE '^ {2}- '; then pass; else fail "${f} 的 /plan 要点「${t}」行首应为恰好 2 个空格 + \"- \""; fi
+done
 
 echo "[流水线图 →Review 列位]"
 for entry in README.md:20 README.zh-TW.md:20 README.en.md:21 README.ja.md:20 README.ko.md:20; do
@@ -74,8 +75,11 @@ for entry in README.md:20 README.zh-TW.md:20 README.en.md:21 README.ja.md:20 REA
 done
 
 echo "[插件描述]"
-has .claude-plugin/marketplace.json 'prd（质疑→澄清→拆解，落盘 PRD + AGENTS.md 项目约束，用户批准需求）→ 自动 plan（新技术、技术变更先请用户确认）→'
-has plugins/bb-spec-workflow/.claude-plugin/plugin.json 'prd 需求入口（质疑→澄清→拆解，落盘 PRD + AGENTS.md 项目约束，用户批准需求）→ 自动 plan 实施计划（新技术、技术变更先请用户确认）→'
+has .claude-plugin/marketplace.json '技术选型和算法由用户选定并记进 TECH.md'
+has .claude-plugin/marketplace.json '技术变更逐字段请用户确认'
+has plugins/bb-spec-workflow/.claude-plugin/plugin.json '技术选型和算法由用户选定并记进 TECH.md'
+has plugins/bb-spec-workflow/.claude-plugin/plugin.json '技术变更逐字段请用户确认'
+lacks_in '新技术、技术变更先请用户确认' "$ROOT/.claude-plugin/marketplace.json" "$ROOT/plugins/bb-spec-workflow/.claude-plugin/plugin.json"
 for f in .claude-plugin/marketplace.json plugins/bb-spec-workflow/.claude-plugin/plugin.json; do
   if python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$ROOT/$f" 2>/dev/null; then pass; else fail "${f} 不是合法 JSON"; fi
 done

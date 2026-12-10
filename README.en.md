@@ -44,7 +44,7 @@
 
 - **Three-agent isolated execution** — the Impl agent *physically never sees the PRD*, only the tests, so it cannot quietly "teach to intent"; tests, implementation, and review are written by mutually-blind agents.
 - **Disk documents as the only handoff** — every stage hands off a file, not chat memory, so a run resumes losslessly across sessions, `/clear`, or even a different model picking up the work.
-- **Code ⇄ PRD, traceable both ways through git** — code is the single source of truth and the PRD only records why; every commit carries a requirement trailer, so you can go from a feature to its code and from a function back to the requirement and trade-offs behind it, with no hand-synced rule documents in between to go stale.
+- **Code ⇄ PRD, traceable both ways through git** — code is the single source of truth and the PRD only records why and the TECH.md beside it records each tech decision and who made it; every commit carries a requirement trailer, so you can go from a feature to its code and from a function back to the requirement and trade-offs behind it, with no hand-synced rule documents in between to go stale.
 
 ---
 
@@ -97,7 +97,7 @@ The 7 commands you type day to day:
 
 | Command | What it does | When |
 |---|---|---|
-| `/prd` | Challenge → clarify → break down; writes the PRD + AGENTS.md for you to read and approve the requirement, then it auto-runs plan → exec → doc-update, pausing for your confirmation on new tech or plan tech changes | New requirement, or changing how a merged feature behaves |
+| `/prd` | Challenge → clarify → break down; once aligned you pick the tech stack and algorithms, then it writes the PRD + TECH.md + AGENTS.md for you to read and approve the requirement and auto-runs plan → exec → doc-update, pausing for field-by-field confirmation on plan tech changes | New requirement, or changing how a merged feature behaves |
 | `/prototype` | Read the project-root DESIGN.md first (draft one if missing), draw the whole page around the change to match the project, dispatch the prototype subagent to build an HTML prototype in the shared blueprint shell (the main conversation only dispatches and relays), show a drawn "design spec" page for your approval whenever DESIGN.md is created or changed, and iterate until you approve it; `/prd` and `/revise` call it for UI changes | You want to see a design first, without the full requirement flow |
 | `/revise` | Diagnose by root cause → targeted fix → regression check, then auto-runs doc-update | A bug, or results that don't match expectations |
 | `/git-push` | pre-review self-check + push + open PR | Ready to open a PR |
@@ -118,7 +118,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
  what     how       Red→Green docs sync       pre-review+open PR
                      →Review
 
- ══► chained automatically (pauses for new tech, plan tech changes, or design calls)
+ ══► chained automatically (pauses for plan tech changes, tech outside TECH.md, or design calls)
  ──► triggered by you
 
  (opt) /test-webview · /test-api — an extra check before the PR:
@@ -146,29 +146,29 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
   </details>
 
 - **`/prd`** — The single entry point for new requirements. Answers **"what to build, and why."** Changing how a merged feature or pre-bb-spec code behaves also starts here, however small (e.g. raising a timeout from 120 to 600 seconds, or changing a button label from "Submit" to "Save"): a new PRD records the trade-offs.
-  - Challenge first ("not worth building" is a valid outcome) → progressive clarification → breakdown, alignment is **read-only**, and when the requirement touches a UI an HTML preview page is shown for you to confirm first; once the PRD is written a prompt asks you to read it and **approve the requirement**, then `/plan` → `/exec` → `/doc-update` run on their own; new tech is confirmed with you first, and any new or changed table schema, API, data format or config in the plan is confirmed once more
+  - Challenge first ("not worth building" is a valid outcome) → progressive clarification → breakdown, alignment is **read-only**, and when the requirement touches a UI an HTML preview page is shown for you to confirm first; once the PRD is written a prompt asks you to read it and **approve the requirement**, then `/plan` → `/exec` → `/doc-update` run on their own; before writing, it lists candidates and a recommendation for each tech-stack and algorithm decision for you to pick (picking new tech approves it), and records the picks with who decided (user-specified / user adopted AI suggestion) in TECH.md in the PRD folder; any new or changed table schema, API, data format or config in the plan is confirmed field by field once more
   - Writes the **PRD** (`docs/prd/<date>.<topic>/`: background, goals, non-goals, user stories, testable constraints and acceptance criteria, decision log) and **AGENTS.md** (constraints that apply to the whole project, e.g. "no generics")
   - Every later commit carries a `Requirement: <PRD dir name>` trailer: `git log -L :function:file` lists the requirements that touched a function, and the matching PRD's decision log tells you why it was built that way
   <details><summary>More details</summary>
 
   - Got a requirements doc someone else wrote? Import it with `/prd @doc.md` (local `.md`, `.txt`, `.pdf`; several at once is fine): the source is split into items with their origin, each item is checked for conflicts with existing code, AGENTS.md and the constraint skills, you confirm every item in batches by section, problem items are clarified one by one, and then it is rewritten as a PRD; where each source item ended up is recorded in a source mapping table in the decision log
-  - The PRD stays editable within its branch (fix the plan mid-implementation by editing it) and freezes once merged; **code is the single source of truth for "what it does now"** — the PRD only answers "why"
+  - The PRD stays editable within its branch (fix the plan mid-implementation by editing it) and freezes once merged; **code is the single source of truth for "what it does now"** — the PRD only answers "why", and tech decisions live in TECH.md beside it
   - Supports multi-repo workspaces (e.g. `docs/` and each service are separate repos): the PRD and AGENTS.md live in the docs repo, and commits in every repo carry the trailer
 
   </details>
 
 - **`/plan`** — PRD → self-contained, **function-level** plan. Answers **"how to build it."**
   - One independent problem per file, down to function names and responsibilities; declarative artifacts (DDL / API contracts / data formats / config) are **inlined in final form** for exec to write verbatim
-  - Auto-invoked by `/prd`; when **new tech** is needed it stops before writing the plan, listing each item with its reasons in one prompt for your approval, and that approval counts as the authorization version-policy requires; when the plan adds or changes a table schema, API, data format or config (a tech change), it lists the tech changes (each with a `file:line` pointing at the final-form definition) for you to confirm before running `/exec`, and with no tech change it runs `/exec` straight away
+  - Auto-invoked by `/prd`; it uses only tech already in the project and tech and algorithms settled in TECH.md, and stops to have you pick anything beyond that, writing it into TECH.md; when the plan adds or changes a table schema, API, data format or config (a tech change), the summary lists every field of each item line by line (changes shown as old → new) for you to confirm before running `/exec`, and with no tech change it runs `/exec` straight away
   <details><summary>More details</summary>
 
-  - Plans exist only while executing — `/exec` deletes them once everything is done, so they never duplicate the PRD
+  - Plans exist only while executing — `/exec` deletes them once everything is done, so they never duplicate the PRD; before deleting, the confirmed table, API, data format and config definitions are moved into TECH.md
 
   </details>
 
 - **`/exec`** — **Three-agent isolated execution**, the core anti-cheat design.
   - *Test* agent reads PRD constraints only, writes failing tests (Red)
-  - *Impl* agent **never sees the PRD**, only the tests + function list, so it can't quietly "teach to intent"; new tech capped by the plan's approved new-tech table
+  - *Impl* agent **never sees the PRD**, only the tests + function list, so it can't quietly "teach to intent"; new tech capped by what TECH.md settled
   - *Review* agent checks against the PRD acceptance criteria and AGENTS.md plus a robustness/security pass, read-only
   <details><summary>More details</summary>
 
@@ -185,7 +185,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
   - **Tail mode** (`--tail`): auto-invoked when `/exec` or `/revise` finishes; covers only what the current branch touched
   <details><summary>More details</summary>
 
-  - Maintains the **ARCHITECTURE.md** outline at the project root (which modules exist, where they live, how they work together; tables and APIs as an overview only): full-repo mode drafts it from the code when missing and writes it after your approval; tail mode keeps it current as the branch adds, removes or moves modules or changes tables and API groups. When learning the current state, the AI reads it first to locate modules, then reads the code
+  - Maintains the **ARCHITECTURE.md** outline at the project root (which modules exist, where they live, how they work together; tables and APIs as an overview only, plus a "Tech stack and algorithms" section with names only): full-repo mode drafts it from the code when missing and writes it after your approval; tail mode keeps it current as the branch adds, removes or moves modules or changes tables and API groups. When learning the current state, the AI reads it first to locate modules, then reads the code
 
   </details>
 
@@ -259,7 +259,7 @@ These feed rules into the pipeline above — install only the layers you need.
 ### bb-spec-core — universal discipline
 
 - **`tdd-workflow`** — Red-Green-Refactor discipline with standard flows for the add / modify / delete scenarios
-- **`version-policy`** — Before bringing in any tech the project doesn't already use (libraries, frameworks, languages, databases, middleware, tools, images, CI Actions, external services), list each item with its purpose and why nothing else will do, and use it only after user approval, plugin defaults and user-named picks included (the new-tech table approved during `/plan` counts); check a dependency's official latest version before pinning it; never trust training memory
+- **`version-policy`** — Before bringing in any tech the project doesn't already use (libraries, frameworks, languages, databases, middleware, tools, images, CI Actions, external services), list each item with its purpose and why nothing else will do, and use it only after user approval, plugin defaults and user-named picks included (anything picked in the `/prd` tech discussion and written into TECH.md counts); check a dependency's official latest version before pinning it; never trust training memory
 - **`git-workflow`** — Branch decisions, incremental commits, the six-section PR description, post-merge cleanup
 - **`code-constraints`** — Code discipline: no comments by default, only when the reason is not obvious; no unrequested features, abstractions or defenses; change only what must change
 
