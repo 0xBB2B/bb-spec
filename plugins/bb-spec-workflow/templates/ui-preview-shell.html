@@ -176,6 +176,8 @@
     window.stageLaidOut = false;
     stage.className = '';
     Object.assign(stage.style, { width: '', height: '', transform: '', marginLeft: '' });
+    // 刚取消隐藏就设 srcdoc，Chrome 会把框里页面按隐藏处理而整框白屏；先读一次布局强制同步样式
+    stage.offsetWidth;
     stage.srcdoc = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;font:14px/1.6 Menlo,Consolas,monospace;color:#b42318;background:#fff"><strong>原型填写有误，这不是正式页面。</strong><br>${reason}</body></html>`;
   }
   window.addEventListener('error', (e) => showPrototypeError(e.message));
@@ -856,6 +858,8 @@ const PROTOTYPE = {
       el('sideGrid').hidden = !side;
       el('stage').hidden = side;
       el('single').hidden = side;
+      // Chrome 在同一段同步代码里刚取消隐藏就设 srcdoc，新页面会按隐藏框处理而整框白屏；先读一次布局强制同步样式
+      el('stage').offsetWidth;
       el('stage').srcdoc = doc;
       renderChangeList();
     }

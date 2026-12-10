@@ -2107,6 +2107,72 @@ group('并排：隐藏的 #stage 不加载内容', () => {
   ok(a.$('stage').srcdoc === '', '回到并排后 #stage 的 srcdoc 清空');
 });
 
+const traceStageChain = (a) => {
+  const stage = a.$('stage');
+  const box = a.$('stageBox');
+  const single = a.$('single');
+  box.parent = single;
+  stage.parent = box;
+  const chain = [stage, box, single];
+  const log = [];
+  chain.forEach((e) => {
+    let hid = e.hidden;
+    Object.defineProperty(e, 'hidden', { get: () => hid, set: (v) => {
+      if (hid && !v) log.push({ kind: 'show' });
+      hid = v;
+    } });
+    ['offsetWidth', 'offsetHeight', 'clientWidth', 'clientHeight'].forEach((k) => {
+      Object.defineProperty(e, k, { get: () => { log.push({ kind: 'read' }); return 800; } });
+    });
+    e.getBoundingClientRect = () => { log.push({ kind: 'read' }); return { top: 0, left: 0, right: 800, bottom: 800, width: 800, height: 800, x: 0, y: 0 }; };
+  });
+  let held = stage.srcdoc;
+  Object.defineProperty(stage, 'srcdoc', { get: () => held, set: (v) => {
+    log.push({ kind: 'srcdoc', visible: !hiddenUpEl(stage) });
+    held = v;
+  } });
+  return log;
+};
+const judgeStageWrite = (log, label) => {
+  const writeAt = log.map((x) => x.kind).lastIndexOf('srcdoc');
+  ok(writeAt >= 0, `${label}：给 #stage 设置了 srcdoc`);
+  if (writeAt < 0) return;
+  ok(log[writeAt].visible, `${label}：设置 srcdoc 时 #stage 及其祖先都已显示`);
+  const showAt = log.slice(0, writeAt).map((x) => x.kind).lastIndexOf('show');
+  ok(showAt >= 0, `${label}：设置 srcdoc 之前 #stage 或其祖先从隐藏改成了显示`);
+  ok(log.slice(showAt + 1, writeAt).some((x) => x.kind === 'read'),
+    `${label}：最后一次取消隐藏之后、设置 srcdoc 之前读过一次框或其祖先的布局尺寸`);
+};
+
+group('并排切回单个视图：设置 srcdoc 前先读一次布局', () => {
+  const viaZoom = loadRaw(mkSide(SIDE3));
+  cellsOf(viaZoom);
+  const zoomLog = traceStageChain(viaZoom);
+  zoomButtons(viaZoom)[1].click();
+  judgeStageWrite(zoomLog, '点放大');
+
+  const viaPick = loadRaw(mkSide(SIDE3));
+  cellsOf(viaPick);
+  const pickLog = traceStageChain(viaPick);
+  viaPick.pick('schemePick', 2);
+  judgeStageWrite(pickLog, '并排时点右上角方案');
+
+  const viaToggle = loadRaw(mkSide(SIDE3));
+  cellsOf(viaToggle);
+  const toggleLog = traceStageChain(viaToggle);
+  sideToggleEl(viaToggle).click();
+  judgeStageWrite(toggleLog, '点「并排：开」');
+
+  const broken = mkSide(SIDE3);
+  broken.pages[0].states.push({ id: 'miss', name: '缺内容', html: { a: '<p>SIDE_A</p>', b: '<p>SIDE_B</p>' } });
+  const viaError = loadRaw(broken);
+  cellsOf(viaError);
+  const errorLog = traceStageChain(viaError);
+  viaError.pick('statePick', 3);
+  ok(viaError.broken(), '并排时切到缺某个方案内容的状态，进入报错页');
+  judgeStageWrite(errorLog, '并排时出现填写错误');
+});
+
 group('并排：位置不被短页面清零', () => {
   const o = { innerHeight: 600, heights: { A: 3000, B: 2000, C: 400 } };
   const want = [1200, 700, 0];
