@@ -170,6 +170,7 @@
 <script>
   function showPrototypeError(message) {
     window.prototypeBroken = true;
+    window.errorShown = true;
     const reason = String(message).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     document.getElementById('frameTitle').textContent = '原型填写有误';
     document.getElementById('sideGrid').hidden = true;
@@ -466,46 +467,71 @@ const PROTOTYPE = {
         });
         place();
       }
-      function scrollerOf(node) {
-        for (let n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
-          const s = window.getComputedStyle(n);
-          if (/auto|scroll|hidden|clip/.test(s.overflowY) || /auto|scroll|hidden|clip/.test(s.overflowX)) return n;
-        }
-        return null;
-      }
       function viewOf(node) {
-        const sc = scrollerOf(node);
-        if (!sc) return null;
-        const sr = sc.getBoundingClientRect();
-        const left = sr.left + sc.clientLeft;
-        const top = sr.top + sc.clientTop;
-        return { top, left, right: left + sc.clientWidth, bottom: top + sc.clientHeight, scrollTop: sc.scrollTop };
+        const view = { top: -Infinity, left: -Infinity, right: Infinity, bottom: Infinity };
+        let found = false;
+        for (let n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+          const style = window.getComputedStyle(n);
+          const clipX = /auto|scroll|hidden|clip/.test(style.overflowX);
+          const clipY = /auto|scroll|hidden|clip/.test(style.overflowY);
+          if (!clipX && !clipY) continue;
+          found = true;
+          const r = n.getBoundingClientRect();
+          const left = r.left + n.clientLeft;
+          const top = r.top + n.clientTop;
+          if (clipX) {
+            view.left = Math.max(view.left, left);
+            view.right = Math.min(view.right, left + n.clientWidth);
+          }
+          if (clipY) {
+            view.top = Math.max(view.top, top);
+            view.bottom = Math.min(view.bottom, top + n.clientHeight);
+            if (!view.base) view.base = { top, scrollTop: n.scrollTop };
+          }
+        }
+        return found ? view : null;
       }
       function place() {
         const o = layer.getBoundingClientRect();
-        items.forEach((item) => {
-          if (!item.badge) return;
-          const badge = item.badge;
-          badge.style.display = '';
+        const next = items.filter((item) => item.badge).map((item) => {
           const r = item.node.getBoundingClientRect();
-          const b = badge.getBoundingClientRect();
-          const view = viewOf(item.node);
-          const right = view ? view.right : window.innerWidth;
-          const fromTop = view ? r.top - view.top + view.scrollTop : r.top + window.scrollY;
-          const left = r.left - 2 * k + b.width > right ? r.right + 2 * k - b.width : r.left - 2 * k;
-          const top = fromTop < 24 * k ? r.bottom + 2 * k : r.top - b.height - 2 * k;
-          badge.style.left = (left - o.left) + 'px';
-          badge.style.top = (top - o.top) + 'px';
-          badge.style.clipPath = '';
-          if (!view) return;
-          const cut = { top: view.top - top, right: left + b.width - view.right, bottom: top + b.height - view.bottom, left: view.left - left };
-          const outside = r.bottom <= view.top || r.top >= view.bottom || r.right <= view.left || r.left >= view.right
-            || cut.top >= b.height || cut.bottom >= b.height || cut.left >= b.width || cut.right >= b.width;
-          if (outside) {
-            badge.style.display = 'none';
-          } else {
-            badge.style.clipPath = 'inset(' + ['top', 'right', 'bottom', 'left'].map((side) => cut[side] / k + 'px').join(' ') + ')';
+          if (!item.size) item.badge.style.display = '';
+          if (item.badge.style.display !== 'none') {
+            const b = item.badge.getBoundingClientRect();
+            if (b.width) item.size = { w: b.width / k, h: b.height / k };
           }
+          const w = item.size ? item.size.w * k : 0;
+          const h = item.size ? item.size.h * k : 0;
+          const view = viewOf(item.node);
+          const edge = Math.min(window.innerWidth, view ? view.right : Infinity);
+          const fromTop = view && view.base ? r.top - view.base.top + view.base.scrollTop : r.top + window.scrollY;
+          const left = r.left - 2 * k + w > edge ? r.right + 2 * k - w : r.left - 2 * k;
+          const top = fromTop < 24 * k ? r.bottom + 2 * k : r.top - h - 2 * k;
+          let display = '';
+          let clipPath = '';
+          if (view) {
+            const cut = { top: view.top - top, right: left + w - view.right, bottom: top + h - view.bottom, left: view.left - left };
+            const outside = r.bottom <= view.top || r.top >= view.bottom || r.right <= view.left || r.left >= view.right
+              || cut.top >= h || cut.bottom >= h || cut.left >= w || cut.right >= w;
+            if (outside) display = 'none';
+            else clipPath = 'inset(' + ['top', 'right', 'bottom', 'left'].map((side) => (Number.isFinite(cut[side]) ? cut[side] / k : -100000) + 'px').join(' ') + ')';
+          }
+          return { badge: item.badge, left: left - o.left, top: top - o.top, display, clipPath };
+        });
+        next.forEach(({ badge, left, top, display, clipPath }) => {
+          badge.style.left = left + 'px';
+          badge.style.top = top + 'px';
+          badge.style.display = display;
+          badge.style.clipPath = clipPath;
+        });
+      }
+      let placeQueued = false;
+      function schedulePlace() {
+        if (placeQueued) return;
+        placeQueued = true;
+        requestAnimationFrame(() => {
+          placeQueued = false;
+          place();
         });
       }
       function setMarks(on) {
@@ -518,8 +544,8 @@ const PROTOTYPE = {
         const b = item.badge.getBoundingClientRect();
         const w = item.tip.getBoundingClientRect().width;
         const view = viewOf(item.node);
-        const edge = view ? view.right : window.innerWidth;
-        const side = b.right + 6 * k + w <= edge ? 'mk-right' : b.left - 6 * k - w >= (view ? view.left : 0) ? 'mk-left' : 'mk-below';
+        const edge = Math.min(window.innerWidth, view ? view.right : Infinity);
+        const side = b.right + 6 * k + w <= edge ? 'mk-right' : b.left - 6 * k - w >= Math.max(0, view ? view.left : 0) ? 'mk-left' : 'mk-below';
         item.tip.className = 'mk-tip ' + side + ' mk-show';
         item.tip.style.width = side === 'mk-below' ? (edge - b.left - 4) / k + 'px' : '';
       }
@@ -531,8 +557,13 @@ const PROTOTYPE = {
       function placeMask() {
         if (!mask) return;
         const r = maskTarget.getBoundingClientRect();
-        mask.style.left = (r.left - 4) + 'px';
-        mask.style.top = (r.top - 4) + 'px';
+        const body = window.getComputedStyle(document.body);
+        // 这些样式会让 body 成为 fixed 元素的包含块，遮罩要按 body 摆放而不是视口
+        const holdsFixed = [body.transform, body.perspective, body.filter, body.backdropFilter].some((v) => v && v !== 'none')
+          || /transform|perspective|filter/.test(body.willChange || '') || /paint|layout|strict|content/.test(body.contain || '');
+        const o = holdsFixed ? maskLayer.getBoundingClientRect() : { left: 0, top: 0 };
+        mask.style.left = (r.left - 4 - o.left) + 'px';
+        mask.style.top = (r.top - 4 - o.top) + 'px';
         mask.style.width = (r.width + 8) + 'px';
         mask.style.height = (r.height + 8) + 'px';
       }
@@ -540,7 +571,7 @@ const PROTOTYPE = {
         const item = items[id];
         if (!item) return;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        item.node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        item.node.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'center' });
         clearMask();
         maskTarget = item.node;
         mask = document.createElement('div');
@@ -554,8 +585,8 @@ const PROTOTYPE = {
       layer.className = 'mk-layer';
       window.addEventListener('scroll', placeMask, true);
       window.addEventListener('resize', placeMask);
-      window.addEventListener('scroll', place, true);
-      window.addEventListener('resize', place);
+      window.addEventListener('scroll', schedulePlace, true);
+      window.addEventListener('resize', schedulePlace);
       maskLayer = document.createElement('div');
       maskLayer.className = 'mk-mask-layer';
       document.body.append(layer, maskLayer);
@@ -583,7 +614,7 @@ const PROTOTYPE = {
         items.push(info);
       });
       setMarks(init.on);
-      new ResizeObserver(place).observe(document.body);
+      new ResizeObserver(schedulePlace).observe(document.body);
       toShell({ changes: items.map(({ kind, note }, id) => ({ id, kind, note })) });
     })();<\/script>`;
 
@@ -612,6 +643,7 @@ const PROTOTYPE = {
     let sideCells = [];
     let stageScale = 1;
     let stageToken = '';
+    const stageHolder = { frame: el('stage'), ready: false, get scale() { return stageScale; } };
     const tokenOf = (page, state, scheme) => `${page.id}:${state.id}:${scheme.id}`;
     const frameWidth = () => Math.max(window.innerWidth || 0, 960) - 252;
     const designWidth = (page) => (!page.terminal && Number.isInteger(page.width) && page.width > 0 ? page.width : undefined);
@@ -753,7 +785,9 @@ const PROTOTYPE = {
     const shownFrames = () => (sideCells.length ? sideCells.map((cell) => cell.frame) : [el('stage')]);
 
     function locateChange(id, key) {
-      tellFrame(sideCells.find((cell) => cell.scheme.id === key)?.frame || el('stage'), { locate: id });
+      const holder = sideCells.find((cell) => cell.scheme.id === key) || stageHolder;
+      if (holder.ready) tellFrame(holder.frame, { locate: id });
+      else holder.pending = id;
     }
 
     function syncScroll(source, ratio) {
@@ -804,7 +838,7 @@ const PROTOTYPE = {
         const list = node('div', 'chg-list', '');
         cell.append(head, view, list);
         reports[scheme.id] = hasMarks(page, htmls[i]) ? collectChanges(page, htmls[i]) : [];
-        return { scheme, frame, cell, list, scaleLabel, token: tokens[i], scale };
+        return { scheme, frame, cell, list, scaleLabel, token: tokens[i], scale, ready: false };
       });
       el('sideGrid').replaceChildren(...sideCells.map((cell) => cell.cell));
     }
@@ -851,6 +885,7 @@ const PROTOTYPE = {
     }
 
     function renderChangeList() {
+      if (window.errorShown) return;
       if (sideCells.length) {
         el('changeList').replaceChildren();
         sideCells.forEach((cell) => cell.list.replaceChildren(...changeListNodes(cell.scheme.id)));
@@ -861,6 +896,7 @@ const PROTOTYPE = {
     }
 
     function render(carry = 'none') {
+      window.errorShown = false;
       const { scheme, page, state, theme, view } = current;
       const html = stateHtml(page, state, scheme);
       const side = view === 'side' && differsByScheme(state);
@@ -908,14 +944,17 @@ const PROTOTYPE = {
       el('single').hidden = side;
       // Chrome 在同一段同步代码里刚取消隐藏就设 srcdoc，新页面会按隐藏框处理而整框白屏；先读一次布局强制同步样式
       el('stage').offsetWidth;
+      stageHolder.ready = false;
+      stageHolder.pending = undefined;
       el('stage').srcdoc = doc;
       renderChangeList();
     }
 
     function sender(source) {
-      if (source === el('stage').contentWindow) return el('stage').hidden ? undefined : { key: current.scheme.id, token: stageToken };
+      if (window.errorShown) return undefined;
+      if (source === el('stage').contentWindow) return el('stage').hidden ? undefined : { key: current.scheme.id, token: stageToken, holder: stageHolder };
       const cell = sideCells.find((item) => item.frame.contentWindow === source);
-      return cell && { key: cell.scheme.id, token: cell.token };
+      return cell && { key: cell.scheme.id, token: cell.token, holder: cell };
     }
 
     window.addEventListener('message', (e) => {
@@ -930,6 +969,15 @@ const PROTOTYPE = {
       } else if (data?.token !== from.token) {
         return;
       } else if (Array.isArray(data?.changes)) {
+        const holder = from.holder;
+        if (!holder.ready) {
+          holder.ready = true;
+          tellFrame(holder.frame, { scale: holder.scale });
+          if (holder.pending !== undefined) {
+            tellFrame(holder.frame, { locate: holder.pending });
+            holder.pending = undefined;
+          }
+        }
         if (JSON.stringify(reports[from.key]) !== JSON.stringify(data.changes)) {
           reports[from.key] = data.changes;
           renderChangeList();
