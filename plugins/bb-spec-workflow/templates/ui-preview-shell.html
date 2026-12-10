@@ -109,12 +109,15 @@
   .scheme-label { margin-right: 2px; color: var(--shell-muted); }
   .scheme-current { margin: 0 0 10px; color: var(--accent); font-weight: 600; }
   .page-new { margin-left: 8px; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
-  .chg-item { display: flex; align-items: baseline; gap: 6px; width: 100%; margin-bottom: 4px; padding: 4px 8px; border: 1px solid var(--shell-line); background: transparent; color: inherit; font: inherit; text-align: left; }
+  .chg-items { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .chg-item { display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: min(320px, 100%); padding: 4px 8px; border: 1px solid var(--shell-line); background: transparent; color: inherit; font: inherit; text-align: left; }
   button.chg-item { cursor: pointer; }
   button.chg-item:hover { border-color: var(--accent); }
   button.chg-item:disabled { opacity: .5; cursor: not-allowed; }
+  .chg-desc { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .chg-badge { flex: none; padding: 0 6px; background: #C7D2FE; color: #1E1B4B; font-size: 12px; }
   .chg-hint { margin: 4px 0 0; font-size: 11px; color: var(--shell-muted); }
+  #changeList h3 .chg-hint, .chg-list h3 .chg-hint { display: inline; margin: 0 0 0 12px; font-weight: 400; }
   .fitted { max-width: none; transform-origin: 0 0; outline: 1px dashed var(--accent); outline-offset: 2px; }
   iframe {
     display: block;
@@ -199,8 +202,8 @@
    pages：要设计的页面，每页一项。
      id、name：页面标识和名字。
      width：设计宽度，页面在真实设备上按多宽排版，写像素数（正整数），按 DESIGN.md「布局与断点」和项目实际取值，
-       比如手机页 390、电脑页 1280。外壳按它排版：比框窄时原尺寸居中，比框宽时等比缩小，并排时每格同样处理。
-       不写时页面按框的宽度排版。终端页面不写。缩放由外壳负责，页面里不要写按窗口宽度放大或缩小页面的脚本。
+       比如手机 390、内容最多 1080 宽居中的页面 1080。外壳按它排版：比框窄时原尺寸居中，比框宽时等比缩小，并排时每格同样处理。
+       不写时页面按框的宽度排版。会随窗口变宽而铺满的页面（如后台、管理台）不写，终端页面不写。缩放由外壳负责，页面里不要写按窗口宽度放大或缩小页面的脚本。
      stateLabel：第二组按钮的名字，多步交互写"步骤"，其他情况不写。
      terminal：终端界面写 true。这时 html 写终端里的文字，<pre> 外面包好了，不用再写。
        终端文字里的 < 和 & 要写成 &lt; 和 &amp;，否则会被当成标签吞掉。
@@ -462,16 +465,46 @@ const PROTOTYPE = {
         });
         place();
       }
+      function scrollerOf(node) {
+        for (let n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+          const s = window.getComputedStyle(n);
+          if (/auto|scroll|hidden|clip/.test(s.overflowY) || /auto|scroll|hidden|clip/.test(s.overflowX)) return n;
+        }
+        return null;
+      }
+      function viewOf(node) {
+        const sc = scrollerOf(node);
+        if (!sc) return null;
+        const sr = sc.getBoundingClientRect();
+        const left = sr.left + sc.clientLeft;
+        const top = sr.top + sc.clientTop;
+        return { top, left, right: left + sc.clientWidth, bottom: top + sc.clientHeight, scrollTop: sc.scrollTop };
+      }
       function place() {
         const o = layer.getBoundingClientRect();
         items.forEach((item) => {
           if (!item.badge) return;
+          const badge = item.badge;
+          badge.style.display = '';
           const r = item.node.getBoundingClientRect();
-          const b = item.badge.getBoundingClientRect();
-          const left = r.left - 2 * k + b.width > window.innerWidth ? r.right + 2 * k - b.width : r.left - 2 * k;
-          const top = r.top + window.scrollY < 24 * k ? r.bottom + 2 * k : r.top - b.height - 2 * k;
-          item.badge.style.left = (left - o.left) + 'px';
-          item.badge.style.top = (top - o.top) + 'px';
+          const b = badge.getBoundingClientRect();
+          const view = viewOf(item.node);
+          const right = view ? view.right : window.innerWidth;
+          const fromTop = view ? r.top - view.top + view.scrollTop : r.top + window.scrollY;
+          const left = r.left - 2 * k + b.width > right ? r.right + 2 * k - b.width : r.left - 2 * k;
+          const top = fromTop < 24 * k ? r.bottom + 2 * k : r.top - b.height - 2 * k;
+          badge.style.left = (left - o.left) + 'px';
+          badge.style.top = (top - o.top) + 'px';
+          badge.style.clipPath = '';
+          if (!view) return;
+          const cut = { top: view.top - top, right: left + b.width - view.right, bottom: top + b.height - view.bottom, left: view.left - left };
+          const outside = r.bottom <= view.top || r.top >= view.bottom || r.right <= view.left || r.left >= view.right
+            || cut.top >= b.height || cut.bottom >= b.height || cut.left >= b.width || cut.right >= b.width;
+          if (outside) {
+            badge.style.display = 'none';
+          } else {
+            badge.style.clipPath = 'inset(' + ['top', 'right', 'bottom', 'left'].map((side) => cut[side] / k + 'px').join(' ') + ')';
+          }
         });
       }
       function setMarks(on) {
@@ -483,9 +516,11 @@ const PROTOTYPE = {
         item.tip.style.width = '';
         const b = item.badge.getBoundingClientRect();
         const w = item.tip.getBoundingClientRect().width;
-        const side = b.right + 6 * k + w <= window.innerWidth ? 'mk-right' : b.left - 6 * k - w >= 0 ? 'mk-left' : 'mk-below';
+        const view = viewOf(item.node);
+        const edge = view ? view.right : window.innerWidth;
+        const side = b.right + 6 * k + w <= edge ? 'mk-right' : b.left - 6 * k - w >= (view ? view.left : 0) ? 'mk-left' : 'mk-below';
         item.tip.className = 'mk-tip ' + side + ' mk-show';
-        item.tip.style.width = side === 'mk-below' ? (window.innerWidth - b.left - 4) / k + 'px' : '';
+        item.tip.style.width = side === 'mk-below' ? (edge - b.left - 4) / k + 'px' : '';
       }
       function clearMask() {
         clearTimeout(maskTimer);
@@ -518,6 +553,8 @@ const PROTOTYPE = {
       layer.className = 'mk-layer';
       window.addEventListener('scroll', placeMask, true);
       window.addEventListener('resize', placeMask);
+      window.addEventListener('scroll', place, true);
+      window.addEventListener('resize', place);
       maskLayer = document.createElement('div');
       maskLayer.className = 'mk-mask-layer';
       document.body.append(layer, maskLayer);
@@ -667,6 +704,14 @@ const PROTOTYPE = {
 
     const hasMarks = (page, html) => !page.isNew && /data-chg/i.test(html);
 
+    function collectChanges(page, html) {
+      const body = page.terminal ? `<pre>${html}</pre>` : html;
+      const nodes = [...new DOMParser().parseFromString(body, 'text/html').querySelectorAll('[data-chg]')];
+      return nodes
+        .filter((n) => KIND_NAME[n.getAttribute('data-chg')] && n.getAttribute('data-note') && (n.getAttribute('data-chg') !== 'mod' || n.getAttribute('data-was')))
+        .map((n, id) => ({ id, kind: n.getAttribute('data-chg'), note: n.getAttribute('data-note') }));
+    }
+
     function frameDoc(page, html, theme, marks, scroll, scale, token) {
       const has = hasMarks(page, html);
       const zoomCss = has && scale !== 1 ? `:root:not(.marks-off) [data-chg] { outline-width: ${2 / scale}px !important; }` : '';
@@ -757,7 +802,7 @@ const PROTOTYPE = {
         const cell = node('div', 'side-cell', '');
         const list = node('div', 'chg-list', '');
         cell.append(head, view, list);
-        if (!hasMarks(page, htmls[i])) reports[scheme.id] = [];
+        reports[scheme.id] = hasMarks(page, htmls[i]) ? collectChanges(page, htmls[i]) : [];
         return { scheme, frame, cell, list, scaleLabel, token: tokens[i], scale };
       });
       el('sideGrid').replaceChildren(...sideCells.map((cell) => cell.cell));
@@ -765,31 +810,33 @@ const PROTOTYPE = {
 
     function changeEntry(change, key) {
       const button = node('button', 'chg-item', '');
+      const desc = node('span', 'chg-desc', change.note);
       button.append(
         node('span', 'chg-badge', KIND_NAME[change.kind]),
-        node('span', '', change.note),
+        desc,
       );
+      button.setAttribute('title', change.note);
       button.disabled = !current.marks && change.kind === 'del';
       button.addEventListener('click', () => locateChange(change.id, key));
       return button;
     }
 
-    function changeNodes(list, key) {
-      return list.flatMap((change) => (!current.marks && change.kind === 'del'
-        ? [changeEntry(change, key), node('p', 'chg-hint', '标记关着，占位条不显示')]
-        : [changeEntry(change, key)]));
-    }
-
     function changeListNodes(key) {
+      const box = node('div', 'chg-items', '');
       if (current.page.isNew) {
         const entry = node('div', 'chg-item', '');
-        entry.append(node('span', 'chg-badge', '新增'), node('span', '', '整页新增'));
-        return [node('h3', '', '本次改动 1 处'), entry];
+        entry.append(node('span', 'chg-badge', '新增'), node('span', 'chg-desc', '整页新增'));
+        box.append(entry);
+        return [node('h3', '', '本次改动 1 处'), box];
       }
       const list = reports[key];
       if (!list) return [];
       if (!list.length) return [node('p', 'chg-hint', '这个状态没有改动')];
-      return [node('h3', '', `本次改动 ${list.length} 处`), ...changeNodes(list, key)];
+      const title = node('h3', '', '');
+      title.append(node('span', '', `本次改动 ${list.length} 处`));
+      if (!current.marks && list.some((change) => change.kind === 'del')) title.append(node('span', 'chg-hint', '标记关着，占位条不显示'));
+      box.append(...list.map((change) => changeEntry(change, key)));
+      return [title, box];
     }
 
     function equalizeLists() {
@@ -851,8 +898,8 @@ const PROTOTYPE = {
           showPrototypeError(err.message);
           return;
         }
-      } else if (!hasMarks(page, html)) {
-        reports[scheme.id] = [];
+      } else {
+        reports[scheme.id] = hasMarks(page, html) ? collectChanges(page, html) : [];
       }
       renderTitle(stageScale);
       el('sideGrid').hidden = !side;
@@ -882,8 +929,10 @@ const PROTOTYPE = {
       } else if (data?.token !== from.token) {
         return;
       } else if (Array.isArray(data?.changes)) {
-        reports[from.key] = data.changes;
-        renderChangeList();
+        if (JSON.stringify(reports[from.key]) !== JSON.stringify(data.changes)) {
+          reports[from.key] = data.changes;
+          renderChangeList();
+        }
       } else if (typeof data?.scroll === 'number') {
         if (data.restored) {
           current.pos = { y: data.scroll, ratio: data.ratio ?? current.pos.ratio };
