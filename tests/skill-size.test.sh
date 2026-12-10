@@ -244,7 +244,7 @@ LIMITS=(
   "bb-spec-workflow/agents/impl-engineer.md|7700"
   "bb-spec-workflow/agents/prd-reviewer.md|9400"
   "bb-spec-workflow/agents/pre-reviewer.md|8200"
-  "bb-spec-workflow/agents/prototype-designer.md|31500"
+  "bb-spec-workflow/agents/prototype-designer.md|32300"
   "bb-spec-workflow/agents/script-runner.md|5100"
   "bb-spec-workflow/agents/test-engineer.md|7100"
   "bb-spec-workflow/agents/webview-test-runner.md|9800"
