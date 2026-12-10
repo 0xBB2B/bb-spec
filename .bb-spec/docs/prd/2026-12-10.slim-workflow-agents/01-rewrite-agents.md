@@ -32,7 +32,7 @@ date: 2026-12-10
 - 预期：原文对两种模式都生效 → 新版两种模式都写到；只对一种模式生效 → 才按提议并入。
 
 ## 约束
-1. `plugins/` 下只改 `plugins/bb-spec-workflow/agents/` 下这 8 个文件：code-investigator.md、impl-engineer.md、prd-reviewer.md、pre-reviewer.md、prototype-designer.md、script-runner.md、test-engineer.md、webview-test-runner.md。不删除任何文件。
+1. `plugins/` 下只改 `plugins/bb-spec-workflow/agents/` 下这 8 个文件：code-investigator.md、impl-engineer.md、prd-reviewer.md、pre-reviewer.md、prototype-designer.md、script-runner.md、test-engineer.md、webview-test-runner.md。此外只改 `plugins/bb-spec-workflow/skills/test-api/references/api-testcase-format.md`、`plugins/bb-spec-workflow/skills/test-webview/references/webview-testcase-format.md` 两个文件里外层示例的围栏行。不删除任何文件。
 2. 每个文件的总字节数（含 frontmatter）不超过下表的上限。上限按删除清单批准后改写的实测字节向上取到整百。
    | 文件（`plugins/bb-spec-workflow/agents/` 下） | 原字节 | 上限 |
    |---|---|---|
@@ -76,7 +76,7 @@ date: 2026-12-10
 12. code-investigator、impl-engineer、prd-reviewer、pre-reviewer、test-engineer、webview-test-runner 这 6 个文件的「## 后台进程」一节改写后逐字相同；prototype-designer、script-runner 的「## 后台进程」保留各自的例外（常驻服务、按指令步骤启动等待），其余句子和这 6 份的对应句子相同。
 
 ## 验收
-- [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 8 个文件，没有删除的文件。
+- [ ] 约束 1：`git diff --stat main -- plugins/` 只列出这 8 个文件和上面两份用例格式说明，用例格式说明的改动只有围栏行，没有删除的文件。
 - [ ] 约束 2：8 个文件逐个 `wc -c`，每个都不超过上限。
 - [ ] 约束 3：`rule-map/` 下 8 个文件都存在，每行都有分类。每个旧版文件里非空、不在代码块里的段落，都至少出现在对照表一行的"旧版行号"里。标「保留」的行逐行打开新版核对，意思相同。以"只在某模式适用"为理由的行都写了核实过的旧版行号。
 - [ ] 约束 4：标「删除」的每一行都有实测记录文件，记录里有任务原文、项目名、3 次产出和 3 次"通过"的判定，运行方式是空配置目录的 `claude -p` + Sonnet、子代理说明作系统提示。理由写"项目流程"的行没有实测记录。
