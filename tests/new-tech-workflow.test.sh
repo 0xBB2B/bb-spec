@@ -7,6 +7,8 @@ WF="$ROOT/plugins/bb-spec-workflow"
 PASS=0
 FAIL=0
 
+source "$(dirname "$0")/lib/md.sh"
+
 pass() { PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 
@@ -77,6 +79,17 @@ for t in '| 新技术表（TECH.md 里定下的新技术，如有） | ✅ | ✅
   '本步骤写过的 TECH.md' 'golang.org/x/*'; do
   has "$EXEC" "$t"
 done
+step2="$(md_section "$WF/$EXEC" '### 步骤 2：执行当前组')"
+for d in '2a. Test — Red：派 test-engineer' '2b. Impl — Green：派 impl-engineer'; do
+  line="$(grep -F -- "$d" <<<"$step2" | head -1 || true)"
+  if [[ -z "$line" ]]; then fail "exec 步骤 2 找不到派工行：${d}"
+  elif grep -qF -- '新技术表（如有）' <<<"$line"; then pass
+  else fail "exec 步骤 2「${d}」行没有传新技术表（如有）"; fi
+done
+guard="$(md_section "$WF/$EXEC" '### 步骤 2：执行当前组' | grep -F -- '最终"同意"' | head -1 || true)"
+if [[ -z "$guard" ]]; then fail 'exec 新技术守卫缺少「最终"同意"」分支'
+elif grep -qE -- 'TECH\.md「技术选型」.*，再重派这一步$' <<<"$guard"; then pass
+else fail 'exec 新技术守卫「最终"同意"」分支里，写进 TECH.md 之后没有紧接「再重派这一步」'; fi
 lacks "$EXEC" '| 新增技术表（plan「新增技术」区，如有） | ✅ | ✅ | ❌ |'
 lacks "$EXEC" '新增技术表'
 has "$EXEC" '撤回本步骤引入的表外项：依赖和配置条目，以及本 plan 文件里引用它们的代码（同组其他 plan 的改动不动）'

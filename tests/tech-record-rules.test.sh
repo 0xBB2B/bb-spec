@@ -71,6 +71,13 @@ for t in '新技术表（如有）' '选定的写进本分支 TECH.md「技术�
 done
 has "$FBT" 'TECH.md 不存在就按 /prd 的 TECH.md 模板新建，没有对应项就新加一项'
 has "$FBT" '修复要用 TECH.md 以外的技术（判定按 `version-policy` skill）时，按 `${CLAUDE_PLUGIN_ROOT}/skills/prd/references/tech-discussion.md`「从别的流程调用」请用户选定'
+algo_line="$(grep -F -- '算法：' "$FBT" | head -1 || true)"
+if [[ -z "$algo_line" ]]; then fail "fix-by-type 缺少「算法：」一段"
+else
+  for t in '「从别的流程调用」请用户选定，写进本分支 TECH.md' '本分支没有 PRD 时写进 commit 正文「决策」段'; do
+    if grep -qF -- "$t" <<<"$algo_line"; then pass; else fail "fix-by-type「算法」一段缺少：${t}"; fi
+  done
+fi
 has "$FBT" '同样按它请用户选定，不进归因'
 lacks "$FBT" '先停下按新技术清单列出、弹窗请用户批准'
 has "$REVISE" '记进它的「决策记录」，每条标决策人'

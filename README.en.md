@@ -97,7 +97,7 @@ The 7 commands you type day to day:
 
 | Command | What it does | When |
 |---|---|---|
-| `/prd` | Challenge → clarify → break down; once aligned you pick the tech stack and algorithms, then it writes the PRD + TECH.md + AGENTS.md for you to read and approve the requirement and auto-runs plan → exec → doc-update, pausing for field-by-field confirmation on plan tech changes | New requirement, or changing how a merged feature behaves |
+| `/prd` | Challenge → clarify → break down; once aligned you pick the tech stack and algorithms, then it writes the PRD (plus TECH.md when there are tech decisions) + AGENTS.md for you to read and approve the requirement and auto-runs plan → exec → doc-update, pausing for field-by-field confirmation on plan tech changes | New requirement, or changing how a merged feature behaves |
 | `/prototype` | Read the project-root DESIGN.md first (draft one if missing), draw the whole page around the change to match the project, dispatch the prototype subagent to build an HTML prototype in the shared blueprint shell (the main conversation only dispatches and relays), show a drawn "design spec" page for your approval whenever DESIGN.md is created or changed, and iterate until you approve it; `/prd` and `/revise` call it for UI changes | You want to see a design first, without the full requirement flow |
 | `/revise` | Diagnose by root cause → targeted fix → regression check, then auto-runs doc-update | A bug, or results that don't match expectations |
 | `/git-push` | pre-review self-check + push + open PR | Ready to open a PR |

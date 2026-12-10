@@ -85,6 +85,25 @@ has "$PLAN" '用到的算法只限 TECH.md 里定下的'
 has "$PLAN" '数据格式按它的层级列，子字段写成「父.子」；配置项直接列'
 has "$PLAN" '清单和字段都不画成表格'
 
+echo "[plan：约束分组]"
+has "$PLAN" '表分「字段（N 个）」「索引（N 个）」「约束（N 个）」，约束写外键和 CHECK 约束'
+sec_has "步骤 8" "$S8" '     约束（N 个）：'
+
+echo "[plan：步骤 3 超出技术边界]"
+S3="$(md_section "$WF/$PLAN" '### 步骤 3：核对技术边界 + 进行中的 plan')"
+if [[ -z "$S3" ]]; then fail "步骤 3 截不到"
+else
+  l_ask="$(grep -nF -- '弹窗请用户选定' <<<"$S3" | head -1 | cut -d: -f1 || true)"
+  l_write="$(grep -nF -- '选定后写进本分支 TECH.md（没有就新建）；在此之前不写 plan 文档' <<<"$S3" | head -1 | cut -d: -f1 || true)"
+  l_redo="$(grep -nF -- '按用户的选择重新设计；做不到则停下说明卡在哪一项需求' <<<"$S3" | head -1 | cut -d: -f1 || true)"
+  if [[ -n "$l_ask" && -n "$l_write" && -n "$l_redo" && "$l_ask" -lt "$l_write" && "$l_write" -lt "$l_redo" ]]; then pass
+  else fail "步骤 3 应依次写：弹窗请用户选定、选定后写进 TECH.md 再写 plan、用户不要时重新设计做不到就停下（${l_ask:-无}/${l_write:-无}/${l_redo:-无}）"; fi
+fi
+
+echo "[plan：步骤 7 记字段、步骤 8 一字段一行]"
+sec_has "步骤 7" "$S7" '以及每个字段的名字、类型、必填与否、默认值、用途（修改的字段记旧值和新值，删除的记原来的样子和为什么删）'
+sec_has "步骤 8" "$S8" '一个字段一行，修改项里没改的字段压成一行「没改的 N 个：…」只列名字'
+
 echo "[plan：步骤 7 决策人与新技术]"
 for t in '决策人：用户采纳 AI 建议' '新技术在 TECH.md 里定下，不算技术变更。'; do
   sec_has "步骤 7" "$S7" "$t"

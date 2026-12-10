@@ -17,8 +17,8 @@ const COPY = {
     pipeTitle: '流水线怎么走',
     pipeLead: '你选定技术选型和算法、读完 PRD 批准需求；plan 里新增或修改表结构、接口、数据格式、配置时再逐字段确认一次，其余自动跑完。/git-push 由你手动触发。',
     stages: [
-      ['/prd', '做什么', '质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD 和 TECH.md，请你读完确认。'],
-      ['/plan', '怎么做', '把 PRD 变成函数级实施计划。只用 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。'],
+      ['/prd', '做什么', '质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD（有技术决策时连同 TECH.md），请你读完确认。'],
+      ['/plan', '怎么做', '把 PRD 变成函数级实施计划。只用项目已在用的和 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。'],
       ['/exec', 'Red → Green → Review', '三个互相隔离的 Agent 依次写测试、写实现、做审查。进度写进 PROGRESS.md，中断后能接着跑。'],
       ['/doc-update', '文档追平代码', '代码是事实，让本次 PRD 和 README 等文档追平实际交付。'],
       ['/git-push', 'pre-review + 开 PR', '跑全量测试，用 /quiz 做推送前理解检查，分支规范自查，推送，开 PR。'],
@@ -57,8 +57,8 @@ const COPY = {
     pipeTitle: 'How the pipeline runs',
     pipeLead: 'You pick the tech stack and algorithms, then read the PRD and approve the requirement. Any new or changed table schema, API, data format or config is confirmed field by field once the plan is done; everything else runs on its own. /git-push is triggered by you.',
     stages: [
-      ['/prd', 'what', 'Challenge, clarify, break down, have you pick the tech stack and algorithms, then write the PRD and TECH.md for you to read and confirm.'],
-      ['/plan', 'how', 'Turns the PRD into a function-level plan using only the tech and algorithms settled in TECH.md, and lists every field of any new or changed table schema, API, data format or config for you to confirm.'],
+      ['/prd', 'what', 'Challenge, clarify, break down, have you pick the tech stack and algorithms, then write the PRD (plus TECH.md when there are tech decisions) for you to read and confirm.'],
+      ['/plan', 'how', 'Turns the PRD into a function-level plan using only tech already in the project and the tech and algorithms settled in TECH.md, and lists every field of any new or changed table schema, API, data format or config for you to confirm.'],
       ['/exec', 'Red → Green → Review', 'Three isolated agents write tests, implementation and review in turn. Progress goes to PROGRESS.md, so an interrupted run resumes.'],
       ['/doc-update', 'docs sync', 'Code is the truth: this PRD and docs like README are mirrored to what was actually delivered.'],
       ['/git-push', 'pre-review + open PR', 'Full test run, pre-push understanding check via /quiz, branch self-check, push, open the PR.'],

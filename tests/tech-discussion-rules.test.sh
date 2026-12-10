@@ -67,6 +67,31 @@ for t in '需求已经对齐。写 PRD 之前，下面 N 项技术决策要你�
 done
 lacks "$TD" '**'
 
+echo "[tech-discussion.md 列哪些：没有技术决策]"
+LIST="$(md_section "$TD" '## 列哪些')"
+none_line="$(grep -F -- '没有任何技术决策' <<<"$LIST" | head -1 || true)"
+if [[ -z "$none_line" ]]; then fail '「列哪些」一节缺少「没有任何技术决策」分支'
+else
+  has_in '「列哪些」没有技术决策分支' '不弹窗' "$none_line"
+  has_in '「列哪些」没有技术决策分支' '不建 TECH.md' "$none_line"
+fi
+
+echo "[tech-discussion.md 用户写了候选之外的]"
+OWN="$(md_section "$TD" '## 用户写了候选之外的')"
+new_branch="$(awk '/^写的是项目里没有的新技术/ { f = 1; next } /^写的是项目里已在用/ { f = 0 } f' <<<"$OWN")"
+used_branch="$(grep -F -- '写的是项目里已在用的技术' <<<"$OWN" || true)"
+if [[ -z "$new_branch" ]]; then fail '「用户写了候选之外的」一节缺少新技术分支'
+else
+  has_in '新技术分支' '只把这一项再弹窗问一次' "$new_branch"
+  if grep -qF -- '直接记下' <<<"$new_branch"; then fail '新技术分支不应写「直接记下」'; else pass; fi
+fi
+if [[ -z "$used_branch" ]]; then fail '「用户写了候选之外的」一节缺少已在用技术或算法分支'
+else
+  has_in '已在用技术或算法分支' '一种算法做法' "$used_branch"
+  has_in '已在用技术或算法分支' '直接记下' "$used_branch"
+  if grep -qF -- '弹窗' <<<"$used_branch"; then fail '已在用技术或算法分支不应再弹窗'; else pass; fi
+fi
+
 echo "[tech-discussion.md 从别的流程调用]"
 CALL="$(md_section "$TD" '## 从别的流程调用')"
 has_in '「从别的流程调用」一节' '${CLAUDE_PLUGIN_ROOT}/skills/prd/references/templates.md' "$CALL"

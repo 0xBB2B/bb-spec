@@ -9,6 +9,8 @@ VUE="$ROOT/plugins/bb-spec-frontend/skills/vue-constraints/SKILL.md"
 PASS=0
 FAIL=0
 
+source "$(dirname "$0")/lib/md.sh"
+
 pass() { PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 
@@ -39,9 +41,14 @@ for t in '项目里原来没有的外部东西' '插件默认栈' '用户点名'
 done
 
 lacks "$VP" '「新增技术」表'
-for t in '- **TECH.md**：' '用户在弹窗里选中它就是同意引入，不另弹本节的窗' '已在本分支 PRD 的 TECH.md 里定下的项 → 已批准' '上面 N 项新技术，你同意引入吗？'; do
+for t in '- **TECH.md**：' '用户在弹窗里选中它就是同意引入，不另弹本节的窗' '上面 N 项新技术，你同意引入吗？'; do
   has "$VP" "$t"
 done
+
+approved_line="$(md_section "$VP" '### 已批准的清单' | grep -F -- '已在本分支 PRD 的 TECH.md 里定下的项 → 已批准' | head -1 || true)"
+if [[ -z "$approved_line" ]]; then fail 'version-policy「已批准的清单」缺少「已在 TECH.md 里定下 → 已批准」分支'
+elif grep -qF -- '查最新版本' <<<"$approved_line"; then pass
+else fail 'version-policy「已批准的清单」里 TECH.md 定下的分支没写要走「查最新版本」'; fi
 
 echo "[version-policy 的 frontmatter]"
 FM="$(awk '/^---[[:space:]]*$/{n++; next} n==1{print} n>=2{exit}' "$VP" 2>/dev/null || true)"

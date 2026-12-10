@@ -96,6 +96,7 @@ echo "[先读提示放在对应步骤]"
 section_has prd '### 步骤 7：落盘' 'references/write-files.md'
 section_has prd '### 步骤 7：落盘' 'references/templates.md'
 section_has prd '### 步骤 0：读取配置 + 现状扫描' 'references/repo-layout.md'
+section_has prd '### 步骤 5b：技术方案讨论' '走到这一步先读 `references/tech-discussion.md`'
 section_has revise '### 步骤 3' 'references/fix-by-type.md'
 has_skill git-push 'references/ocr-review.md'
 
@@ -214,9 +215,10 @@ LIMITS=(
   "bb-spec-workflow/skills/git-push/references/ocr-review.md|4700"
   "bb-spec-workflow/skills/git-push/references/pre-review.md|5900"
   "bb-spec-workflow/skills/git-push/references/unrelated-findings.md|2800"
-  "bb-spec-workflow/skills/plan/SKILL.md|19300"
+  "bb-spec-workflow/skills/plan/SKILL.md|19500"
   "bb-spec-workflow/skills/prd/SKILL.md|16700"
   "bb-spec-workflow/skills/prd/references/repo-layout.md|1900"
+  "bb-spec-workflow/skills/prd/references/tech-discussion.md|7300"
   "bb-spec-workflow/skills/prd/references/source-import.md|7500"
   "bb-spec-workflow/skills/prd/references/templates.md|6000"
   "bb-spec-workflow/skills/prd/references/write-files.md|6300"

@@ -7,6 +7,8 @@ WF="$ROOT/plugins/bb-spec-workflow"
 PASS=0
 FAIL=0
 
+source "$(dirname "$0")/lib/md.sh"
+
 pass() { PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 
@@ -34,17 +36,28 @@ for t in '整份核对模块地图、关键流程、数据表、API、技术栈�
 done
 
 echo "[doc-update：模板中节的顺序]"
-tpl="$(grep -nxF '## ARCHITECTURE.md 模板' "$WF/$DOC" | head -1 | cut -d: -f1 || true)"
-tpl="${tpl:-0}"
-line_after() { awk -v s="$tpl" -v t="$1" 'NR > s && $0 == t { print NR; exit }' "$WF/$DOC"; }
-a="$(line_after '## 整体设计')"; b="$(line_after '## 技术栈和算法')"; c="$(line_after '## 模块地图')"
-if [[ -n "$a" && -n "$b" && -n "$c" && "$a" -lt "$b" && "$b" -lt "$c" ]]; then pass
-else fail "模板里「技术栈和算法」应在「整体设计」之后、「模块地图」之前（${a:-无}/${b:-无}/${c:-无}）"; fi
+tpl_block="$(md_section "$WF/$DOC" '## ARCHITECTURE.md 模板' | awk '/^```/ { n++; next } n == 1 { print NR ":" $0 }')"
+if [[ -z "$tpl_block" ]]; then
+  fail "doc-update 找不到「## ARCHITECTURE.md 模板」或其代码块"
+else
+  line_in_tpl() { awk -F: -v t="$1" '{ l = $0; sub(/^[0-9]+:/, "", l); if (l == t) { print $1; exit } }' <<<"$tpl_block"; }
+  a="$(line_in_tpl '## 整体设计')"; b="$(line_in_tpl '## 技术栈和算法')"; c="$(line_in_tpl '## 模块地图')"
+  if [[ -n "$a" && -n "$b" && -n "$c" && "$a" -lt "$b" && "$b" -lt "$c" ]]; then pass
+  else fail "模板代码块里「技术栈和算法」应在「整体设计」之后、「模块地图」之前（${a:-无}/${b:-无}/${c:-无}）"; fi
+fi
 
 echo "[pre-reviewer：核对新技术]"
 for t in '**核对新技术**' '都应在 {prd_dirs} 下某个 TECH.md 里定下' '目录里的 TECH.md 是技术决策，不是子文档'; do
   has "$PRE" "$t"
 done
+
+pre_item="$(grep -F -- '**核对新技术**' "$WF/$PRE" | head -1 || true)"
+if [[ -z "$pre_item" ]]; then fail "${PRE} 缺少「核对新技术」条目"
+else
+  for t in '不在的 → 违规' '指向依赖文件里那一行' '{prd_dirs} 为空时跳过这一项'; do
+    if grep -qF -- "$t" <<<"$pre_item"; then pass; else fail "${PRE}「核对新技术」条目缺少：${t}"; fi
+  done
+fi
 
 echo "[quiz：读 TECH.md]"
 has "$QL" '目录里有 TECH.md 时也读，它记的是技术决策，不是子需求。'

@@ -307,9 +307,9 @@ const PIECES = [
   T('## 流水线怎么走', '## How the pipeline runs'),
   T('你选定技术选型和算法、读完 PRD 批准需求；plan 里新增或修改表结构、接口、数据格式、配置时再逐字段确认一次，其余自动跑完。/git-push 由你手动触发。', 'You pick the tech stack and algorithms, then read the PRD and approve the requirement. Any new or changed table schema, API, data format or config is confirmed field by field once the plan is done; everything else runs on its own. /git-push is triggered by you.'),
   T('做什么', 'what'),
-  T('质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD 和 TECH.md，请你读完确认。', 'Challenge, clarify, break down, have you pick the tech stack and algorithms, then write the PRD and TECH.md for you to read and confirm.'),
+  T('质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD（有技术决策时连同 TECH.md），请你读完确认。', 'Challenge, clarify, break down, have you pick the tech stack and algorithms, then write the PRD (plus TECH.md when there are tech decisions) for you to read and confirm.'),
   T('怎么做', 'how'),
-  T('把 PRD 变成函数级实施计划。只用 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。', 'Turns the PRD into a function-level plan using only the tech and algorithms settled in TECH.md, and lists every field of any new or changed table schema, API, data format or config for you to confirm.'),
+  T('把 PRD 变成函数级实施计划。只用项目已在用的和 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。', 'Turns the PRD into a function-level plan using only tech already in the project and the tech and algorithms settled in TECH.md, and lists every field of any new or changed table schema, API, data format or config for you to confirm.'),
   T('Red → Green → Review', 'Red → Green → Review'),
   T('三个互相隔离的 Agent 依次写测试、写实现、做审查。进度写进 PROGRESS.md，中断后能接着跑。', 'Three isolated agents write tests, implementation and review in turn. Progress goes to PROGRESS.md, so an interrupted run resumes.'),
   T('文档追平代码', 'docs sync'),
@@ -457,7 +457,7 @@ const main = async () => {
       b.api.applyLang(lang);
       const text = norm((b.doc.body || b.doc).textContent);
       for (const w of banned[lang]) ok(!text.includes(norm(w)), `${lang} 页面文字不应含「${w}」`);
-      for (const p of PIECES.filter((q) => /批准需求|函数级实施计划|落盘 PRD 和 TECH.md/.test(q.zh))) ok(text.includes(norm(p[lang])), `${lang} 页面文字缺少「${p[lang]}」`);
+      for (const p of PIECES.filter((q) => /批准需求|函数级实施计划|落盘 PRD（有技术决策时连同 TECH.md）/.test(q.zh))) ok(text.includes(norm(p[lang])), `${lang} 页面文字缺少「${p[lang]}」`);
     }
     const allText = norm(leaves(b.api.COPY).join('') + bodyText);
     for (const w of [...banned.zh, ...banned.en]) ok(!allText.includes(norm(w)), `文案中不应出现「${w}」`);

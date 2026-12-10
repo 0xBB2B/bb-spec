@@ -39,9 +39,9 @@
     <h2><span class="h">##</span> <span data-i18n="pipeTitle">流水线怎么走</span></h2>
     <p class="sec-lead" data-i18n="pipeLead">你选定技术选型和算法、读完 PRD 批准需求；plan 里新增或修改表结构、接口、数据格式、配置时再逐字段确认一次，其余自动跑完。/git-push 由你手动触发。</p>
     <div class="pipe">
-      <div class="node"><code data-i18n="stages.0.0">/prd</code><span class="role" data-i18n="stages.0.1">做什么</span><p data-i18n="stages.0.2">质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD 和 TECH.md，请你读完确认。</p></div>
+      <div class="node"><code data-i18n="stages.0.0">/prd</code><span class="role" data-i18n="stages.0.1">做什么</span><p data-i18n="stages.0.2">质疑、澄清、拆解，请你选定技术选型和算法，落盘 PRD（有技术决策时连同 TECH.md），请你读完确认。</p></div>
       <div class="conn auto"><span>↓ <span data-i18n="auto">自动衔接</span></span></div>
-      <div class="node"><code data-i18n="stages.1.0">/plan</code><span class="role" data-i18n="stages.1.1">怎么做</span><p data-i18n="stages.1.2">把 PRD 变成函数级实施计划。只用 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。</p></div>
+      <div class="node"><code data-i18n="stages.1.0">/plan</code><span class="role" data-i18n="stages.1.1">怎么做</span><p data-i18n="stages.1.2">把 PRD 变成函数级实施计划。只用项目已在用的和 TECH.md 定下的技术和算法；新增或修改表结构、接口、数据格式、配置时，逐字段列出请你确认。</p></div>
       <div class="conn auto"><span>↓ <span data-i18n="auto">自动衔接</span></span></div>
       <div class="node"><code data-i18n="stages.2.0">/exec</code><span class="role" data-i18n="stages.2.1">Red → Green → Review</span><p data-i18n="stages.2.2">三个互相隔离的 Agent 依次写测试、写实现、做审查。进度写进 PROGRESS.md，中断后能接着跑。</p></div>
       <div class="conn auto"><span>↓ <span data-i18n="auto">自动衔接</span></span></div>
