@@ -42,6 +42,7 @@ hasall '这一轮改了什么' '依据' '假数据和假操作' '可能不准' '
 echo "[等答复]"
 hasall '拿到主对话转来的用户答复之后才做' '新建 DESIGN.md' '修改 DESIGN.md' '不达标项' \
   '加不加进 DESIGN.md' '选哪个' '要不要把项目跑起来' '完整命令' '用不用现有的服务'
+hasall '用户不接受某条修改建议 → 在草稿「无障碍」一节的「例外」表记下哪一项、实际值、用户确认的日期'
 
 echo "[接着改]"
 hasall '原型文件已存在，接着改' '只改用户提到的地方' '其他内容保持原样'
@@ -78,7 +79,7 @@ echo "[搬来的做法：终端原型]"
 hasall 'DESIGN.md「终端界面」' '实际运行命令看输出' 'terminalCss' '外壳默认终端配色只在项目没有命令行输出代码时使用'
 
 echo "[外壳与模板]"
-hasall 'PROTOTYPE-START' 'PROTOTYPE-END' '外壳一律不改' '框里禁止放说明或切换控件' \
+hasall 'PROTOTYPE-START' 'PROTOTYPE-END' '外壳不得改' '框里不得放说明或切换控件' \
   '{templates_dir}/ui-preview-shell.html' '{templates_dir}/DESIGN.md'
 
 section() {

@@ -48,8 +48,8 @@ for t in '明暗主题' '底部放说明'; do
 done
 
 echo "[prototype 写明原型做法]"
-for t in '{templates_dir}/ui-preview-shell.html' 'PROTOTYPE-START' 'PROTOTYPE-END' '外壳一律不改' \
-  '框里禁止放说明或切换控件' '`css`' '照实还原' '默认页面样式' \
+for t in '{templates_dir}/ui-preview-shell.html' 'PROTOTYPE-START' 'PROTOTYPE-END' '外壳不得改' \
+  '框里不得放说明或切换控件' '`css`' '照实还原' '默认页面样式' \
   '`schemes`' '不拆成多个文件' '把没选中的方案删掉' 'terminal: true' 'data-go' \
   '和原型框里的内容逐项对比' '不参与对比' '假数据和假操作' '没跑起来'; do
   has_agent "$t"
@@ -173,17 +173,19 @@ for t in '调用方是 `prd` 时' '完整内容先存成 `.DESIGN.draft.md`' \
   '登录凭据和 token' '换成假数据' '确认端口已不在监听' '启动失败' '2 分钟内打不开要改的页面' '页面要登录' \
   '用到了 DESIGN.md 的哪几节' \
   '运行前同样先列出完整命令和出处' '用户再次同意才执行；输出里的真实数据换成假数据' \
-  '需要跑项目时，同样先列出完整命令和出处' '对比完立即关掉' '用户不同意时返回「没跑起来」'; do
+  '对比时要跑项目，要跑时的完整命令和它的出处（哪个文件、哪一行）' '对比完立即关掉' '用户不同意时返回「没跑起来」'; do
   has_agent "$t"
 done
 EVID_SEC="$(md_section "$AGENT" '## 取证顺序' '^## ' | tail -n +2)"
-P1="$(md_grep_n - '1\. \*\*DESIGN\.md\*\*：' <<<"$EVID_SEC" | head -n1 | cut -d: -f1 || true)"
-P2="$(md_grep_n - '2\. \*\*源码\*\*：' <<<"$EVID_SEC" | head -n1 | cut -d: -f1 || true)"
-P3="$(md_grep_n - '3\. \*\*问用户要不要跑\*\*：' <<<"$EVID_SEC" | head -n1 | cut -d: -f1 || true)"
+P1="$(md_grep_n - '1\. DESIGN\.md：' <<<"$EVID_SEC" | head -n1 | cut -d: -f1 || true)"
+P2="$(md_grep_n - '2\. 源码：' <<<"$EVID_SEC" | head -n1 | cut -d: -f1 || true)"
+P3="$(md_grep_n - '3\. 问用户要不要跑：' <<<"$EVID_SEC" | head -n1 | cut -d: -f1 || true)"
 if [[ -n "$P1" && -n "$P2" && -n "$P3" && "$P1" -lt "$P2" && "$P2" -lt "$P3" ]]; then pass; else fail "取证顺序应依次是 DESIGN.md、源码、问用户要不要跑：${P1:-无} ${P2:-无} ${P3:-无}"; fi
 lacks_agent '把实际界面跑起来，和原型框里的内容逐项对比'
+COMPARE_SEC="$(md_section "$AGENT" '## 对比' '^## ')"
+if grep -qF -- '需要跑项目时，按「要等用户答复的事」问过、拿到用户同意的答复才跑' <<<"$COMPARE_SEC"; then pass; else fail "「## 对比」一节缺少：需要跑项目时，按「要等用户答复的事」问过、拿到用户同意的答复才跑"; fi
 for t in '这次的原型确认后删掉草稿' \
-  '不提议写入 DESIGN.md' '用户选定风格但不想建 DESIGN.md 时同第 2 条' \
+  '不提议写入 DESIGN.md' '用户答复这次不想建 DESIGN.md（包括选定风格但不想建）→ 删掉「设计规范」一页' \
   \
   '运行命令不需要能打开网页的工具' '依赖没装时一并说明，用户再次同意才执行' \
   '启动前先看要用的端口有没有被占用' '用现有服务时不关它' '只确认自己启动的' '用户现有的服务不关' \

@@ -119,9 +119,9 @@ EXEC=bb-spec-workflow/skills/exec/SKILL.md
 GIT_PUSH=bb-spec-workflow/skills/git-push/SKILL.md
 
 echo "[prd-reviewer：同类位置搜索与报告]"
-for t in '7. **同类位置**' '都要在变更文件之外搜整个仓库' '同类位置：已搜，无' \
+for t in '7. 同类位置：' '都要在变更文件之外搜整个仓库' '同类位置：已搜，无' \
   '代码纪律违规和 DESIGN.md 对照的问题不搜' '只列出，不修改' '  - 同类位置：' \
-  '并附上变更文件之外的同类位置' '**不修改任何文件、不操作 git**'; do
+  '并附上变更文件之外的同类位置' '不得修改文件，不得操作 git'; do
   has "$PRD_REVIEWER" "$t"
 done
 
