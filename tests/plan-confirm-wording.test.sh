@@ -27,7 +27,7 @@ lacks_in() {
 }
 
 echo "[write-files 弹窗说明]"
-has plugins/bb-spec-workflow/skills/prd/references/write-files.md '| 已阅读，通过并执行（标推荐） | 提交 PRD，然后自动跑 /plan → /exec → /doc-update；要引入新技术时先问你，plan 里新增或修改表结构、接口、数据格式、配置时再请你确认一次，遇到设计判断时也会停下问你 | 进步骤 10 |'
+has plugins/bb-spec-workflow/skills/prd/references/write-files.md '| 已阅读，通过并执行（标推荐） | 提交 PRD，然后自动跑 /plan → /exec → /doc-update；plan 里新增或修改表结构、接口、数据格式、配置时请你逐字段确认一次，要用 TECH.md 以外的技术或算法、遇到设计判断时也会停下问你 | 进步骤 10 |'
 
 echo "[README 新文字]"
 has README.md '落盘 PRD + AGENTS.md 后请你读完批准需求,通过就自动跑 plan → exec → doc-update;要用新技术、plan 有技术变更时再停下请你确认'

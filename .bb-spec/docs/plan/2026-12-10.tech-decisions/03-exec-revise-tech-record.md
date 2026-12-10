@@ -88,4 +88,5 @@ exec 收尾读 02 在 plan 成品定义上方写的「决策人：」行；exec�
 - [ ] impl-engineer、test-engineer 含 `「新技术表」`、`没有这张表就一项都不能引入`
 - [ ] version-policy 含 `- **TECH.md**：`、`用户在弹窗里选中它就是同意引入，不另弹本节的窗`、`已在本分支 PRD 的 TECH.md 里定下的项 → 已批准`；仍含 `上面 N 项新技术，你同意引入吗？`
 - [ ] fix-by-type 含 `新技术表（如有）`、`批准的项写进本分支 PRD 的 TECH.md「技术选型」`、`先按 /plan 步骤 8 的逐字段简报和弹窗请用户确认，确认前不改这些文件`、`/revise 改了：<改了什么>`、`tech-discussion.md`；revise/SKILL.md 含 `记进它的「决策记录」，每条标决策人`
+- [ ] 本 plan 改过的规程文件超出 `tests/skill-size.test.sh` 的字节上限时，把该文件的上限改为改后实测字节向上取到整百（项目惯例，见已合并 PRD 2026-12-08.slim-constraint-skills），其他上限不动；`bash tests/skill-size.test.sh`、`bash tests/prd-body-steps-guard.test.sh` 通过
 - [ ] 全部 tests 通过

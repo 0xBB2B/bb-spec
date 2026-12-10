@@ -65,4 +65,5 @@ TECH.md 格式由 01 的模板定义；doc-update 由 /exec 收尾 `--tail` 调�
 - [ ] doc-update 含 `## 技术栈和算法`、`- 关键算法：<名字：一句话说用在哪>`、`「技术栈和算法」只写名字，不写版本号、字段、参数、配置值`、`没写到本分支 TECH.md 新定下的技术或算法`、`PRD 目录里的 TECH.md 是技术决策，不按约束和验收核对`；`## 技术栈和算法` 在模板的 `## 整体设计` 之后、`## 模块地图` 之前
 - [ ] pre-reviewer 含 `**核对新技术**`、`都应在 {prd_dirs} 下某个 TECH.md 里定下`、`目录里的 TECH.md 是技术决策，不是子文档`
 - [ ] question-list 含 `目录里有 TECH.md 时也读，它记的是技术决策，不是子需求。`
+- [ ] 本 plan 改过的规程文件超出 `tests/skill-size.test.sh` 的字节上限时，把该文件的上限改为改后实测字节向上取到整百（项目惯例，见已合并 PRD 2026-12-08.slim-constraint-skills），其他上限不动；`bash tests/skill-size.test.sh`、`bash tests/prd-body-steps-guard.test.sh` 通过
 - [ ] 全部 tests 通过
