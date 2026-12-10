@@ -246,7 +246,7 @@ LIMITS=(
   "bb-spec-workflow/agents/pre-reviewer.md|7700"
   "bb-spec-workflow/agents/prototype-designer.md|31500"
   "bb-spec-workflow/agents/script-runner.md|5000"
-  "bb-spec-workflow/agents/test-engineer.md|7000"
+  "bb-spec-workflow/agents/test-engineer.md|7100"
   "bb-spec-workflow/agents/webview-test-runner.md|9800"
 )
 for e in "${LIMITS[@]}"; do

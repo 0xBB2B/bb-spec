@@ -35,6 +35,12 @@ lacks() {
   esac
 }
 
+section_has() {
+  local file="$1" head="$2" text="$3" body
+  body="$(md_section "$WF/$file" "$head" '^## ' | tail -n +2 || true)"
+  if grep -qF -- "$text" <<<"$body"; then pass; else fail "${file} 的「${head}」节缺少：${text}"; fi
+}
+
 PLAN=skills/plan/SKILL.md
 EXEC=skills/exec/SKILL.md
 IMPL=agents/impl-engineer.md
@@ -109,6 +115,7 @@ for t in 'golang.org/x/*' '间接依赖' '升级已在用依赖的版本不算';
 echo "[test-engineer 只引入表内技术]"
 for t in 'new_tech_table' '「新技术表」' '测试库、测试工具也算' '没有这张表就一项都不能引入'; do has "$TEST" "$t"; done
 lacks "$TEST" '「新增技术」表'
+for t in '### 新技术表' '{new_tech_table}'; do section_has "$TEST" '## 输入' "$t"; done
 
 echo "[revise 拦新技术]"
 for t in '+ 不引入新技术。' 'version-policy' '新技术表（如有）'; do

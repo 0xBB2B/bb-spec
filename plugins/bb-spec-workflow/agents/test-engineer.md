@@ -37,6 +37,10 @@ inputs:
 
 {verification}
 
+### 新技术表
+
+{new_tech_table}
+
 ### 项目约束
 
 {project_conventions}
