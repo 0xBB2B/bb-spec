@@ -183,7 +183,7 @@ P3="$(md_grep_n - '3\. 问用户要不要跑：' <<<"$EVID_SEC" | head -n1 | cut
 if [[ -n "$P1" && -n "$P2" && -n "$P3" && "$P1" -lt "$P2" && "$P2" -lt "$P3" ]]; then pass; else fail "取证顺序应依次是 DESIGN.md、源码、问用户要不要跑：${P1:-无} ${P2:-无} ${P3:-无}"; fi
 lacks_agent '把实际界面跑起来，和原型框里的内容逐项对比'
 COMPARE_SEC="$(md_section "$AGENT" '## 对比' '^## ')"
-if grep -qF -- '需要跑项目时，按「要等用户答复的事」问过、拿到用户同意的答复才跑' <<<"$COMPARE_SEC"; then pass; else fail "「## 对比」一节缺少：需要跑项目时，按「要等用户答复的事」问过、拿到用户同意的答复才跑"; fi
+if [[ -n "$(md_grep_n - '^- 需要跑项目时，按「要等用户答复的事」问过、拿到用户同意的答复才跑' <<<"$COMPARE_SEC")" ]]; then pass; else fail "「## 对比」一节代码块外没有以此开头的列表项：需要跑项目时，按「要等用户答复的事」问过、拿到用户同意的答复才跑"; fi
 for t in '这次的原型确认后删掉草稿' \
   '不提议写入 DESIGN.md' '用户答复这次不想建 DESIGN.md（包括选定风格但不想建）→ 删掉「设计规范」一页' \
   \
@@ -246,7 +246,7 @@ lacks prd '同步骤 3'
 echo "[prd、revise 调用 prototype，不含做法细节]"
 for s in prd revise; do
   has "$s" 'bb-spec-workflow:prototype'
-  for t in 'PROTOTYPE-START' 'terminal: true' '把没选中的方案删掉' '框里禁止放说明或切换控件' 'templates/ui-preview-shell.html'; do
+  for t in 'PROTOTYPE-START' 'terminal: true' '把没选中的方案删掉' '框里禁止放说明或切换控件' '框里不得放说明或切换控件' 'templates/ui-preview-shell.html'; do
     lacks "$s" "$t"
   done
 done

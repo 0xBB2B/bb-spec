@@ -86,7 +86,7 @@ section_has() {
 
 echo "[等待脚本：每次调用最多等 9 分钟]"
 section_has "$RUN" '## 指令' '每次调用最多等 9 分钟'
-section_has "$RUN" '## 指令' 'Bash 的 timeout 设成 600000'
+section_has "$RUN" '## 指令' 'Bash 的 timeout 设成 600000。'
 RUN_INSTR="$(md_section "$PL/$RUN" '## 指令' '^## ' | tail -n +2 || true)"
 if grep -qF -- '最多等 10 分钟' <<<"$RUN_INSTR"; then fail "${RUN} 的「## 指令」节不应含：最多等 10 分钟"; else pass; fi
 
