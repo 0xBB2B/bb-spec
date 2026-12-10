@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# revise、git-push、prd 的 SKILL.md 里和 exec 同名的段落，逐字和 exec 的一致
+# revise、git-push、prd、prototype、test-webview 的 SKILL.md 里和 exec 同名的段落，逐字和 exec 的一致
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd)"
@@ -61,7 +61,7 @@ check() {
 echo "[和 exec 的同名段落逐字一致]"
 check 跑脚本 para_script revise git-push
 check 调查交给子代理 para_investigate revise prd
-check 子代理报告 para_report revise git-push
+check 子代理报告 para_report revise git-push prototype test-webview
 
 echo ""
 echo "通过 ${PASS}，失败 ${FAIL}"

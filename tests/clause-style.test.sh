@@ -52,6 +52,14 @@ REQUIRED=(
   plugins/bb-spec-workflow/skills/revise/references/fix-by-type.md
   plugins/bb-spec-workflow/skills/revise/references/locate.md
   plugins/bb-spec-workflow/skills/revise/references/unrelated-findings.md
+  plugins/bb-spec-workflow/skills/git-clone/SKILL.md
+  plugins/bb-spec-workflow/skills/prototype/SKILL.md
+  plugins/bb-spec-workflow/skills/test-api/SKILL.md
+  plugins/bb-spec-workflow/skills/test-api/references/api-testcase-format.md
+  plugins/bb-spec-workflow/skills/test-api/references/runner-ts-template.md
+  plugins/bb-spec-workflow/skills/test-api/references/test-only-endpoints.md
+  plugins/bb-spec-workflow/skills/test-webview/SKILL.md
+  plugins/bb-spec-workflow/skills/test-webview/references/webview-testcase-format.md
 )
 
 # 正文里的违规行，输出 行号:内容。跳过：frontmatter、「用词」一节（到下一个任意级别标题前）、代码块、❌/✅ 开头的行；行内代码先去掉

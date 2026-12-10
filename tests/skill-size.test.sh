@@ -230,6 +230,14 @@ LIMITS=(
   "bb-spec-workflow/skills/revise/references/fix-by-type.md|7400"
   "bb-spec-workflow/skills/revise/references/locate.md|4100"
   "bb-spec-workflow/skills/revise/references/unrelated-findings.md|2800"
+  "bb-spec-workflow/skills/git-clone/SKILL.md|8300"
+  "bb-spec-workflow/skills/prototype/SKILL.md|9700"
+  "bb-spec-workflow/skills/test-api/SKILL.md|12700"
+  "bb-spec-workflow/skills/test-api/references/api-testcase-format.md|8300"
+  "bb-spec-workflow/skills/test-api/references/runner-ts-template.md|11400"
+  "bb-spec-workflow/skills/test-api/references/test-only-endpoints.md|9200"
+  "bb-spec-workflow/skills/test-webview/SKILL.md|12300"
+  "bb-spec-workflow/skills/test-webview/references/webview-testcase-format.md|5300"
 )
 for e in "${LIMITS[@]}"; do
   rel="plugins/${e%%|*}"
