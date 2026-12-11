@@ -267,9 +267,9 @@ const PROTOTYPE = {
           html: {
             a: listHead('normal') + `<main><div data-chg="del" data-note="打印按钮"></div><div class="card"><table>
               <thead><tr><th>订单号</th><th>客户</th><th data-chg="mod" data-was="金额列只显示数字" data-note="金额列加货币符号">金额</th></tr></thead>
-              <tbody>${orderRows.map(([id, who, money]) => `<tr data-go="detail:normal"><td>${id}</td><td>${who}</td><td>${money}</td></tr>`).join('')}</tbody>
+              <tbody data-chg="mod" data-was="点订单行没有反应" data-note="点订单行进入订单详情页">${orderRows.map(([id, who, money]) => `<tr data-go="detail:normal"><td>${id}</td><td>${who}</td><td>${money}</td></tr>`).join('')}</tbody>
             </table></div></main>`,
-            b: listHead('normal') + `<main><div class="cards">${orderRows.map(([id, who, money]) => `<div class="card" data-go="detail:normal"><strong>${money}</strong>${who}<br><span>${id}</span></div>`).join('')}</div></main>`,
+            b: listHead('normal') + `<main><div class="cards" data-chg="mod" data-was="点订单行没有反应" data-note="点订单行进入订单详情页">${orderRows.map(([id, who, money]) => `<div class="card" data-go="detail:normal"><strong>${money}</strong>${who}<br><span>${id}</span></div>`).join('')}</div></main>`,
           },
         },
         {

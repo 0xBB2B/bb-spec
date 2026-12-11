@@ -1180,6 +1180,7 @@ group('示例数据：每个状态都有改动或属于整页新增', () => {
   const chg = JSON.parse(a.run(`JSON.stringify(PROTOTYPE.pages.map((p) => p.isNew === true || p.states.every((s) => (typeof s.html === 'string' ? [s.html] : Object.values(s.html)).every((h) => h.includes('data-chg')))))`));
   ok(chg.length === 3 && chg.every((v) => v === true), '每页要么 isNew，要么每个状态的 html 都含 data-chg');
   eq(JSON.parse(a.run("JSON.stringify(PROTOTYPE.pages.filter((p) => p.isNew).map((p) => p.id))")), ['detail', 'cli'], 'isNew 页面是 detail、cli');
+  eq(JSON.parse(a.run("JSON.stringify(Object.values(PROTOTYPE.pages[0].states[0].html).map((h) => /data-chg=\"mod\"[^>]*data-note=\"点订单行进入订单详情页\"[^>]*>[\\s\\S]*data-go=\"detail:normal\"/.test(h)))")), [true, true], '两个方案的订单行都标了「点订单行进入订单详情页」');
   const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
   ['只放和现在产品不一样的页面，所有状态都和现在一样的页面不放。', '只放和现在产品不一样的状态，每个状态至少有一处 data-chg；整页新加的页面放它自己的各种状态。'].forEach((p) => ok(fill.includes(p), `填写区说明含「${p}」`));
 });
