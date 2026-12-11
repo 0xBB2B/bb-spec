@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.4.0](https://github.com/0xBB2B/bb-spec/compare/v16.3.0...v16.4.0) (2026-12-11)
+
+
+### Features
+
+* **prototype:** 原型只画和现在产品不一样的页面和状态 ([#359](https://github.com/0xBB2B/bb-spec/issues/359)) ([502a882](https://github.com/0xBB2B/bb-spec/commit/502a88209ab872bee94761f7717dbcc7424e15c2))
+
 ## [16.3.0](https://github.com/0xBB2B/bb-spec/compare/v16.2.0...v16.3.0) (2026-12-10)
 
 
