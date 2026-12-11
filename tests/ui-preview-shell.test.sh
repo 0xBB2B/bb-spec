@@ -1175,6 +1175,14 @@ group('填写区说明与示例数据：没有 note、fake、openQuestions', () 
   eq(keys("JSON.stringify('openQuestions' in PROTOTYPE)"), false, '示例没有 openQuestions');
   eq(keys('JSON.stringify([PROTOTYPE.pages.length, PROTOTYPE.pages.map((p) => p.states.length), PROTOTYPE.pages.some((p) => p.terminal)])'), [3, [4, 3, 3], true], '示例保留 3 个页面、各自状态和终端页面');
 });
+group('示例数据：每个状态都有改动或属于整页新增', () => {
+  const a = load();
+  const chg = JSON.parse(a.run(`JSON.stringify(PROTOTYPE.pages.map((p) => p.isNew === true || p.states.every((s) => (typeof s.html === 'string' ? [s.html] : Object.values(s.html)).every((h) => h.includes('data-chg')))))`));
+  ok(chg.length === 3 && chg.every((v) => v === true), '每页要么 isNew，要么每个状态的 html 都含 data-chg');
+  eq(JSON.parse(a.run("JSON.stringify(PROTOTYPE.pages.filter((p) => p.isNew).map((p) => p.id))")), ['detail', 'cli'], 'isNew 页面是 detail、cli');
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  ['只放和现在产品不一样的页面，所有状态都和现在一样的页面不放。', '只放和现在产品不一样的状态，每个状态至少有一处 data-chg；整页新加的页面放它自己的各种状态。'].forEach((p) => ok(fill.includes(p), `填写区说明含「${p}」`));
+});
 group('主题与方案：显示规则 0 或 1 个时整组隐藏', () => {
   const none = load(mk(1));
   ok(none.$('schemeBar').hidden === true && none.$('themeBar').hidden === true, '1 个方案、没写 themes：两组都隐藏');

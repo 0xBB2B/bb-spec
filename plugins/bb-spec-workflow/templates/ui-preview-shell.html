@@ -201,7 +201,7 @@
    themes：主题列表，格式 [{ id, label }]，label 是切换处显示的名字。打开时用第一套，
      框里页面的根元素会带 data-theme="<id>"，样式可以写 [data-theme="<id>"] body { ... }。
      只有 0 或 1 套时不显示主题切换。
-   pages：要设计的页面，每页一项。
+   pages：要设计的页面，每页一项。只放和现在产品不一样的页面，所有状态都和现在一样的页面不放。
      id、name：页面标识和名字。
      width：设计宽度，页面在真实设备上按多宽排版，写像素数（正整数），按 DESIGN.md「布局与断点」和项目实际取值，
        比如手机 390、内容最多 1080 宽居中的页面 1080。外壳按它排版：比框窄时原尺寸居中，比框宽时等比缩小，并排时每格同样处理。
@@ -217,6 +217,7 @@
        <span class="b">蓝</span>、<span class="r">红</span>；默认配色只在项目没有命令行输出代码时用。
      isNew：整页都是这次新加的页面写 true，左栏页面名字旁带「新增」，页面里不画标记。
      states：这页的状态或步骤，每项有 id、name、html（框里的内容）。
+       只放和现在产品不一样的状态，每个状态至少有一处 data-chg；整页新加的页面放它自己的各种状态。
        html 各方案相同时写字符串；不同时写 { 方案id: 内容 }，比如 { a: '...', b: '...' }，每个方案都要写。
 
    改动标记：外壳按下面的声明在框里画标记、在框下面列出改动，标记不属于正式页面。
@@ -239,7 +240,13 @@ const orderRows = [
   ['A1022', '张伟', '¥ 2,450'],
 ];
 const skeleton = '<div class="card"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>';
-const listHead = (withExport) => `<header><h1>订单</h1>${withExport ? '<button data-chg="add" data-note="导出按钮">导出</button>' : ''}</header>`;
+const exportBtn = {
+  normal: '<button data-chg="add" data-note="导出按钮">导出</button>',
+  empty: '<button disabled data-chg="add" data-note="导出按钮（没有订单时不能点）">导出</button>',
+  loading: '<button disabled data-chg="add" data-note="导出按钮（加载中不能点）">导出</button>',
+  error: '<button disabled data-chg="add" data-note="导出按钮（加载失败时不能点）">导出</button>',
+};
+const listHead = (state) => `<header><h1>订单</h1>${exportBtn[state]}</header>`;
 const detailHead = '<header><h1>订单 A1024</h1><button class="plain" data-go="list:normal">返回订单列表</button></header>';
 
 const PROTOTYPE = {
@@ -258,33 +265,34 @@ const PROTOTYPE = {
           id: 'normal',
           name: '正常',
           html: {
-            a: listHead(true) + `<main><div data-chg="del" data-note="打印按钮"></div><div class="card"><table>
+            a: listHead('normal') + `<main><div data-chg="del" data-note="打印按钮"></div><div class="card"><table>
               <thead><tr><th>订单号</th><th>客户</th><th data-chg="mod" data-was="金额列只显示数字" data-note="金额列加货币符号">金额</th></tr></thead>
               <tbody>${orderRows.map(([id, who, money]) => `<tr data-go="detail:normal"><td>${id}</td><td>${who}</td><td>${money}</td></tr>`).join('')}</tbody>
             </table></div></main>`,
-            b: listHead(true) + `<main><div class="cards">${orderRows.map(([id, who, money]) => `<div class="card" data-go="detail:normal"><strong>${money}</strong>${who}<br><span>${id}</span></div>`).join('')}</div></main>`,
+            b: listHead('normal') + `<main><div class="cards">${orderRows.map(([id, who, money]) => `<div class="card" data-go="detail:normal"><strong>${money}</strong>${who}<br><span>${id}</span></div>`).join('')}</div></main>`,
           },
         },
         {
           id: 'empty',
           name: '空数据',
-          html: listHead(false) + '<main><div class="card center">还没有订单</div></main>',
+          html: listHead('empty') + '<main><div class="card center">还没有订单</div></main>',
         },
         {
           id: 'loading',
           name: '加载中',
-          html: listHead(false) + `<main>${skeleton}</main>`,
+          html: listHead('loading') + `<main>${skeleton}</main>`,
         },
         {
           id: 'error',
           name: '出错',
-          html: listHead(false) + '<main><div class="alert">订单加载失败，请检查网络后重试。</div><p><button data-go="list:normal">重试</button></p></main>',
+          html: listHead('error') + '<main><div class="alert">订单加载失败，请检查网络后重试。</div><p><button data-go="list:normal">重试</button></p></main>',
         },
       ],
     },
     {
       id: 'detail',
       name: '订单详情',
+      isNew: true,
       states: [
         {
           id: 'normal',
@@ -308,6 +316,7 @@ const PROTOTYPE = {
     {
       id: 'cli',
       name: '终端界面（举例）',
+      isNew: true,
       stateLabel: '步骤',
       terminal: true,
       states: [
