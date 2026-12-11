@@ -251,6 +251,10 @@ for s in prd revise; do
   done
 done
 
+echo "[prd 步骤 4 按画出的状态确认]"
+has prd '原型里画出的每个状态下用户看到什么'
+lacks prd '每种状态（正常、空数据、加载中、出错）'
+
 echo "[prd、revise 的外壳不写成产品功能]"
 has prd '外壳不写成产品功能'
 has revise '外壳不算'

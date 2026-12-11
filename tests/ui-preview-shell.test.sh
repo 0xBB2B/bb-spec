@@ -1175,6 +1175,35 @@ group('填写区说明与示例数据：没有 note、fake、openQuestions', () 
   eq(keys("JSON.stringify('openQuestions' in PROTOTYPE)"), false, '示例没有 openQuestions');
   eq(keys('JSON.stringify([PROTOTYPE.pages.length, PROTOTYPE.pages.map((p) => p.states.length), PROTOTYPE.pages.some((p) => p.terminal)])'), [3, [4, 3, 3], true], '示例保留 3 个页面、各自状态和终端页面');
 });
+group('示例数据：每个状态都有改动或属于整页新增', () => {
+  const a = load();
+  const chg = JSON.parse(a.run(`JSON.stringify(PROTOTYPE.pages.map((p) => p.isNew === true || p.states.every((s) => (typeof s.html === 'string' ? [s.html] : Object.values(s.html)).every((h) => h.includes('data-chg')))))`));
+  ok(chg.length === 3 && chg.every((v) => v === true), '每页要么 isNew，要么每个状态的 html 都含 data-chg');
+  eq(JSON.parse(a.run("JSON.stringify(PROTOTYPE.pages.filter((p) => p.isNew).map((p) => p.id))")), ['detail', 'cli'], 'isNew 页面是 detail、cli');
+  const listNormal = JSON.parse(a.run('JSON.stringify(PROTOTYPE.pages[0].states[0].html)'));
+  ok(/<tbody data-chg="mod"[^>]*>(?:(?!<\/tbody>)[\s\S])*data-go="detail:normal"/.test(listNormal.a), '方案 A：带标记的 tbody 自己的内容里有 data-go="detail:normal"');
+  const divInner = (html, openRe) => {
+    const m = openRe.exec(html);
+    if (!m) return '';
+    const start = m.index + m[0].length;
+    const tag = /<div\b|<\/div>/g;
+    tag.lastIndex = start;
+    let depth = 1;
+    let t;
+    while ((t = tag.exec(html))) {
+      depth += t[0] === '</div>' ? -1 : 1;
+      if (depth === 0) return html.slice(start, t.index);
+    }
+    return '';
+  };
+  ok(divInner(listNormal.b, /<div class="cards"[^>]*data-chg="mod"[^>]*>/).includes('data-go="detail:normal"'), '方案 B：带标记的 cards 自己的内容里有 data-go="detail:normal"');
+  ok(/<tbody data-chg="mod" data-was="点订单行没有反应" data-note="点订单行进入订单详情页">/.test(listNormal.a), '方案 A 订单行标记：data-was 点订单行没有反应、data-note 点订单行进入订单详情页');
+  ok(/<div class="cards" data-chg="mod" data-was="订单是表格，点订单行没有反应" data-note="订单改成卡片，点卡片进入订单详情页">/.test(listNormal.b), '方案 B 订单卡片标记：data-was 订单是表格，点订单行没有反应、data-note 订单改成卡片，点卡片进入订单详情页');
+  const listStates = JSON.parse(a.run("JSON.stringify(PROTOTYPE.pages[0].states.slice(1).map((s) => s.html))"));
+  ok(listStates.length === 3 && listStates.every((h) => (typeof h === 'string' ? [h] : Object.values(h)).every((x) => /<button disabled class="plain"/.test(x) || /<button class="plain" disabled/.test(x))), '订单列表空数据、加载中、出错状态里 disabled 导出按钮都带 class="plain"');
+  const fill = HTML.slice(HTML.indexOf(START), HTML.indexOf(END));
+  ['只放和现在产品不一样的页面，所有状态都和现在一样的页面不放。', '只放和现在产品不一样的状态，每个状态至少有一处 data-chg；整页新加的页面放它自己的各种状态。'].forEach((p) => ok(fill.includes(p), `填写区说明含「${p}」`));
+});
 group('主题与方案：显示规则 0 或 1 个时整组隐藏', () => {
   const none = load(mk(1));
   ok(none.$('schemeBar').hidden === true && none.$('themeBar').hidden === true, '1 个方案、没写 themes：两组都隐藏');
