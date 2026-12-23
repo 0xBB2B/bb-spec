@@ -532,6 +532,9 @@ lacks '只出这次退回"没考"的核心点'
 echo "[出处改过不直接重考]"
 lacks '代码改了只重考出处文件变了的核心点'
 lacks '只重考出处文件被这次修复改过的核心点'
+only_row="$(grep -F -- '| `--push --base <基线> --only-changed` |' "$SKILL" || true)"
+line_with 'SKILL.md 参数表的 --only-changed 行' "$only_row" '被 `/git-push` 在规范自查的修复之后调用，只出状态是"没考"或"没答对"的核心点'
+lacks '只重考标准答案被这次修复改变的核心点'
 lacks '最后一轮之后代码没有改动。不出题，不弹窗'
 
 echo ""

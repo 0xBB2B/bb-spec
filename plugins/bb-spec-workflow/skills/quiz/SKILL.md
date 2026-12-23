@@ -27,7 +27,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/s
 | `/quiz` | 单独运行 |
 | `/quiz <分支名>` | 单独运行，考点名的分支 |
 | `--push --base <基线>` | 被 `/git-push` 第 4.4 步调用，当推送前门槛 |
-| `--push --base <基线> --only-changed` | 被 `/git-push` 在规范自查的修复之后调用，只重考标准答案被这次修复改变的核心点 |
+| `--push --base <基线> --only-changed` | 被 `/git-push` 在规范自查的修复之后调用，只出状态是"没考"或"没答对"的核心点 |
 
 多仓库工作区时 `--base` 写成 `<仓库目录名>=<基线>`，多个用逗号隔开。
 

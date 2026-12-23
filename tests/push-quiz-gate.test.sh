@@ -74,9 +74,10 @@ section_has "$GIT_PUSH" '## 多仓库处理' '结论停下时所有仓库都不�
 section_has "$PRE_REVIEW" '### 4.5.3' '「规范」段最后原样写 4.4 记下的理解检查结果'
 section_has "$PRE_REVIEW" '### 4.5.3' '用它给出的 PR 描述行替换 4.4 记下的那几行'
 
-echo "[修复后只考答案变了的]"
+echo "[修复后只考没考和没答对的]"
 if grep -qF -- '它只重考出处文件被这些修复改过的核心点' "$PRE_REVIEW" 2>/dev/null; then fail "pre-review.md 不应含：它只重考出处文件被这些修复改过的核心点"; else pass; fi
-if grep -qF -- '标准答案变了的才重考' "$PRE_REVIEW" 2>/dev/null; then pass; else fail "pre-review.md 缺少：标准答案变了的才重考"; fi
+if grep -qF -- '标准答案变了的才重考' "$PRE_REVIEW" 2>/dev/null; then fail "pre-review.md 不应含：标准答案变了的才重考"; else pass; fi
+if grep -qF -- '它核对出处文件被这些修复改过的核心点，再只考"没考"和"没答对"的' "$PRE_REVIEW" 2>/dev/null; then pass; else fail 'pre-review.md 缺少：它核对出处文件被这些修复改过的核心点，再只考"没考"和"没答对"的'; fi
 
 echo "[合并后清理题目清单]"
 CMD='rm -rf -- "<cache_dir>/quiz/<branch>"'
