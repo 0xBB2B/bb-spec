@@ -532,6 +532,21 @@ GATE="$(md_section "$SKILL" '### 推送前门槛')"
 L_GATE_DEV="$(first_in "$GATE" '有状态是"偏差"的核心点')"
 L_GATE_ASK="$(first_in "$GATE" '还有"没考"或"没答对"的核心点')"
 if [[ -n "$L_GATE_DEV" && -n "$L_GATE_ASK" && "$L_GATE_DEV" -lt "$L_GATE_ASK" ]]; then pass; else fail "SKILL.md「### 推送前门槛」里有偏差应排在还有要考的题之前（行号：${L_GATE_DEV:-无} ${L_GATE_ASK:-无}）"; fi
+L_GATE_GONE="$(first_in "$GATE" '清单里的核心点全被去掉')"
+L_GATE_NONE="$(first_in "$GATE" '数不出任何核心点')"
+if [[ -n "$L_GATE_GONE" && -n "$L_GATE_NONE" && -n "$L_GATE_DEV" && "$L_GATE_GONE" -lt "$L_GATE_NONE" && "$L_GATE_NONE" -lt "$L_GATE_DEV" ]]; then
+  gone_branch="$(sed -n "${L_GATE_GONE},$((L_GATE_NONE - 1))p" <<<"$GATE")"
+  in_text 'SKILL.md 推送前门槛「核心点全被去掉」分支' "$gone_branch" '推送前理解检查：没有可出的题，直接放行'
+  line_with 'SKILL.md 推送前门槛「核心点全被去掉」分支' "$gone_branch" '结论放行'
+  line_with 'SKILL.md 推送前门槛「数不出任何核心点」分支' "$(sed -n "${L_GATE_NONE},$((L_GATE_DEV - 1))p" <<<"$GATE")" '结论放行'
+else
+  fail "SKILL.md「### 推送前门槛」分支顺序应为 全被去掉 < 数不出 < 有偏差（行号：${L_GATE_GONE:-无} ${L_GATE_NONE:-无} ${L_GATE_DEV:-无}）"
+fi
+line_with 'SKILL.md「### 推送前门槛」' "$GATE" '只要有一处选了「去修」' '结论停下'
+line_with 'SKILL.md「### 推送前门槛」' "$GATE" '不出题，不弹窗' '结论放行'
+line_with 'SKILL.md「### 推送前门槛」' "$GATE" '选「开始答题」' '全部答对、没有偏差 → 结论放行'
+line_with 'SKILL.md「### 推送前门槛」' "$GATE" '选「开始答题」' '有偏差或有核心点没答对 → 结论停下'
+line_with 'SKILL.md「### 只重考受影响的」' "$ONLY" '没有"没考"和"没答对"的核心点 →' '结论放行'
 in_text 'asking.md「## 选题」' "$(md_section "$ASKING" '## 选题')" '`--only-changed` 时也按状态选题'
 for sec in '### 单独运行' '### 推送前门槛'; do
   in_text "SKILL.md「${sec}」" "$(md_section "$SKILL" "$sec")" '`removed` 不为空时再按'

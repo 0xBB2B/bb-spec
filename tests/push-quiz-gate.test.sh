@@ -78,6 +78,8 @@ echo "[修复后只考没考和没答对的]"
 if grep -qF -- '它只重考出处文件被这些修复改过的核心点' "$PRE_REVIEW" 2>/dev/null; then fail "pre-review.md 不应含：它只重考出处文件被这些修复改过的核心点"; else pass; fi
 if grep -qF -- '标准答案变了的才重考' "$PRE_REVIEW" 2>/dev/null; then fail "pre-review.md 不应含：标准答案变了的才重考"; else pass; fi
 if grep -qF -- '它核对出处文件被这些修复改过的核心点，再只考"没考"和"没答对"的' "$PRE_REVIEW" 2>/dev/null; then pass; else fail 'pre-review.md 缺少：它核对出处文件被这些修复改过的核心点，再只考"没考"和"没答对"的'; fi
+if grep -qF -- '4.5.3 开头的规则只考"没考"和"没答对"的核心点' "$GIT_PUSH" 2>/dev/null; then pass; else fail 'SKILL.md 缺少：4.5.3 开头的规则只考"没考"和"没答对"的核心点'; fi
+if grep -qF -- '只重考受影响的核心点' "$GIT_PUSH" 2>/dev/null; then fail "SKILL.md 不应含：只重考受影响的核心点"; else pass; fi
 
 echo "[合并后清理题目清单]"
 CMD='rm -rf -- "<cache_dir>/quiz/<branch>"'
