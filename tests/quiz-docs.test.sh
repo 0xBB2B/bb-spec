@@ -120,6 +120,20 @@ for item in "${THREE_PHRASES[@]}"; do
   if grep -qF -- "$phrase" "$ROOT/$f"; then pass; else fail "$f 缺少「${phrase}」"; fi
 done
 
+echo "[代码改了先核对答案,答案变了才重考]"
+RECHECK_PHRASES=("README.md|代码改了先核对原来的答案,答案变了才重考;全部通过后不补新题" "README.zh-TW.md|程式碼改了先核對原來的答案,答案變了才重考;全部通過後不補新題" "README.en.md|when code changes, the original answers are checked first and only points whose answer changed are asked again; once all have passed, no new questions are added" "README.ja.md|コードが変わったら元の答えをまず確認し、答えが変わったものだけ再出題。すべて合格した後は新しい問題を追加しない" "README.ko.md|코드가 바뀌면 기존 정답을 먼저 확인하고 정답이 바뀐 것만 다시 출제. 모두 통과한 뒤에는 새 문제를 추가하지 않음")
+for item in "${RECHECK_PHRASES[@]}"; do
+  f="${item%%|*}"; phrase="${item#*|}"
+  if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
+  if grep -qF -- "$phrase" "$ROOT/$f"; then pass; else fail "$f 缺少「${phrase}」"; fi
+done
+AFFECTED_PHRASES=("README.md|代码改了只重考受影响的" "README.zh-TW.md|程式碼改了只重考受影響的" "README.en.md|only the affected points are asked again" "README.ja.md|コードが変わったら影響を受けた分だけ再出題" "README.ko.md|코드가 바뀌면 영향받은 것만 다시 출제")
+for item in "${AFFECTED_PHRASES[@]}"; do
+  f="${item%%|*}"; phrase="${item#*|}"
+  if [[ ! -r "$ROOT/$f" ]]; then fail "$f 读不到"; continue; fi
+  if grep -qF -- "$phrase" "$ROOT/$f"; then fail "$f 不应含「${phrase}」"; else pass; fi
+done
+
 echo
 echo "通过: $PASS  |  失败: $FAIL"
 [[ "$FAIL" -eq 0 ]] || exit 1

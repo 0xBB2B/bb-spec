@@ -192,7 +192,7 @@ First-time setup: `/git-clone` (pull a remote project locally + write `.bb-spec.
 - **`/quiz`** — Understanding check: multiple-choice questions to confirm you know what this branch actually does and whether it is what you wanted.
   - Question material is only this branch's PRD, code changes and commit messages; the correct answer comes from the actual code, with a `file:line` or a quote from the PRD
   - When you get one wrong, you choose: "I misunderstood" gets a new question on the same point (at most 2 swaps per point), "This is not what I wanted" is recorded as a deviation with a `/revise` or `/prd` route
-  - Each branch picks at most 3 of its most important key points into the question list, ideally one per type (feature, algorithm, decision), choosing the ones that would hurt most if wrong; answering all of them correctly passes; when code changes, only the affected points are asked again
+  - Each branch picks at most 3 of its most important key points into the question list, ideally one per type (feature, algorithm, decision), choosing the ones that would hurt most if wrong; answering all of them correctly passes; when code changes, the original answers are checked first and only points whose answer changed are asked again; once all have passed, no new questions are added
   <details><summary>More details</summary>
 
   - The question list lives in the local cache directory and stays out of git; whether code changed is judged by file content, so a rebase does not lose progress
