@@ -131,7 +131,6 @@ for t in '没考、通过、没答对（换了 2 次题还是答错）、偏差'
   '单独运行时写「理解检查」' \
   '被 `/git-push` 调用时写「推送前理解检查」' \
   '其余情况 → 输出开头说明，然后弹题目弹窗。' \
-  '只出这次退回"没考"的核心点' \
   '有 `withdrawn` 为 `true` 且状态为"通过"的核心点时' \
   '写入前确认 `<cache_dir>/.gitignore` 存在且内容是单行 `*`' \
   '代码出处写成 `仓库名/文件:行号`' \
@@ -273,7 +272,7 @@ for t in '从这个分支的改动里数出 <N> 个核心点（功能点 <a> 个
 done
 
 echo "[PR 描述行只由第 5 步写]"
-has '选「本次跳过」→ 输出"已跳过推送前理解检查。"。结论放行。'
+has '选「本次跳过」→ 输出"已跳过推送前理解检查。"，往 `rounds` 追加一条 `mode` 为 `skipped`、`asked` 和 `correct` 为 0 的记录。结论放行。'
 lacks '以及"PR 描述里会写：推送前理解检查：没有可出的题"'
 lacks '最后一轮之后代码没有改动，以及 PR 描述行'
 lacks '输出"已跳过推送前理解检查。PR 描述里会写'
@@ -402,6 +401,138 @@ echo "[不含推荐标记与随机数命令]"
 lacks 'Recommended'
 lacks 'RANDOM'
 lacks '连续两题不放在同一个位置'
+
+QL="$QUIZ_DIR/references/question-list.md"
+in_text() {
+  local label="$1" text="$2" want="$3"
+  if grep -qF -- "$want" <<<"$text"; then pass; else fail "${label} 缺少：${want}"; fi
+}
+line_with() {
+  local label="$1" text="$2"
+  shift 2
+  local want rest="$text"
+  for want in "$@"; do rest="$(grep -F -- "$want" <<<"$rest" || true)"; done
+  if [[ -n "$rest" ]]; then pass; else fail "${label} 没有同时含这些内容的行：$*"; fi
+}
+
+echo "[核对状态字段]"
+json="$(awk '/^```json/{f=1;next} f&&/^```/{exit} f' "$QL" 2>/dev/null || true)"
+for pair in '.all_passed|顶层布尔 all_passed' \
+  '.code_changed|顶层布尔 code_changed'; do
+  if jq -e "${pair%%|*} | type == \"boolean\"" >/dev/null 2>&1 <<<"$json"; then pass; else fail "question-list.md 的 JSON 示例缺少：${pair#*|}"; fi
+done
+if jq -e '.removed == []' >/dev/null 2>&1 <<<"$json"; then pass; else fail "question-list.md 的 JSON 示例顶层应含空数组 removed"; fi
+if jq -e '(.core_points | length > 0) and all(.core_points[]; has("change") and .change == null)' >/dev/null 2>&1 <<<"$json"; then pass; else fail "question-list.md 的 JSON 示例里每个核心点应含 change: null"; fi
+for field in all_passed code_changed removed change; do
+  if grep -qE "^\| \`(core_points\[\]\.)?${field}\` \|" "$QL"; then pass; else fail "question-list.md 字段表缺少 ${field} 的行"; fi
+done
+rounds_row="$(grep -F -- '| `rounds` |' "$QL" || true)"
+line_with 'question-list.md 的 rounds 行' "$rounds_row" 'code_changed' 'false' '`removed` 清空' '`change` 改回 `null`'
+change_row="$(grep -E '^\| `(core_points\[\]\.)?change` \|' "$QL" || true)"
+line_with 'question-list.md 的 change 行' "$change_row" 'kept' 'answer_changed' 'deviation_changed' 'failed_changed' 'rewritten'
+lacks 'answer_kept'
+all_row="$(grep -F -- '| `all_passed` |' "$QL" || true)"
+line_with 'question-list.md 的 all_passed 行' "$all_row" 'true' 'false' '不'
+
+echo "[改过的出处先核对答案]"
+UPDATE="$(md_section "$QL" '## 之后每次运行')"
+line_with 'question-list.md 之后每次运行' "$UPDATE" '仍然成立' '通过'
+line_with 'question-list.md 之后每次运行' "$UPDATE" '不成立或拿不准' '没考'
+for t in '不核对答案' '答案成不成立只看现在的代码' '清单里没有 `all_passed`（旧版本生成的）时'; do
+  in_text 'question-list.md 之后每次运行' "$UPDATE" "$t"
+done
+skip_n="$({ grep -oF -- '`all_passed` 为 `true` 时跳过这一步' <<<"$UPDATE" || true; } | grep -c . || true)"
+if [[ "$skip_n" -eq 2 ]]; then pass; else fail "补挑、补进两步都应写「\`all_passed\` 为 \`true\` 时跳过这一步」，实际 ${skip_n} 处"; fi
+
+echo "[改动说明]"
+L_NOTE="$(md_line "$ASKING" '## 改动说明' exact)"
+L_PICK="$(md_line "$ASKING" '## 选题' exact)"
+if [[ -n "$L_NOTE" && -n "$L_PICK" && "$L_NOTE" -lt "$L_PICK" ]]; then pass; else fail "asking.md「## 改动说明」应在「## 选题」之前（行号：${L_NOTE:-无} ${L_PICK:-无}）"; fi
+NOTE="$(md_section "$ASKING" '## 改动说明')"
+for t in '文件改过，答案没变（<代码位置>）' \
+  '答案变了，要重考' \
+  '你上次标过「这不是我要的」，之后出处文件改过，要重考' \
+  '上次没答对，之后出处文件改过，要重考' \
+  '最后一轮之后代码有改动，没有改到核心点的出处文件。' \
+  '最后一轮之后代码没有改动。' \
+  '规范自查的修复改到了 <N> 个核心点的出处文件。' \
+  '规范自查的修复没有改到核心点的出处文件，不用重考' \
+  '题目清单保持剩下的 <K> 个核心点。' \
+  '挑中的核心点都已去掉。' \
+  '不写代码位置，不写原来或现在的做法'; do
+  in_text 'asking.md「改动说明」' "$NOTE" "$t"
+done
+
+echo "[指向改动说明与全部去掉的分支]"
+for sec in '### 单独运行' '### 推送前门槛' '### 只重考受影响的'; do
+  line_with "SKILL.md「${sec}」" "$(md_section "$SKILL" "$sec")" 'references/asking.md' '改动说明'
+done
+for sec in '### 单独运行' '### 推送前门槛'; do
+  in_text "SKILL.md「${sec}」" "$(md_section "$SKILL" "$sec")" '清单里的核心点全被去掉'
+done
+
+echo "[去掉、保留与清空撤回记录、标题个数]"
+for t in '逐个读现在的代码，取第一条成立的：' '`withdrawn` 改为 `false`' \
+  '`core_points` 不为空且状态全是"通过"就写 `true`' \
+  '在 `removed` 里追加一条' \
+  '`change` 写 `deviation_changed` 或 `failed_changed`' \
+  '`change` 是 `null` 时写 `rewritten`，已有值就保留'; do
+  in_text 'question-list.md 之后每次运行' "$UPDATE" "$t"
+done
+line_with 'question-list.md 之后每次运行' "$UPDATE" '仍然成立' '`question`、`answer`、`withdrawn` 不变'
+first_in_update() { { grep -nF -- "$1" <<<"$UPDATE" || true; } | head -n 1 | cut -d: -f1; }
+L_DROP="$(first_in_update '从清单里去掉')"
+L_DEV="$(first_in_update '状态是"偏差"或"没答对"')"
+L_PASSED="$(first_in_update '状态是"通过"')"
+if [[ -n "$L_DROP" && -n "$L_DEV" && -n "$L_PASSED" && "$L_DROP" -lt "$L_DEV" && "$L_DROP" -lt "$L_PASSED" ]]; then pass; else fail "场景不存在就去掉应排在按状态分流之前（行号：${L_DROP:-无} ${L_DEV:-无} ${L_PASSED:-无}）"; fi
+in_text 'asking.md「改动说明」' "$NOTE" '<K> 是剩下的个数'
+line_with 'question-list.md 之后每次运行' "$UPDATE" '仍然成立' '`change` 写 `kept`'
+line_with 'question-list.md 之后每次运行' "$UPDATE" '不成立或拿不准' '`change` 写 `answer_changed`'
+
+echo "[改动说明按 change 写]"
+for t in '还没考，出处文件改过，题目已按现在的代码重写' \
+  '最后一轮之后，去掉了 <N> 个核心点：' \
+  '答案没变，保持通过：' \
+  '已经拿现在的代码核对过原来的标准答案：' \
+  '有 <N> 个核心点的出处文件改过：' \
+  '多仓库工作区写成 `仓库名/文件:行号`'; do
+  in_text 'asking.md「改动说明」' "$NOTE" "$t"
+done
+
+echo "[跳过也算一轮、分支顺序与偏差分支]"
+has_in "$SKILL" '选「本次跳过」也算一轮'
+has_in "$SKILL" '往 `rounds` 追加一条 `mode` 为 `skipped`'
+for sec in '### 单独运行' '### 推送前门槛'; do
+  body="$(md_section "$SKILL" "$sec")"
+  L_GONE="$({ grep -nF -- '清单里的核心点全被去掉' <<<"$body" || true; } | head -n 1 | cut -d: -f1)"
+  L_NONE="$({ grep -nF -- '数不出任何核心点' <<<"$body" || true; } | head -n 1 | cut -d: -f1)"
+  if [[ -n "$L_GONE" && -n "$L_NONE" && "$L_GONE" -lt "$L_NONE" ]]; then pass; else fail "SKILL.md「${sec}」里核心点全被去掉应排在数不出核心点之前（行号：${L_GONE:-无} ${L_NONE:-无}）"; fi
+  in_text "SKILL.md「${sec}」" "$body" '`code_changed` 为 `true` 时再按'
+done
+
+echo "[改回 null、只重考按状态选题、去掉的核心点]"
+lacks '判题或撤回偏差改了这个核心点的状态时，在同一次写回里改回 `null`'
+for t in '`change` 为其他值、状态已经变了的，说明重新答过或撤回过，不列' \
+  '一个都没有，`removed` 是空的，`change` 也全是 `null`' \
+  '这次没有，但清单里有 `change` 为 `kept` 的'; do
+  in_text 'asking.md「改动说明」' "$NOTE" "$t"
+done
+ONLY="$(md_section "$SKILL" '### 只重考受影响的')"
+for t in '只出状态是"没考"或"没答对"的核心点' \
+  '有状态是"偏差"的核心点 → 和推送前门槛里' \
+  '没有"没考"和"没答对"的核心点 →'; do
+  in_text 'SKILL.md「### 只重考受影响的」' "$ONLY" "$t"
+done
+in_text 'asking.md「## 选题」' "$(md_section "$ASKING" '## 选题')" '`--only-changed` 时也按状态选题'
+for sec in '### 单独运行' '### 推送前门槛'; do
+  in_text "SKILL.md「${sec}」" "$(md_section "$SKILL" "$sec")" '`removed` 不为空时再按'
+done
+lacks '只出这次退回"没考"的核心点'
+
+echo "[出处改过不直接重考]"
+lacks '代码改了只重考出处文件变了的核心点'
+lacks '只重考出处文件被这次修复改过的核心点'
+lacks '最后一轮之后代码没有改动。不出题，不弹窗'
 
 echo ""
 echo "通过: $PASS  |  失败: $FAIL"
