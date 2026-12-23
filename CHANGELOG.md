@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.5.0](https://github.com/0xBB2B/bb-spec/compare/v16.4.0...v16.5.0) (2026-12-23)
+
+
+### Features
+
+* **quiz:** 答过的题先核对标准答案，答案变了才重考 ([#361](https://github.com/0xBB2B/bb-spec/issues/361)) ([3ada08d](https://github.com/0xBB2B/bb-spec/commit/3ada08d4082e63a417481447bccb9e1fe51452c8))
+
 ## [16.4.0](https://github.com/0xBB2B/bb-spec/compare/v16.3.0...v16.4.0) (2026-12-11)
 
 
