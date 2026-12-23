@@ -432,12 +432,13 @@ change_row="$(grep -E '^\| `(core_points\[\]\.)?change` \|' "$QL" || true)"
 line_with 'question-list.md 的 change 行' "$change_row" 'kept' 'answer_changed' 'deviation_changed' 'failed_changed' 'rewritten'
 lacks 'answer_kept'
 all_row="$(grep -F -- '| `all_passed` |' "$QL" || true)"
-line_with 'question-list.md 的 all_passed 行' "$all_row" 'true' 'false' '不'
+line_with 'question-list.md 的 all_passed 行' "$all_row" '写成 `true` 之后不改回 `false`'
 
 echo "[改过的出处先核对答案]"
 UPDATE="$(md_section "$QL" '## 之后每次运行')"
 line_with 'question-list.md 之后每次运行' "$UPDATE" '仍然成立' '通过'
 line_with 'question-list.md 之后每次运行' "$UPDATE" '不成立或拿不准' '没考'
+line_with 'question-list.md 之后每次运行' "$UPDATE" '状态是"偏差"或"没答对"' '退回"没考"，不核对答案'
 for t in '不核对答案' '答案成不成立只看现在的代码' '清单里没有 `all_passed`（旧版本生成的）时'; do
   in_text 'question-list.md 之后每次运行' "$UPDATE" "$t"
 done
@@ -523,6 +524,14 @@ for t in '只出状态是"没考"或"没答对"的核心点' \
   '没有"没考"和"没答对"的核心点 →'; do
   in_text 'SKILL.md「### 只重考受影响的」' "$ONLY" "$t"
 done
+first_in() { { grep -nF -- "$2" <<<"$1" || true; } | head -n 1 | cut -d: -f1; }
+L_ONLY_DEV="$(first_in "$ONLY" '有状态是"偏差"的核心点 →')"
+L_ONLY_NONE="$(first_in "$ONLY" '没有"没考"和"没答对"的核心点 →')"
+if [[ -n "$L_ONLY_DEV" && -n "$L_ONLY_NONE" && "$L_ONLY_DEV" -lt "$L_ONLY_NONE" ]]; then pass; else fail "SKILL.md「### 只重考受影响的」里有偏差应排在没有要考的题之前（行号：${L_ONLY_DEV:-无} ${L_ONLY_NONE:-无}）"; fi
+GATE="$(md_section "$SKILL" '### 推送前门槛')"
+L_GATE_DEV="$(first_in "$GATE" '有状态是"偏差"的核心点')"
+L_GATE_ASK="$(first_in "$GATE" '还有"没考"或"没答对"的核心点')"
+if [[ -n "$L_GATE_DEV" && -n "$L_GATE_ASK" && "$L_GATE_DEV" -lt "$L_GATE_ASK" ]]; then pass; else fail "SKILL.md「### 推送前门槛」里有偏差应排在还有要考的题之前（行号：${L_GATE_DEV:-无} ${L_GATE_ASK:-无}）"; fi
 in_text 'asking.md「## 选题」' "$(md_section "$ASKING" '## 选题')" '`--only-changed` 时也按状态选题'
 for sec in '### 单独运行' '### 推送前门槛'; do
   in_text "SKILL.md「${sec}」" "$(md_section "$SKILL" "$sec")" '`removed` 不为空时再按'
