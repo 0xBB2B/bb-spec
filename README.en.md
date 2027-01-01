@@ -62,7 +62,7 @@ Then install whichever layers you want:
 
 | Sub-plugin | What it gives you | Command |
 |---|---|---|
-| **bb-spec-core** _(recommended base)_ | TDD / version-policy / git-workflow / code discipline + 3 passive hooks | `/plugin install bb-spec-core@0xbb2b` |
+| **bb-spec-core** _(recommended base)_ | TDD / version-policy / git-workflow / code discipline / silent testing + 3 passive hooks | `/plugin install bb-spec-core@0xbb2b` |
 | **bb-spec-workflow** _(core)_ | prd → plan → exec → doc-update → revise → git-push (+ opt test-webview / test-api e2e), quiz understanding check, git-clone one-shot init + 8 subagents | `/plugin install bb-spec-workflow@0xbb2b` |
 | **bb-spec-backend** | Go / REST API / DB / authN / authZ / observability / service / config constraints | `/plugin install bb-spec-backend@0xbb2b` |
 | **bb-spec-frontend** | Vue 3 + TS + Vite + Tailwind + bun stack & engineering conventions | `/plugin install bb-spec-frontend@0xbb2b` |
@@ -262,6 +262,7 @@ These feed rules into the pipeline above — install only the layers you need.
 - **`version-policy`** — Before bringing in any tech the project doesn't already use (libraries, frameworks, languages, databases, middleware, tools, images, CI Actions, external services), list each item with its purpose and why nothing else will do, and use it only after user approval, plugin defaults and user-named picks included (anything picked in the `/prd` tech discussion and written into TECH.md counts); check a dependency's official latest version before pinning it; never trust training memory
 - **`git-workflow`** — Branch decisions, incremental commits, the six-section PR description, post-merge cleanup
 - **`code-constraints`** — Code discipline: no comments by default, only when the reason is not obvious; no unrequested features, abstractions or defenses; change only what must change
+- **`silent-testing`** — Silent testing: when a project plays sound, running tests, starting services and comparing UI never play through the speakers, while sound tests still run and judge results as usual; tests that cannot be muted are skipped first and raised with the user once at the end
 
 ### bb-spec-backend — backend stack constraints
 

@@ -42,3 +42,5 @@ REFACTOR 不新增行为；每次小改动后跑测试。
 ## 与语言特化 skill 的关系
 
 本 skill = "做不做、按什么顺序做"（通用纪律）。`golang-testing` 等 = "具体怎么写"（语言惯用法）。
+
+项目会播放声音时，写测试、跑测试之前先加载 `silent-testing` skill，照它静音。

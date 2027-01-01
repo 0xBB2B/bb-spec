@@ -62,7 +62,7 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 
 | 子 plugin | 裝了得到什麼 | 安裝命令 |
 |---|---|---|
-| **bb-spec-core** _(推薦基座)_ | TDD / 版本策略 / Git 紀律 / 程式碼紀律 + 3 個被動 hook | `/plugin install bb-spec-core@0xbb2b` |
+| **bb-spec-core** _(推薦基座)_ | TDD / 版本策略 / Git 紀律 / 程式碼紀律 / 測試靜音 + 3 個被動 hook | `/plugin install bb-spec-core@0xbb2b` |
 | **bb-spec-workflow** _(核心功能)_ | prd → plan → exec → doc-update → revise → git-push(+ 可選 test-webview / test-api e2e)、quiz 理解檢查、git-clone 一次性初始化 + 8 個 subagent | `/plugin install bb-spec-workflow@0xbb2b` |
 | **bb-spec-backend** | Go / REST API / 資料庫 / 認證 / 授權 / 可觀測性 / 服務治理 / 設定約束 | `/plugin install bb-spec-backend@0xbb2b` |
 | **bb-spec-frontend** | Vue 3 + TS + Vite + Tailwind + bun 技術棧與工程約定 | `/plugin install bb-spec-frontend@0xbb2b` |
@@ -261,6 +261,7 @@ BB-Spec 拆成**四個可獨立安裝的子 plugin**——只裝你需要的約�
 - **`version-policy`** — 引入專案裡原本沒有的新技術(函式庫、框架、語言、資料庫、中介軟體、工具、映像檔、CI Action、外部服務)前逐項列出用途和為什麼非它不可,使用者核准後才能用,外掛預設技術棧和使用者點名的也一樣(在 `/prd` 技術方案討論裡選定、寫進 TECH.md 的視為已核准);釘版本前先查相依套件官方最新版,禁憑訓練記憶
 - **`git-workflow`** — 分支決策、階段性 commit、六段式 PR 描述、合併後清理
 - **`code-constraints`** — 程式碼紀律:預設不寫註解、只在原因看不出來時寫;禁止未要求的功能、抽象和防禦;只改必須改的程式碼
+- **`silent-testing`** — 測試不出聲:專案會播放聲音時,跑測試、起服務、對比介面都不從喇叭放出來,聲音測試照常判斷對錯;無法靜音的測試先跳過,收尾時一次問使用者
 
 ### bb-spec-backend — 後端技術框架約束
 

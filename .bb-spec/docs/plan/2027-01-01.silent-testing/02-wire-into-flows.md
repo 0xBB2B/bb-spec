@@ -56,7 +56,7 @@ E. `skills/test-webview/SKILL.md` 步骤 1 的代码块，「无头模式」一�
 
 ```text
 无头模式：claude mcp get <server 名> 查选定 MCP 的启动参数
-    含 --headless → 通过（无头模式自带静音）
+    含 --headless → 通过；启动参数指定了 Firefox 或 WebKit、项目又会播放声音时，无头也不带静音，照 `Skill silent-testing` 静音
     chrome-devtools 以 --browserUrl/--wsEndpoint 连接既有浏览器 →
         项目不播放声音 → 通过
         项目会播放声音 → 用例静不了音，开跑之前照 `Skill silent-testing` 问用户；选"这次不跑" → 中止，给出上面带 --headless 的重装命令
@@ -92,7 +92,7 @@ agents/prototype-designer.md
 - [ ] exec、revise、git-push 都有 A 段整句，位置在「跑脚本」之后、「主窗口不得循环等待脚本结束」之前
 - [ ] git-push「4.3 跑全量测试」一节有 B 整行：其他测试通过后、进 4.4 之前问，选"这次不跑"可继续并写进 PR 描述
 - [ ] pre-review.md 有 C 整句；fix-by-type.md 有 D 整句，在 `code-constraints` 那一行之后
-- [ ] test-webview 步骤 1：含 `--headless` 通过；连接既有浏览器时按项目会不会播放声音分两种处理；旧的「含 --headless，或 chrome-devtools 以」整句不再出现
+- [ ] test-webview 步骤 1：含 `--headless` 通过，指定了 Firefox 或 WebKit 且项目会播放声音时照 `silent-testing` 静音；连接既有浏览器时按项目会不会播放声音分两种处理；旧的「含 --headless，或 chrome-devtools 以」整句不再出现
 - [ ] test-engineer、impl-engineer、prd-reviewer 第 0 步指到 `silent-testing`；prd-reviewer 写明没静音算违规
 - [ ] prototype-designer 的「跑服务」「对比」两节各有一条，都在端口检查那一条之前
 - [ ] 上面每一处都带"项目会播放声音"这个条件

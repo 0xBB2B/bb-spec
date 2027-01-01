@@ -191,8 +191,9 @@ done
 echo "[字节上限]"
 LIMITS=(
   "bb-spec-core/skills/code-constraints/SKILL.md|11000"
+  "bb-spec-core/skills/silent-testing/SKILL.md|5900"
   "bb-spec-core/skills/git-workflow/SKILL.md|8400"
-  "bb-spec-core/skills/tdd-workflow/SKILL.md|2000"
+  "bb-spec-core/skills/tdd-workflow/SKILL.md|2100"
   "bb-spec-core/skills/version-policy/SKILL.md|8600"
   "bb-spec-frontend/skills/frontend-constraints/SKILL.md|1700"
   "bb-spec-frontend/skills/vue-constraints/SKILL.md|6500"

@@ -12,6 +12,7 @@ source "$(dirname "$0")/lib/md.sh"
 
 REQUIRED=(
   plugins/bb-spec-core/skills/code-constraints/SKILL.md
+  plugins/bb-spec-core/skills/silent-testing/SKILL.md
   plugins/bb-spec-core/skills/git-workflow/SKILL.md
   plugins/bb-spec-core/skills/tdd-workflow/SKILL.md
   plugins/bb-spec-core/skills/version-policy/SKILL.md

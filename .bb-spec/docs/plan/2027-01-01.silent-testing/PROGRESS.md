@@ -1,13 +1,13 @@
 # 执行进度
 | 序号 | Plan | 状态 | 完成时间 |
 |---|---|---|---|
-| 01 | 01-silent-testing-skill | pending | — |
+| 01 | 01-silent-testing-skill | done | 2027-01-01 |
 | 02 | 02-wire-into-flows | pending | — |
 ## 当前
-准备执行 `01-silent-testing-skill.md`。
+准备执行 `02-wire-into-flows.md`。
 ## 阻塞
 （无）
 ## 重试与自修（每次记一条）
-（无）
+- 01 自修第 1 轮：无头静音只对 Chrome 成立、/revise 交回新的静不了音测试时没再问；补 15 处测试缺口。结果：复查 8/8 合规，缺口全部补上；复查另指出的 2 处措辞（/git-push 重跑时漏问、计划 02 同样把无头当静音）由主窗口直接改好
 ## 无关发现（发现一条记一条）
 （无）

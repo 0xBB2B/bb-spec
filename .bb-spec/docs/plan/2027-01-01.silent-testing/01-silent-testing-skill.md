@@ -9,7 +9,7 @@ bb-spec-core 有一个 `silent-testing` skill，写全"测试不出声"的规则
 
 ## 业务规则（来源：PRD 01-muted-run、02-unmutable-tests）
 - 跑测试、起服务、界面对比、为画原型打开现有页面，都不从用户的扬声器出声，主窗口和子代理一样；不走流程时也一样。
-- 新写或修改启动浏览器、App、播放器的测试代码时默认静音。只让浏览器不显示窗口不算静音：自己写代码启动的 Chrome 要加 `--mute-audio`，Playwright、Puppeteer 的无头模式自带静音。
+- 新写或修改启动浏览器、App、播放器的测试代码时默认静音。只让浏览器不显示窗口不算静音：自己写代码启动的 Chrome 要加 `--mute-audio`；Playwright、Puppeteer 只有启动无头 Chrome/Chromium 时自带静音，Firefox、WebKit 无头也不带。
 - 静音办法的顺序：程序自带的静音开关 → 模拟的播放器或模拟的声音设备。不改系统音量，不切换声音输出设备，不为静音改产品代码。
 - 能静音的声音测试照常跑，不删、不跳过、不放宽；靠送到扬声器之前的数据、播放状态或输出的音频文件判断。
 - 项目原有测试：加参数或环境变量能静音 → 直接加不问；要改测试代码 → 先不改，列出文件、行号、改法，用户同意才改。
@@ -54,11 +54,12 @@ user-invocable: false
 新写或修改启动浏览器、App、播放器的测试代码时，启动方式应默认静音。不显示窗口不等于静音：
 
 ```
-Playwright、Puppeteer 的无头模式，以及用它们启动的无头浏览器 MCP → 自带静音，不用加
-Playwright、Puppeteer 的有窗口模式 → 加 --mute-audio
-自己写代码启动的 Chrome，带不带 --headless 都一样 → 加 --mute-audio
+Playwright、Puppeteer 启动的无头 Chrome/Chromium，含用它们的无头浏览器 MCP → 自带静音，不用加
+有窗口的 Chrome/Chromium → 加 --mute-audio
+自己写代码启动的 Chrome/Chromium，带不带 --headless 都一样 → 加 --mute-audio
+Firefox，无头也不带静音 → 把偏好设置 media.volume_scale 设成字符串 "0.0"
 连接用户正在用的浏览器 → 改用上面几种；改不了的算静不了音
-其他程序 → 用程序自带的静音开关；没有开关就换成模拟的播放器或模拟的声音设备
+WebKit（无头也不带静音）和其他程序 → 用程序自带的静音开关；没有开关就换成模拟的播放器或模拟的声音设备
 ```
 
 - 派 script-runner 时，把静音参数或环境变量写进传给它的命令。
@@ -83,9 +84,9 @@ Playwright、Puppeteer 的有窗口模式 → 加 --mute-audio
 主窗口什么时候问：
 
 ```
-/exec、用户直接调用的 /revise → 发完简报后问，和「收尾时的常驻服务」「无关发现」放进同一次 AskUserQuestion
+/exec、用户直接调用的 /revise → 发完简报后问，和「收尾时的常驻服务」「无关发现」放进同一次 AskUserQuestion；之后调起的 /revise 又交回新的，再问一次，只问新的
 被 /exec、/git-push 调起的 /revise → 不问，把清单写在简报后面交回调用方
-/git-push → 全量测试里其他测试都通过后、推送前理解检查之前问；选过"这次不跑"的，本次 /git-push 重跑测试时不再问
+/git-push → 全量测试里其他测试都通过后、推送前理解检查之前问；选过"这次不跑"的，本次 /git-push 重跑测试时不再问；之后 /revise 又交回新的，或选过"现在放声音跑"的要重跑，推送前再问一次，只问这些
 /test-webview 只能连用户正在用的浏览器 → 用例全都静不了音，没有别的可先跑，开跑之前问
 不在流程里 → 发完最后一条回复的结果后问
 ```
@@ -162,12 +163,12 @@ README.ko.md
 - 测试输入：`plugins/bb-spec-core/skills/silent-testing/SKILL.md`、`tdd-workflow/SKILL.md`、五份 README
 - 预期结果：下面每项都有断言，检查整句，不只查半句；文件缺失时报失败，不报错退出
 - [ ] frontmatter：`name: silent-testing`、`user-invocable: false`，description 含触发和跳过两部分
-- [ ] 「怎么静音」一节：不得从用户的扬声器放出来；不显示窗口不等于静音；自己写代码启动的 Chrome，带不带 `--headless` 都一样，加 `--mute-audio`；Playwright、Puppeteer 无头模式自带静音；没有开关换成模拟的播放器或模拟的声音设备
+- [ ] 「怎么静音」一节：不得从用户的扬声器放出来；不显示窗口不等于静音；自己写代码启动的 Chrome/Chromium，带不带 `--headless` 都一样，加 `--mute-audio`；Playwright、Puppeteer 启动的无头 Chrome/Chromium 自带静音；Firefox 设 `media.volume_scale`；没有开关换成模拟的播放器或模拟的声音设备
 - [ ] 同一节：不得改系统音量、不得切换声音输出设备、不得为了静音改产品代码；能静音的声音测试不得删掉、跳过或放宽判断标准；用户明确说要听时只有这一次；不播放声音时不提问、报告里不写
 - [ ] 同一节：加参数或环境变量 → 直接加，不问；要改测试代码 → 先不改，用户同意才改
 - [ ] 「静不了音的测试」一节：先跳过、中途不问；"N 条通过，K 条没跑（静不了音）"；不得写"全部通过"；子代理报告「没跑（静不了音）：<测试名> — <原因>」
 - [ ] 同一节的提问时机：`/exec` 和直接调用的 `/revise` 发完简报后、和常驻服务、无关发现同一次问；被调起的 `/revise` 不问、交回清单；`/git-push` 在推送前理解检查之前问
 - [ ] 同一节的两个问题原文和选项：改成静音再跑 / 现在放声音跑 / 这次不跑；四种答复各自的处理
 - [ ] tdd-workflow 指到 `silent-testing`；五份 README 都有 `silent-testing` 一条，位置都在 `code-constraints` 之后
-- [ ] `tests/clause-style.test.sh` 的 REQUIRED 登记新 skill；`tests/skill-size.test.sh` 的上限：新 skill 5500 字节，tdd-workflow 从 2000 改成 2100
+- [ ] `tests/clause-style.test.sh` 的 REQUIRED 登记新 skill；`tests/skill-size.test.sh` 的上限：新 skill 5900 字节，tdd-workflow 从 2000 改成 2100
 - [ ] `tests/validate.sh`、`tests/readme-structure.test.sh` 通过

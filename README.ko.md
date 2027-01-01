@@ -62,7 +62,7 @@ BB-Spec은 **4개의 독립 설치 가능한 서브 plugin**으로 분할 ——
 
 | 서브 plugin | 무엇을 얻는가 | 설치 명령 |
 |---|---|---|
-| **bb-spec-core** _(권장 베이스)_ | TDD / 버전 정책 / Git 규율 / 코드 규율 + 3개 수동 hook | `/plugin install bb-spec-core@0xbb2b` |
+| **bb-spec-core** _(권장 베이스)_ | TDD / 버전 정책 / Git 규율 / 코드 규율 / 테스트 음소거 + 3개 수동 hook | `/plugin install bb-spec-core@0xbb2b` |
 | **bb-spec-workflow** _(핵심 기능)_ | prd → plan → exec → doc-update → revise → git-push(+ 선택 test-webview / test-api e2e), quiz 이해도 점검, git-clone 일회성 초기화 + 8개 subagent | `/plugin install bb-spec-workflow@0xbb2b` |
 | **bb-spec-backend** | Go / REST API / DB / 인증 / 인가 / 가관측성 / 서비스 거버넌스 / 설정 제약 | `/plugin install bb-spec-backend@0xbb2b` |
 | **bb-spec-frontend** | Vue 3 + TS + Vite + Tailwind + bun 스택 & 엔지니어링 규약 | `/plugin install bb-spec-frontend@0xbb2b` |
@@ -262,6 +262,7 @@ BB-Spec은 **4개의 독립 설치 가능한 서브 plugin**으로 분할 ——
 - **`version-policy`** — 프로젝트에 아직 없는 새 기술(라이브러리, 프레임워크, 언어, 데이터베이스, 미들웨어, 도구, 이미지, CI Action, 외부 서비스)을 도입하기 전에 항목별로 용도와 꼭 그것이어야 하는 이유를 나열하고 사용자 승인 후에만 사용, 플러그인 기본 스택과 사용자가 지정한 것도 동일(`/prd` 기술 방안 논의에서 골라 TECH.md에 기록한 것은 승인된 것으로 간주); 버전 고정 전 의존성의 공식 최신 버전 확인, 훈련 기억에 의존 금지
 - **`git-workflow`** — 브랜치 결정, 단계적 commit, 6개 섹션 PR 설명, 머지 후 정리
 - **`code-constraints`** — 코드 규율: 기본적으로 주석을 쓰지 않고 이유가 드러나지 않을 때만 작성; 요청하지 않은 기능·추상화·방어 금지; 꼭 바꿔야 할 코드만 변경
+- **`silent-testing`** — 테스트 음소거: 소리를 재생하는 프로젝트에서 테스트 실행·서비스 시작·화면 비교 모두 스피커로 소리를 내지 않으며, 소리 테스트는 평소대로 합격 여부를 판정; 음소거할 수 없는 테스트는 먼저 건너뛰고 마지막에 한 번에 사용자에게 확인
 
 ### bb-spec-backend — 백엔드 스택 제약
 
