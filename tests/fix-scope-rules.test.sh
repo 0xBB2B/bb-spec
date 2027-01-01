@@ -226,6 +226,7 @@ done
 UF="$PL/$(dirname "$REVISE")/references/unrelated-findings.md"
 UF_CASE="$(awk '/^```/{n++; next} n % 2 == 1' "$UF" 2>/dev/null | awk '/^用户直接调用/{on=1; print; next} on && /^[ \t]/{print; next} on{exit}')"
 if grep -qF -- '→ 弹一次窗：AskUserQuestion' <<<"$UF_CASE" && [[ -n "$UF_CASE" ]]; then pass; else fail "revise/references/unrelated-findings.md 判断块里「用户直接调用」分支下缺少：→ 弹一次窗：AskUserQuestion"; fi
+if grep -qxF -- '用户直接调用，或由 /exec、/git-push 以外的流程（如 /test-webview）调起' <<<"$UF_CASE"; then pass; else fail "revise/references/unrelated-findings.md 判断块缺少整行：用户直接调用，或由 /exec、/git-push 以外的流程（如 /test-webview）调起"; fi
 
 echo "[无关发现：git-push]"
 for t in '## 4.6 无关发现（推送之前问一次）' '修完重跑 4.3 全量测试' '### 合并之后才发现的' \
@@ -261,10 +262,11 @@ for t in '修代码错误、清过期内容、改不准的文档 → 能在当�
   '「其他」里填编号（如 `1,3`）→ 只取这几条' \
   '没选中的、要另开需求的 → 弹窗后补进简报「待解决」，逐条带位置；要另开需求的标明要走 `/prd`' \
   '是本主题最后一个未完成的 plan → 按「全部完成」收尾，只在第 ⑦ 步弹窗' \
-  '否则 → 输出简报，按「无关发现」弹窗，停' \
+  '否则 → 输出简报，按「无关发现」弹窗，有静不了音的测试没跑时一起问，停' \
+  'revise 交回新的无关发现、静不了音的测试 → 这一轮修完再问一次，只问新的' \
   '- 收尾时在简报后输出清单：' \
   '否则 → AskUserQuestion「上面 N 条无关发现，处理哪些？」，选项依次是"全部处理"（说明：在当前分支修完，进同一个 PR）、"都不处理"（说明：留在简报的待解决里）' \
-  '⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，两个都要问时放进同一次 AskUserQuestion'; do has "$EXEC" "$t"; done
+  '⑥ 输出完成简报 ⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，有静不了音的测试没跑时也问，要问的都放进同一次 AskUserQuestion'; do has "$EXEC" "$t"; done
 has "$REVISE" '跟在完成简报后面'
 for t in '还没验证的推测标"未验证"并写怎么验证' \
   '能在当前分支修的：修代码错误、清过期内容、改不准的文档。要另开需求的：要新增功能，或要改变已有功能的行为' \

@@ -35,6 +35,7 @@ lacks() {
 
 echo "[被调用时就地修]"
 has '被 /exec、/git-push 调用 → 调用方已经在要修的分支目录里，就地修，跳过下面的选择'
+has '用户直接运行 /revise，或由 /exec、/git-push 以外的流程（如 /test-webview）调起 → 先跑 git branch --show-current + git worktree list --porcelain，再按下面选修复分支'
 
 echo "[当前窗口分支与用户点名]"
 has '**当前窗口分支**：本次对话里 Claude 最后处理过的功能分支（main、master 以外）'
