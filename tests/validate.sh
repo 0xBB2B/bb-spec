@@ -37,6 +37,16 @@ fm_has() {
   ' "$file"
 }
 
+# 正文也用 --- 当分隔线，结尾线只认第一个 # 开头的行之前的那条
+fm_closed() {
+  awk '
+    NR == 1 { next }
+    $0 == "---" { found = 1; exit }
+    /^#/ { exit }
+    END { exit found ? 0 : 1 }
+  ' "$1"
+}
+
 # ─────────────────────────────────────────────
 echo "=== Marketplace 校验 ==="
 mp="$ROOT/.claude-plugin/marketplace.json"
@@ -120,6 +130,10 @@ for pdir in "$PLUGINS_DIR"/*/; do
         fail "SKILL.md 缺少 frontmatter"
         continue
       fi
+      if ! fm_closed "$skill_file"; then
+        fail "frontmatter 没有结尾的 ---"
+        continue
+      fi
       for key in name description; do
         if fm_has "$skill_file" "$key"; then pass; else fail "缺少必填字段: $key"; fi
       done
@@ -141,6 +155,10 @@ for pdir in "$PLUGINS_DIR"/*/; do
 
       if ! head -1 "$f" | grep -q '^---$'; then
         fail "缺少 frontmatter"
+        continue
+      fi
+      if ! fm_closed "$f"; then
+        fail "frontmatter 没有结尾的 ---"
         continue
       fi
       for key in name description agent-type inputs; do

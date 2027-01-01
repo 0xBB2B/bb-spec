@@ -188,7 +188,10 @@ for f in "$EXEC" "$REVISE" "$PUSH" "$PRE_REVIEW" "$FIX_BY_TYPE" "$WEBVIEW" "$TES
   readable "$f" || continue
   bad="$(awk -v webview="$([[ "$f" == "$WEBVIEW" ]] && echo 1 || echo 0)" '
     webview && /^ +启动的是 Firefox 或 WebKit → / { next }
-    index($0, "silent-testing") && !index($0, "播放声音") && !index($0, "静不了音") { print NR }
+    s = index($0, "silent-testing") {
+      a = index($0, "项目会播放声音时"); b = index($0, "静不了音")
+      if (!(a && a < s) && !(b && b < s)) print NR
+    }
   ' "$PL/$f")"
   if [[ -n "$bad" ]]; then fail "$f 这些行提到 silent-testing 却没有条件：${bad//$'\n'/、}"; else pass; fi
 done
