@@ -9,7 +9,7 @@
 
 ```
 被 /exec、/git-push 调用 → 调用方已经在要修的分支目录里，就地修，跳过下面的选择
-用户直接运行 /revise    → 先跑 git branch --show-current + git worktree list --porcelain，再按下面选修复分支
+用户直接运行 /revise，或由 /exec、/git-push 以外的流程（如 /test-webview）调起 → 先跑 git branch --show-current + git worktree list --porcelain，再按下面选修复分支
 ```
 
 按顺序取第一条成立的：

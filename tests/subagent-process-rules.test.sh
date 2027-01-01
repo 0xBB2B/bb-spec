@@ -13,12 +13,12 @@ source "$(dirname "$0")/lib/md.sh"
 
 sec_has() {
   local name="$1" sec="$2" text="$3"
-  if printf '%s\n' "$sec" | grep -qF -- "$text"; then pass; else fail "${name} 的「后台进程」缺少：${text}"; fi
+  if grep -qF -- "$text" <<<"$sec"; then pass; else fail "${name} 的「后台进程」缺少：${text}"; fi
 }
 
 sec_lacks() {
   local name="$1" sec="$2" text="$3"
-  if printf '%s\n' "$sec" | grep -qF -- "$text"; then fail "${name} 的「后台进程」不应含有：${text}"; else pass; fi
+  if grep -qF -- "$text" <<<"$sec"; then fail "${name} 的「后台进程」不应含有：${text}"; else pass; fi
 }
 
 shopt -s nullglob

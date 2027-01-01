@@ -59,13 +59,13 @@ CLEAN="$SK/git-push/references/cleanup.md"
 echo "[exec：收尾时的常驻服务]"
 for t in '范围：本次 `/exec` 运行期间主窗口后台启动、仍在运行的常驻服务。运行 `/exec` 之前就开着的不列、不停' \
   '阻塞停下时不处理' '第 ⑦ 步不加这个问题' '"全部停掉"' '"全部留下"' \
-  '放进同一次 AskUserQuestion' '只停主窗口自己启动的' \
+  '和「无关发现」「静不了音的测试」的问题放进同一次 AskUserQuestion；那两样都不用问时只问这一个' '只停主窗口自己启动的' \
   'lsof -nP -iTCP:<端口> -sTCP:LISTEN' '留下了哪些（启动命令和端口）'; do
   section_has "$EX" '## 收尾时的常驻服务' "$t"
 done
 
 echo "[exec：第 ⑦ 步弹窗]"
-has "$EX" '⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗'
+has "$EX" '⑦ 按下方「收尾时的常驻服务」和「无关发现」弹窗，有静不了音的测试没跑时也问，要问的都放进同一次 AskUserQuestion'
 lacks "$EX" '⑦ 按下方「无关发现」弹窗'
 
 BRIEF_SVC="$(md_section "$PL/$BRIEF" '## 收尾时的常驻服务' '^#+ ')"
@@ -74,10 +74,15 @@ CLEAN_SVC="$(md_section "$PL/$CLEAN" '### 先处理常驻服务')"
 echo "[revise：简报里的常驻服务]"
 for t in '## 收尾时的常驻服务' '本次 `/revise` 运行期间主窗口用后台方式启动' \
   '不弹窗、不停服务，把这些服务的清单写在简报后面交回调用方' '"全部停掉"' \
-  '放进同一次 AskUserQuestion' 'lsof -nP -iTCP:<端口> -sTCP:LISTEN'; do
+  '和「无关发现」「静不了音的测试」的问题放进同一次 AskUserQuestion；那两样都不用问时只问这一个问题' 'lsof -nP -iTCP:<端口> -sTCP:LISTEN'; do
   part_has "$BRIEF" "$BRIEF_SVC" "$t"
 done
-has "$UNREL" '「收尾时的常驻服务」问题放进同一次 AskUserQuestion'
+UNREL_CASE="$(md_section "$PL/$UNREL" '## 问用户' | awk '/^用户直接调用/{on=1; print; next} on && /^[ \t]/{print; next} on{exit}')"
+UNREL_LINE='    上面的"不弹窗"只管无关发现 → 静不了音的测试、完成简报规定的「收尾时的常驻服务」照样问，和这一问放进同一次 AskUserQuestion'
+if grep -qxF -- "$UNREL_LINE" <<<"$UNREL_CASE"; then pass; else fail "${UNREL} 的「用户直接调用」分支下缺少整行：${UNREL_LINE}"; fi
+lacks "$EX" '「无关发现」不弹窗时只问这一个'
+lacks "$BRIEF" '「无关发现」不弹窗时只问这一个'
+if grep -qxF -- '用户直接调用 /revise，或由 /exec、/git-push 以外的流程（如 /test-webview）调起' <<<"$BRIEF_SVC"; then pass; else fail "${BRIEF} 的常驻服务段缺少整行：用户直接调用 /revise，或由 /exec、/git-push 以外的流程（如 /test-webview）调起"; fi
 
 echo "[git-push：清理前先处理常驻服务]"
 for t in '### 先处理常驻服务（两种模式都先做）' '本会话里主窗口从本仓库目录' \
