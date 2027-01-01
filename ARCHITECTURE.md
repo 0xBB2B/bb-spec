@@ -14,7 +14,7 @@ bb-spec 是一套 Claude Code 插件：用 PRD 驱动"需求 → 计划 → 实�
 | 模块 | 职责 | 目录 | 关键文件 / 类型 |
 |---|---|---|---|
 | 插件市场 | 登记 4 个子插件及其来源目录 | `.claude-plugin/` | `marketplace.json` |
-| bb-spec-core | 通用纪律 skill + 被动 hook | `plugins/bb-spec-core/` | `skills/{tdd-workflow,version-policy,git-workflow,code-constraints}`、`hooks/hooks.json` |
+| bb-spec-core | 通用纪律 skill + 被动 hook | `plugins/bb-spec-core/` | `skills/{tdd-workflow,version-policy,git-workflow,code-constraints,silent-testing}`、`hooks/hooks.json` |
 | bb-spec-workflow | 流水线 skill、子代理、脚本、原型模板 | `plugins/bb-spec-workflow/` | `skills/*/SKILL.md`、`agents/*.md`、`scripts/`、`templates/` |
 | bb-spec-backend | Go / API / 数据库 / 认证授权 / 可观测性 / 服务治理 / 配置约束 | `plugins/bb-spec-backend/skills/` | 各 `SKILL.md` |
 | bb-spec-frontend | Vue 技术栈与前端工程约定 | `plugins/bb-spec-frontend/skills/` | 各 `SKILL.md` |
