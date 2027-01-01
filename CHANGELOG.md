@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.6.0](https://github.com/0xBB2B/bb-spec/compare/v16.5.0...v16.6.0) (2027-01-01)
+
+
+### Features
+
+* **silent-testing:** 跑测试时不从扬声器出声，静不了音的先跳过再问 ([#363](https://github.com/0xBB2B/bb-spec/issues/363)) ([02526a3](https://github.com/0xBB2B/bb-spec/commit/02526a3957b652473bbb2a981d7401cd57fb27f5))
+
 ## [16.5.0](https://github.com/0xBB2B/bb-spec/compare/v16.4.0...v16.5.0) (2026-12-23)
 
 
