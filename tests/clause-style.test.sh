@@ -110,7 +110,7 @@ for r in "${REQUIRED[@]}"; do
   ok=1
   if [[ -z "$sec" ]]; then ok=0; else
     for w in 应 不得 可; do
-      if ! printf '%s\n' "$sec" | grep -qF -- "$w"; then ok=0; fi
+      if ! grep -qF -- "$w" <<<"$sec"; then ok=0; fi
     done
   fi
   if [[ "$ok" -eq 1 ]]; then pass; else fail "$r 缺「用词」一节，或这一节没有同时出现 应、不得、可"; fi

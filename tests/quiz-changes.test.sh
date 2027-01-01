@@ -113,7 +113,7 @@ echo "[中文路径原样输出，不带引号和转义]"
 mkfix s9
 put "$R" "中文/文件.md" zh; g "$R" commit -q -m zh
 run "$R" main "$T"
-if printf '%s\n' "$OUT" | grep -qxF "new${TAB}中文/文件.md"; then pass; else fail "输出里没有原样中文路径：[$OUT]"; fi
+if grep -qxF "new${TAB}中文/文件.md" <<<"$OUT"; then pass; else fail "输出里没有原样中文路径：[$OUT]"; fi
 run "$R" main "$T" --write
 if grep -qxF "$(git -C "$R" rev-parse 'HEAD:中文/文件.md')${TAB}中文/文件.md" "$T" 2>/dev/null; then pass; else fail "指纹表里中文路径不是原样"; fi
 
@@ -148,14 +148,14 @@ mkfix s12
 QP='q"x'; BP='b\s'
 put "$R" "$QP" q0; put "$R" "$BP" b0; g "$R" commit -q -m special
 run "$R" main "$T"
-if printf '%s\n' "$OUT" | grep -qxF "new${TAB}${QP}" && printf '%s\n' "$OUT" | grep -qxF "new${TAB}${BP}"; then pass; else fail "输出里的特殊字符路径不是原样：[$OUT]"; fi
+if grep -qxF "new${TAB}${QP}" <<<"$OUT" && grep -qxF "new${TAB}${BP}" <<<"$OUT"; then pass; else fail "输出里的特殊字符路径不是原样：[$OUT]"; fi
 run "$R" main "$T" --write
 for p in "$QP" "$BP"; do
   if grep -qxF "$(git -C "$R" rev-parse "HEAD:$p")${TAB}${p}" "$T" 2>/dev/null; then pass; else fail "指纹表里 [$p] 不是原样或指纹不是 blob 号"; fi
 done
 put "$R" "$QP" q1; put "$R" "$BP" b1; g "$R" commit -q -m special-edit
 run "$R" main "$T"
-if printf '%s\n' "$OUT" | grep -qxF "changed${TAB}${QP}" && printf '%s\n' "$OUT" | grep -qxF "changed${TAB}${BP}"; then pass; else fail "改内容后应输出原样路径的 changed：[$OUT]"; fi
+if grep -qxF "changed${TAB}${QP}" <<<"$OUT" && grep -qxF "changed${TAB}${BP}" <<<"$OUT"; then pass; else fail "改内容后应输出原样路径的 changed：[$OUT]"; fi
 
 echo "[基线和 HEAD 没有共同祖先 → stderr 有原因、退出码 2]"
 mkfix s13
