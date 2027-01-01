@@ -62,6 +62,11 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/*)
 无头模式：claude mcp get <server 名> 查选定 MCP 的启动参数
     含 --headless，或 chrome-devtools 以 --browserUrl/--wsEndpoint 连接既有浏览器 → 通过
     缺失 → 中止；给出上一条带 --headless 的重装命令（先 claude mcp remove <server 名> 再 add），提示重启会话后重跑
+静音：只在项目会播放声音时查，看同一份启动参数，从上往下取第一条符合的
+    连接既有浏览器（chrome-devtools 的 --browserUrl/--wsEndpoint/--autoConnect，playwright 的 --cdp-endpoint/--endpoint/--extension），带了 --headless 也算
+        → 用例静不了音，开跑之前照 `Skill silent-testing` 问用户；选"这次不跑" → 中止，给出上面带 --headless 的重装命令
+    启动的是 Firefox 或 WebKit → 无头也不带静音，照 `Skill silent-testing` 静音，改了启动参数的提示重启会话后重跑；找不到静音办法 → 同上一条，开跑之前问用户
+    启动的是无头 Chrome/Chromium → 自带静音，通过
 Docker 可用：docker info 探测
     不可用 → 报错终止，提示安装 / 启动 Docker
 ```

@@ -16,7 +16,7 @@
 | Impl Agent | 函数清单 + 文件路径 + 成品定义（如有）+ 新技术表（如有）+ 测试文件 + 项目约束 + DESIGN.md（改动界面代码且有时） | PRD 原文 |
 | Review Agent | 期望行为 + 验证预期 + AGENTS.md 项目级约束（如有）+ 所有变更文件 + DESIGN.md（改动界面代码且有时） | 不修改任何文件 |
 
-派发：涉及代码修改的修复路径（下方「轻量修复判断」通过的除外）应通过 `Agent` 工具派 `bb-spec-workflow:test-engineer` → `bb-spec-workflow:impl-engineer` → `bb-spec-workflow:prd-reviewer` 三个 subagent 串行完成，主 agent 不得直接动手写测试或实现代码。主 agent 只做：拆分输入、按隔离矩阵传 prompt、验证每步产物、衔接下一步。
+派发：涉及代码修改的修复路径（下方「轻量修复判断」通过的除外）应通过 `Agent` 工具派 `bb-spec-workflow:test-engineer` → `bb-spec-workflow:impl-engineer` → `bb-spec-workflow:prd-reviewer` 三个 subagent 串行完成，主 agent 不得直接动手写测试或实现代码。主 agent 只做：拆分输入、按隔离矩阵传 prompt、验证每步产物、衔接下一步。项目会播放声音时，在每个 prompt 里写明。
 
 多 repo 派发节律（修复涉及 ≥ 2 个 repo 时）：以「单 repo 的 PRD/code/test 链路」为最小派发单元，按 repo 顺序逐个走完整 Test→Impl→Review 循环，不得把多 repo 路径塞进一个 subagent。全部完成后才进入步骤 4 回归验证。
 
@@ -76,6 +76,7 @@ Impl Agent 在报告「表外同根因位置」里上报了位置
 ```
 同意 → 主 agent 直接 TDD 修复（仍先补失败测试再改实现），跳过 Agent 派发
        修代码前应调用 `Skill code-constraints` 加载代码纪律约束并遵守
+       项目会播放声音时再加载 `Skill silent-testing`，照它静音
 拒绝或未回应 → 走标准流程
 ```
 
